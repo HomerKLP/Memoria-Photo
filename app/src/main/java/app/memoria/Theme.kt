@@ -1,23 +1,56 @@
 package app.memoria
 
+import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
-// Honey palette from the mockup, light only.
+// Honey palette from the mockup's tokens (docs/design.html :root), light and dark. The only file with
+// colors: screens take MaterialTheme.colorScheme, so a new screen gets both themes with no test of its own.
+// surfaceBright is the mockup's --raised (menus, the floating pills); onPrimary its --on-accent.
 private val fg = Color(0xFF2B2118)
 private val bg = Color(0xFFFBF6EC)
 private val surface = Color(0xFFF3EADA)
 private val soft = Color(0xFFF3DCB2)
 private val muted = Color(0xFF6F604F)
 
-private val colors = lightColorScheme(
+private val lightColors = lightColorScheme(
     primary = Color(0xFF9A5A0A),
     onPrimary = Color.White,
     primaryContainer = soft,
@@ -36,36 +69,156 @@ private val colors = lightColorScheme(
     surfaceContainer = surface,
     surfaceContainerHigh = surface,
     surfaceContainerHighest = surface,
+    surfaceBright = bg,
     outline = muted,
     outlineVariant = Color(0xFFE4D6BF),
     error = Color(0xFFB3261E),
 )
 
-// The mockup's two fonts, both bundled (some OEMs swap the system font entirely): titles and headings in
-// Bricolage Grotesque (--display), all other text in Roboto (--body). Screens pick a style below, never a fontFamily.
-private val display = FontFamily(Font(R.font.bricolage_medium, FontWeight.Medium), Font(R.font.bricolage_bold, FontWeight.Bold))
-private val body = FontFamily(Font(R.font.roboto_regular), Font(R.font.roboto_medium, FontWeight.Medium), Font(R.font.roboto_bold, FontWeight.Bold))
+// Dark is black: #000 for OLED, warm dark cards, a lighter honey
+private val darkFg = Color(0xFFF4ECE1)
+private val darkSurface = Color(0xFF262019)
+private val darkSoft = Color(0xFF4A3417)
+private val darkMuted = Color(0xFFA89A8A)
+private val raised = Color(0xFF2E2721)
+
+private val darkColors = darkColorScheme(
+    primary = Color(0xFFE9A84E),
+    onPrimary = Color(0xFF2B1A05),
+    primaryContainer = darkSoft,
+    onPrimaryContainer = darkFg,
+    secondary = darkFg,
+    onSecondary = Color.Black,
+    secondaryContainer = darkSoft,
+    onSecondaryContainer = darkFg,
+    background = Color.Black,
+    onBackground = darkFg,
+    surface = Color.Black,
+    onSurface = darkFg,
+    surfaceVariant = darkSurface,
+    onSurfaceVariant = darkMuted,
+    surfaceContainerLow = darkSurface,
+    surfaceContainer = darkSurface,
+    surfaceContainerHigh = raised, // dialogs
+    surfaceContainerHighest = darkSurface,
+    surfaceBright = raised,
+    outline = darkMuted,
+    outlineVariant = Color(0xFF3D332A),
+    error = Color(0xFFF2B8B5),
+)
+
+/** What a Theme switch pick calls: the root's circle reveal in the app, a plain switch without one (tests). */
+val LocalThemePick = staticCompositionLocalOf<(ThemeMode) -> Unit> { { ThemeMode.current = it } }
+
+/**
+ * Settings > Theme's circle reveal (mockup `#theme`). The root keeps its last frame in a layer. A pick takes it as a
+ * picture, swaps the colors under it (one redraw), then cuts a circle out of the picture. The circle grows from the
+ * tap until it covers the screen; only this draw runs per frame, the screens are not redrawn.
+ */
+@Composable
+fun ThemeReveal(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val phoneDark = isSystemInDarkTheme()
+    val layer = rememberGraphicsLayer()
+    val scope = rememberCoroutineScope()
+    var old by remember { mutableStateOf<ImageBitmap?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val tap = remember { arrayOf(Offset.Zero) } // the last finger down: the tapped button
+    val grow = remember { Animatable(0f) }
+    val pick: (ThemeMode) -> Unit = remember(phoneDark) {
+        { mode ->
+            when {
+                busy -> {} // a reveal is running: taps wait, so every circle plays to the end
+                // same colors (System on a phone already in that mode): no circle
+                mode.dark(phoneDark) == ThemeMode.current.dark(phoneDark) -> ThemeMode.set(context, mode)
+                else -> {
+                    busy = true
+                    scope.launch {
+                        try {
+                            old = layer.toImageBitmap()
+                            grow.snapTo(0f)
+                            ThemeMode.set(context, mode)
+                            // the redraw in the new colors is one slow frame: grow the circle after it, or it jumps ahead
+                            withFrameNanos {}
+                            withFrameNanos {}
+                            grow.animateTo(1f, tween(400))
+                        } finally {
+                            old = null
+                            busy = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CompositionLocalProvider(LocalThemePick provides pick) {
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(Unit) { awaitEachGesture { tap[0] = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position } }
+                .drawWithContent {
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                    old?.let { picture ->
+                        val at = tap[0]
+                        val far = listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height)).maxOf { (it - at).getDistance() }
+                        clipPath(Path().apply { addOval(Rect(at, grow.value * far)) }, ClipOp.Difference) { drawImage(picture) }
+                    }
+                },
+        ) { content() }
+    }
+}
+
+// The viewer and player keep their own dark colors in both themes
+internal val onViewer = Color(0xFFF4ECE1)
+internal val viewerBg = Color(0xFF120E0A)
+internal val viewerFavorite = Color(0xFFE9A23B)
+// the brown shadow under the floating pills (mockup rgba(70, 45, 20, .45))
+internal val pillShadow = Color(0x73462D14)
+
+/** Settings > Theme. Kept in the app, Android is not told: a pick only swaps the colors, no config change. */
+enum class ThemeMode(val label: String, val icon: Int) {
+    System("System", R.drawable.ic_phone),
+    Light("Light", R.drawable.ic_sun),
+    Dark("Dark", R.drawable.ic_moon);
+
+    /** Black or not, for this pick. [phoneDark]: the phone's own dark mode, which System follows. */
+    fun dark(phoneDark: Boolean) = when (this) { System -> phoneDark; Light -> false; Dark -> true }
+
+    companion object {
+        var current by mutableStateOf(System) // read at app start ([load]), changed by Settings
+        private fun prefs(context: Context) = context.getSharedPreferences("theme", Context.MODE_PRIVATE)
+        fun load(context: Context) { current = prefs(context).getString("mode", null)?.let { n -> entries.find { it.name == n } } ?: System }
+        fun set(context: Context, mode: ThemeMode) {
+            current = mode
+            prefs(context).edit().putString("mode", mode.name).apply()
+        }
+    }
+}
+
+// The mockup's one font, Onest, bundled because some OEMs swap the system font. Screens pick a style below, never a fontFamily.
+private val onest = FontFamily(Font(R.font.onest_regular), Font(R.font.onest_medium, FontWeight.Medium), Font(R.font.onest_bold, FontWeight.Bold))
 
 // letterSpacing 0: the mockup has none, Material's 0.1-0.5 sp spread the text out
 private val type = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = display, letterSpacing = 0.sp),
-        displayMedium = displayMedium.copy(fontFamily = display, letterSpacing = 0.sp),
-        displaySmall = displaySmall.copy(fontFamily = display, letterSpacing = 0.sp),
-        headlineLarge = headlineLarge.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineMedium = headlineMedium.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleSmall = titleSmall.copy(fontFamily = body, letterSpacing = 0.sp), // the timeline's day headers, body text in the mockup
-        bodyLarge = bodyLarge.copy(fontFamily = body, letterSpacing = 0.sp), // also the default for a Text with no style
-        bodyMedium = bodyMedium.copy(fontFamily = body, letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelMedium = labelMedium.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelSmall = labelSmall.copy(fontFamily = body, letterSpacing = 0.sp),
+        displayLarge = displayLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
+        displayMedium = displayMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        displaySmall = displaySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
+        headlineLarge = headlineLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = headlineMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        headlineSmall = headlineSmall.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleLarge = titleLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleSmall = titleSmall.copy(fontFamily = onest, letterSpacing = 0.sp), // the timeline's day headers, body text in the mockup
+        bodyLarge = bodyLarge.copy(fontFamily = onest, letterSpacing = 0.sp), // also the default for a Text with no style
+        bodyMedium = bodyMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        bodySmall = bodySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelLarge = labelLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelMedium = labelMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelSmall = labelSmall.copy(fontFamily = onest, letterSpacing = 0.sp),
     )
 }
 
 @Composable
-fun MemoriaTheme(content: @Composable () -> Unit) = MaterialTheme(colors, typography = type, content = content)
+fun MemoriaTheme(content: @Composable () -> Unit) =
+    MaterialTheme(if (ThemeMode.current.dark(isSystemInDarkTheme())) darkColors else lightColors, typography = type, content = content)

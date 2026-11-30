@@ -1,0 +1,4 @@
+<resources>
+    <!-- The window under Compose, seen at start: light here, black in values-night. It follows the phone, not Settings > Theme -->
+    <style name="Memoria" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

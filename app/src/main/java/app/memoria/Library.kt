@@ -129,7 +129,10 @@ suspend fun sharedLibrary(context: Context, saved: Int, reload: Int): LibraryDat
     sharedValue("library", listOf(saved, reload, viewerEdits)) { libraryData(context) }
 
 /** Loads Library once at app start: its first open has an empty cache, so it would show grey skeletons. */
-suspend fun preloadLibrary(context: Context) = preloadCached("library") { sharedLibrary(context, peopleSaved.value, 0) }
+suspend fun preloadLibrary(context: Context) = preloadCached("library") {
+    // Albums' first open starts from the same scan instead of a blank screen, then scans again
+    sharedLibrary(context, peopleSaved.value, 0).also { d -> if (d.albums.isNotEmpty()) preloadCached("albums") { d.albums } }
+}
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */
 @Composable

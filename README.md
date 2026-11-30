@@ -74,6 +74,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
 - **Folders to skip:** keep some folders out of the index (faces, pets, search, places).
+- **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
 
 ## Supported formats
 
@@ -170,7 +171,7 @@ Memoria stands on great open work:
 - [YOLO26](https://github.com/ultralytics/ultralytics) finds people, cats and dogs (AGPL-3.0).
 - [DINOv2](https://github.com/facebookresearch/dinov2) with [Noodle's pet layer](https://huggingface.co/open-noodle/pet-recognition-small) tells pets apart (Apache 2.0).
 - [GeoNames](https://www.geonames.org) gives offline town names (CC BY 4.0).
-- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Roboto](https://github.com/googlefonts/roboto-classic) fonts (SIL OFL 1.1).
+- [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1).
 
 Full list in [THIRD_PARTY.md](THIRD_PARTY.md). The photos in the screenshot are AI-generated.
 

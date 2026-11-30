@@ -24,15 +24,15 @@
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="${appName}"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Memoria">
         <!-- Qualcomm FastRPC, the NPU (QNN HTP) runs through it -->
         <uses-native-library android:name="libcdsprpc.so" android:required="false" />
         <!-- portrait only: a rotate recreated the activity and closed the viewer (bugs.md).
              The viewer asks for USER while it is open, and a config change must keep it, its pager
-             and its player: no recreate. -->
+             and its player: no recreate. uiMode too: the phone's dark switch redraws in place. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:screenOrientation="portrait">
             <intent-filter>
@@ -44,7 +44,7 @@
              the app's own task, so Back returns to the app that sent it, not to the grid. -->
         <activity
             android:name=".ViewActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:screenOrientation="portrait"
             android:taskAffinity=""

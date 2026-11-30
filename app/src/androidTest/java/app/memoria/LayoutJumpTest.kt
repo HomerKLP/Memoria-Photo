@@ -149,6 +149,19 @@ class LayoutJumpTest {
         assertSame("Export face data", exportBefore, rule.onNodeWithText("Export face data").top())
     }
 
+    // Settings > Theme: a pick slides the highlight in the top bar; the bar and the rows stay put
+    @Test fun settings_themePick_barAndRowsStayPut() {
+        var theme by mutableStateOf(ThemeMode.System)
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } } }
+
+        val barBefore = rule.onNodeWithTag("topBar").height()
+        val modelsBefore = rule.onNodeWithText("Models").top()
+        rule.onNodeWithContentDescription("Dark").performClick()
+        rule.waitForIdle()
+        assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
+        assertSame("Models", modelsBefore, rule.onNodeWithText("Models").top())
+    }
+
     // Media management turned on in Android's settings: the row's line changes, the rows below stay
     @Test fun settings_mediaOnOff_rowsBelowStayPut() {
         var media by mutableStateOf(false)
@@ -210,7 +223,7 @@ class LayoutJumpTest {
         rule.setContent { MemoriaTheme { Surface { LicensesContent() } } }
 
         val short = rule.onNodeWithText("GPL-3.0").height()
-        val long = rule.onNodeWithText("Runs the models on the NPU · Qualcomm's own license").height()
+        val long = rule.onNodeWithText("NPU support · Qualcomm's own license").height()
         val geo = rule.onNodeWithText("Town names, towns of 1,000+ only · CC BY 4.0").height()
         assertSame("Qualcomm info line", short, long)
         assertSame("GeoNames info line", short, geo)
@@ -378,6 +391,15 @@ class LayoutJumpTest {
         val before = rule.onNodeWithTag("topBar").height()
         rule.runOnIdle { subtitle = "7 items" }
         assertSame("top bar height", before, rule.onNodeWithTag("topBar").height())
+    }
+
+    // Mockup Settings: a bar with no subtitle has its title on one line with Back
+    @Test fun topBar_noSubtitle_centersTitleOnBack() {
+        rule.setContent { MemoriaTheme { Surface { Column { TopBar("Settings", "", onBack = {}) } } } }
+
+        val back = rule.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        val title = rule.onNodeWithText("Settings").getUnclippedBoundsInRoot()
+        assertSame("title center", (back.top + back.bottom) / 2, (title.top + title.bottom) / 2)
     }
 
     @Test fun sectionHead_longHint_keepsTitleAndHeight() {

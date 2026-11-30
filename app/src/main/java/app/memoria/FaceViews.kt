@@ -88,7 +88,7 @@ internal fun PickFace(face: FaceVec, faceSize: Dp, picked: Boolean, lifted: Bool
         if (picked) Box(
             Modifier.align(Alignment.TopEnd).testTag("pickCheck").size(22.dp).clip(CircleShape).background(ring),
             contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Color.White) }
+        ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
     }
 }
 

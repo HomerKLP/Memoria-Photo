@@ -102,8 +102,8 @@ fun MergeSheet(person: Person, people: List<Person>, onDismiss: () -> Unit, onMe
     // once here when the sheet opens, not on every People open.
     var means by remember { mutableStateOf<Map<Long, FloatArray>?>(null) }
     LaunchedEffect(person.id, people) {
-        val byPerson = withContext(Dispatchers.IO) { dao.personFaceVecs().groupBy { it.personId!! } }
-        means = byPerson.mapValues { mean(it.value) }
+        // the sums too run off the main thread: ~20 ms there stalled the sheet's slide-up
+        means = withContext(Dispatchers.IO) { dao.personFaceVecs().groupBy { it.personId!! }.mapValues { mean(it.value) } }
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf("") }

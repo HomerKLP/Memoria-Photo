@@ -446,5 +446,5 @@ private fun DayCircle(on: Boolean, modifier: Modifier = Modifier, onClick: () ->
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Color.White) }
+    ) { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
 }

@@ -2,6 +2,16 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
+## `make layout` passes when no test ran
+
+If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
+
+Steps:
+1. Start `make layout T=LayoutJumpTest` in one shell.
+2. Start a one-test `make layout` in another shell while the first one runs.
+
+Fix ideas: fail `make layout` when the result XML has `tests="0"` or the log has `INSTRUMENTATION_FAILED`. Use a lock file so a second run waits.
+
 ## Some People covers still look soft at 96 dp
 
 Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). `recutNarrowThumbs` cuts them again once, at the first index run of 0.14.0 (delete it in 0.16.0); on the debug app it fixed 2185 faces in 213 s. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).
@@ -250,3 +260,6 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-11-25 A model file that would not load started an empty run on each app open: its photos stayed in the catch-up plan. The worker now marks that copy of the file, and auto-start counts no catch-up work for it until it loads again or a new download replaces it (`modelsUsable`, `IndexLogicTest`).
 - 2026-11-26 A WhatsApp photo showed 00:00: its name has a date only, and `fallbackDate` filled the time with `000000`. Now the day comes from the name and the time from the file (`PhotosDateTest#dateFromNameWithoutTime`, red first). Checked on the phone: Details shows 23:21, the file time. On the test phone about a third of the files have no `date_taken`; most are Takeout imports whose file time is the import day, so names stay a date source.
 - 2026-11-28 People: covers looked soft at 96 dp. `faceThumb` capped the long side at 288 px, but the circle fills by the short side (224 px, stretched 1.29x). Now the short side is 288 px, new faces only (`FaceThumbTest`).
+- 2026-11-30 Viewer details stalled on the first swipe up after app start: the panel parsed the 139k-town list to name the place. It reads the saved `photo.town` now; a photo not indexed yet shows no Place.
+- 2026-11-30 Albums showed a blank screen for ~125 ms on its first open (debug). Library's start-up load now fills its cache.
+- 2026-11-30 Merge with summed every person's vectors on the main thread: ~21 ms of the sheet's slide-up (debug). The sums run on IO now.

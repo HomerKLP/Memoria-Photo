@@ -174,6 +174,19 @@ fun PersonSelect() = MemoriaTheme {
     }
 }
 
+/** The black theme (mockup switch "Dark") on the parts every screen shares: rows, a switch, a bar, the selection circles. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 900, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PersonSelectDark() = PersonSelect()
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 900, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SettingsDark() = MemoriaTheme {
+    Surface { SettingsContent(charging = true, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 412, total = 1706, theme = ThemeMode.Dark) }
+}
+
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 1000)
 @Composable

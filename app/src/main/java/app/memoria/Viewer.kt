@@ -91,9 +91,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal val onViewer = Color(0xFFF4ECE1)
-internal val viewerBg = Color(0xFF120E0A)
-
 // Sideways the details are a bottom sheet: 44% of the height and 74% of the width, as in the mockup (160x560 of 360x760)
 internal const val landscapeSheetHeight = 0.44f
 internal const val landscapeSheetWidth = 0.74f

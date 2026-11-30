@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
@@ -89,6 +90,7 @@ import java.io.File
 import java.io.Serializable
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,11 +114,24 @@ class MainActivity : FragmentActivity() {
         return if (screen == null && tab == null) null else Jump(screen, tab, (jump?.at ?: 0) + 1)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // Light app: dark bar icons even when the phone is in dark mode
-        val bars = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+    // Bar icons follow the theme (Settings > Theme, System = the phone's): dark on light, light on black
+    private fun barsForTheme() {
+        val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { res ->
+            ThemeMode.current.dark((res.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
+        }
         enableEdgeToEdge(bars, bars)
+    }
+
+    // uiMode is in the manifest's configChanges: the phone's dark switch keeps the activity, Compose redraws by itself
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        barsForTheme()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        barsForTheme()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { snapshotFlow { ThemeMode.current }.collect { barsForTheme() } } // a pick in Settings
         // The phone caps apps it does not know at 90 Hz; ask for its fastest mode at the same resolution
         window.attributes = window.attributes.apply {
             val now = display.mode
@@ -136,7 +151,7 @@ class MainActivity : FragmentActivity() {
         }
         val debug = debugBuild
         if (!debug && Updates.auto(this)) Updates.schedule(this)
-        setContent { MemoriaTheme { Surface { App(dir, openSettings, atUpdates, jump) } } }
+        setContent { ThemeReveal { MemoriaTheme { Surface { App(dir, openSettings, atUpdates, jump) } } } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -284,63 +299,71 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                     .drawWithContent { drawContent(); drawRect(Color.Black, alpha = underDim * pushed) }
                     .then(if (opened.targetState != null) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                Box(Modifier.fillMaxSize()) {
-                    // tabs are side by side, so they slide side by side with the finger (mockup "Tabs" swipe); a push
-                    // would read as going deeper. Both stay built, so a swipe never builds Library mid-slide. Each tab
-                    // keeps clear of the system bars itself: Photos runs its grid under both, behind the floating tabs.
-                    HorizontalPager(tabPager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
-                        val t = if (page == 0) "photos" else "library"
-                        // The tab out of view stays out of TalkBack and focus, as when only one tab was built. Focus
-                        // landing there makes the pager slide to it (closing Search on Library went back to Photos).
-                        Box(
-                            Modifier.fillMaxSize()
-                                .then(if (page != tabPager.settledPage) Modifier.clearAndSetSemantics {} else Modifier)
-                                .focusProperties { onEnter = { if (page != tabPager.settledPage) cancelFocusChange() } }
-                                .focusGroup(),
-                        ) {
-                            tabs.SaveableStateProvider(t) {
-                                if (t == "photos") PhotosScreen(
-                                    onOpen = open, grid = photosGrid, selection = selection, reload = photosReload,
-                                    onSearch = { push(Screen.Search) },
-                                    scrollToTop = photosScrollTop,
-                                    onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
-                                )
-                                else LibraryScreen(
-                                    onOpenSearch = { push(Screen.Search) },
-                                    onOpenPeople = { push(Screen.People()) },
-                                    onOpenPerson = { push(Screen.People(it, direct = true)) },
-                                    onOpenAlbums = { push(Screen.Albums()) },
-                                    onOpenAlbum = { push(Screen.Album(it)) },
-                                    onOpenPlaces = { push(Screen.Places) },
-                                    onOpenPlace = { push(Screen.Place(it)) },
-                                    onOpenCategories = { push(Screen.Categories) },
-                                    onOpenCategory = { push(Screen.Category(it)) },
-                                    onOpenFavorites = { push(Screen.Favorites) },
-                                    onOpenVideos = { push(Screen.Videos) },
-                                    onOpenTrash = { push(Screen.Trash) },
-                                    onOpenLocked = { push(Screen.Locked) },
-                                    onHelpRecognize = { push(Screen.Recognize()) },
-                                    onOpenSettings = { push(Screen.Settings()) },
-                                    reload = returns,
-                                )
+                // Under a screen the tabs take a theme pick a second later: their redraw is the slow part, and
+                // no one sees them meanwhile (the circle runs on Settings). Back sooner takes it at once.
+                val scheme = MaterialTheme.colorScheme
+                val covered = opened.targetState != null
+                var tabColors by remember { mutableStateOf(scheme) }
+                LaunchedEffect(scheme, covered) { if (covered) delay(1000); tabColors = scheme }
+                MaterialTheme(tabColors, typography = MaterialTheme.typography) {
+                    Box(Modifier.fillMaxSize()) {
+                        // tabs are side by side, so they slide side by side with the finger (mockup "Tabs" swipe); a push
+                        // would read as going deeper. Both stay built, so a swipe never builds Library mid-slide. Each tab
+                        // keeps clear of the system bars itself: Photos runs its grid under both, behind the floating tabs.
+                        HorizontalPager(tabPager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
+                            val t = if (page == 0) "photos" else "library"
+                            // The tab out of view stays out of TalkBack and focus, as when only one tab was built. Focus
+                            // landing there makes the pager slide to it (closing Search on Library went back to Photos).
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .then(if (page != tabPager.settledPage) Modifier.clearAndSetSemantics {} else Modifier)
+                                    .focusProperties { onEnter = { if (page != tabPager.settledPage) cancelFocusChange() } }
+                                    .focusGroup(),
+                            ) {
+                                tabs.SaveableStateProvider(t) {
+                                    if (t == "photos") PhotosScreen(
+                                        onOpen = open, grid = photosGrid, selection = selection, reload = photosReload,
+                                        onSearch = { push(Screen.Search) },
+                                        scrollToTop = photosScrollTop,
+                                        onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
+                                    )
+                                    else LibraryScreen(
+                                        onOpenSearch = { push(Screen.Search) },
+                                        onOpenPeople = { push(Screen.People()) },
+                                        onOpenPerson = { push(Screen.People(it, direct = true)) },
+                                        onOpenAlbums = { push(Screen.Albums()) },
+                                        onOpenAlbum = { push(Screen.Album(it)) },
+                                        onOpenPlaces = { push(Screen.Places) },
+                                        onOpenPlace = { push(Screen.Place(it)) },
+                                        onOpenCategories = { push(Screen.Categories) },
+                                        onOpenCategory = { push(Screen.Category(it)) },
+                                        onOpenFavorites = { push(Screen.Favorites) },
+                                        onOpenVideos = { push(Screen.Videos) },
+                                        onOpenTrash = { push(Screen.Trash) },
+                                        onOpenLocked = { push(Screen.Locked) },
+                                        onHelpRecognize = { push(Screen.Recognize()) },
+                                        onOpenSettings = { push(Screen.Settings()) },
+                                        reload = returns,
+                                    )
+                                }
                             }
                         }
-                    }
-                    // The tabs and the Select bar float over the tab, so swapping them never moves the grid
-                    Crossfade(selection.active && tabPager.currentPage == 0, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), label = "bottomBar") { selecting ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (selecting) SelectBar(
-                                favorite = selection.allFavorite,
-                                onShare = shareSelected,
-                                onFavorite = { favoriteSelected(!selection.allFavorite) },
-                                onDelete = deleteSelected,
-                                onLock = { lockSelected(selectedTiles()) },
-                            )
-                            else Tabs(
-                                position = { tabPager.currentPage + tabPager.currentPageOffsetFraction },
-                                onPhotos = { if (tabPager.currentPage == 0) photosScrollTop++ else scope.launch { tabPager.animateScrollToPage(0) } },
-                                onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
-                            )
+                        // The tabs and the Select bar float over the tab, so swapping them never moves the grid
+                        Crossfade(selection.active && tabPager.currentPage == 0, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), label = "bottomBar") { selecting ->
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (selecting) SelectBar(
+                                    favorite = selection.allFavorite,
+                                    onShare = shareSelected,
+                                    onFavorite = { favoriteSelected(!selection.allFavorite) },
+                                    onDelete = deleteSelected,
+                                    onLock = { lockSelected(selectedTiles()) },
+                                )
+                                else Tabs(
+                                    position = { tabPager.currentPage + tabPager.currentPageOffsetFraction },
+                                    onPhotos = { if (tabPager.currentPage == 0) photosScrollTop++ else scope.launch { tabPager.animateScrollToPage(0) } },
+                                    onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
+                                )
+                            }
                         }
                     }
                 }

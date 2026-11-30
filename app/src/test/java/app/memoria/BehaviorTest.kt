@@ -29,8 +29,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.doubleClick
@@ -1148,6 +1150,20 @@ class BehaviorTest {
     }
 
     // Gallery > Media management (mockup "Settings, Media management on"): says the switch, opens Android's page in both states
+    // Settings > Theme: three buttons in the top bar, the pick is selected, a tap picks another
+    @Test fun settings_themeSwitch_picks() {
+        var theme by mutableStateOf(ThemeMode.System)
+        rule.setContent {
+            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } }
+        }
+
+        rule.onNodeWithContentDescription("System").assertIsSelected()
+        rule.onNodeWithContentDescription("Dark").performClick()
+        assertEquals(ThemeMode.Dark, theme)
+        rule.onNodeWithContentDescription("Dark").assertIsSelected()
+        rule.onNodeWithContentDescription("System").assertIsNotSelected()
+    }
+
     @Test fun settings_mediaRow_saysTheSwitch_opensAndroidsPage() {
         var media by mutableStateOf(false)
         var opened = 0
