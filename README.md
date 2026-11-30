@@ -128,7 +128,6 @@ bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 - **Smart search:** type any words, like "the blue bike" or "cake with candles".
 - **Video compression** with no visible loss.
 - **Google Takeout import:** bring your old Google Photos home.
-- **Dark theme.**
 
 Full plan in [ROADMAP.md](ROADMAP.md).
 

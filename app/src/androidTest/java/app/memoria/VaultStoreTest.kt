@@ -1,9 +1,11 @@
 package app.memoria
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.test.platform.app.InstrumentationRegistry
@@ -74,6 +76,24 @@ class VaultStoreTest {
         val result = runCatching { VaultStore.share(context, listOf(item), progress = { _, _ -> reports++ }, cancelled = { reports > 3 }) }
         assertTrue(result.exceptionOrNull() is IOException)
         assertTrue(VaultStore.shareDir(context).walk().none { it.isFile })
+    }
+
+    // Cancel while moving out: the file stays locked, and no copy, whole or half, is left in the gallery
+    @Test fun moveOut_cancelled_keepsItLocked() = runBlocking {
+        val name = "vaultstore-${System.nanoTime()}.jpg"
+        val item = lockedPhoto(name, ByteArray(1 shl 20) { it.toByte() })
+        resolver.delete(added.last(), null, null) // Android said yes: only the vault holds it
+        var reports = 0
+
+        val result = runCatching { VaultStore.moveOut(context, listOf(item), progress = { _, _ -> reports++ }, cancelled = { reports > 3 }) }
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(1, VaultStore.items(context).size)
+        val byName = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.DISPLAY_NAME} = ?")
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(name))
+            putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+        }
+        resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, byName, null)!!.use { assertEquals(0, it.count) }
     }
 
     // A browser download sits in Download/, a folder the gallery's photo table refuses for a new file
