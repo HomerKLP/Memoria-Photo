@@ -72,8 +72,8 @@ class PhotoInfo(
     val orientation: Int = 0, // EXIF, 0 = none
 )
 
-/** Reads MediaStore columns and the camera EXIF. Blocking: call from IO. */
-fun loadInfo(context: Context, tile: Tile): PhotoInfo {
+/** Reads MediaStore columns and the camera EXIF. [place] is the town the index saved. Blocking: call from IO. */
+fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
     // A locked photo is not in MediaStore: the vault's own record has everything the panel shows but EXIF
     if (tile.vault) {
         val item = VaultStore.item(context, tile.id) ?: error("no locked item for ${tile.id}")
@@ -85,8 +85,6 @@ fun loadInfo(context: Context, tile: Tile): PhotoInfo {
     var width = 0
     var height = 0
     var mime = ""
-    var lat: Double? = null
-    var lon: Double? = null
     val base = if (tile.duration == null) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
     val cols = arrayOf(
         MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH,
@@ -111,26 +109,17 @@ fun loadInfo(context: Context, tile: Tile): PhotoInfo {
         }
         mime = context.contentResolver.getType(tile.uri).orEmpty()
     }
-    // MediaStore's latitude/longitude are always null since Android 10; GPS is only in the original file
     val original = runCatching { MediaStore.setRequireOriginal(tile.uri) }.getOrDefault(tile.uri)
     // Videos have no camera EXIF
     val exif = if (tile.duration != null) null
     else runCatching { context.contentResolver.openInputStream(original)?.use { ExifInterface(it) } }.getOrNull()
         ?: runCatching { context.contentResolver.openInputStream(tile.uri)?.use { ExifInterface(it) } }.getOrNull()
-    val ll = FloatArray(2)
-    var captureFps: Float? = null
-    if (exif != null) { if (exif.getLatLong(ll)) { lat = ll[0].toDouble(); lon = ll[1].toDouble() } }
-    else if (tile.duration != null) runCatching {
+    val captureFps = if (tile.duration == null) null else runCatching {
         MediaMetadataRetriever().use { r ->
             r.setDataSource(context, original)
-            iso6709(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION))?.let { lat = it.first; lon = it.second }
-            captureFps = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)?.toFloatOrNull()
+            r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)?.toFloatOrNull()
         }
-    }
-    if (lat == 0.0 && lon == 0.0) { lat = null; lon = null } // some cameras write 0,0 when they have no GPS
-    val la = lat
-    val lo = lon
-    val place = if (la != null && lo != null) Towns.load(context).let { it.name[it.nearest(la, lo)] } else null
+    }.getOrNull()
     val f = exif?.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0) ?: 0.0
     val exposure = exif?.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0) ?: 0.0
     val iso = exif?.getAttributeInt(ExifInterface.TAG_ISO_SPEED_RATINGS, 0) ?: 0
@@ -342,9 +331,12 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
     val debuggable = remember { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     var debug by remember(tile.id) { mutableStateOf<List<Pair<String, String>>?>(null) }
     LaunchedEffect(tile.id, reload) {
+        var row: PhotoRow? = null
         withContext(Dispatchers.IO) {
             val dao = db.index()
-            val info = runCatching { loadInfo(context, tile) }.getOrNull()
+            row = dao.photoRow(tile.id)
+            // the town the index saved; parsing the 139k-town list here stalled the first open. Not indexed: no Place.
+            val info = runCatching { loadInfo(context, tile, row?.town) }.getOrNull()
             // only this photo's faces and the people's names: no whole-library read
             // people left to right, like the photo, then pets
             val photoFaces = if (tile.duration != null) emptyList() else dao.viewerFaces(tile.id).sortedWith(compareBy({ it.pet }, { it.box[0] }))
@@ -355,7 +347,7 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
             val dao = db.index()
             val tags = Tag.load(context)
             debugRows(
-                tile.id, info, dao.photoRow(tile.id), faces, dao.vectorBytes(tile.id), dao.tagsOf(tile.id, Tag.stamp),
+                tile.id, info, row, faces, dao.vectorBytes(tile.id), dao.tagsOf(tile.id, Tag.stamp),
                 tags.associate { it.id to it.name }, dao.boxesOf(tile.id),
             )
         }
