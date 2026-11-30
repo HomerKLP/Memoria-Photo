@@ -6,7 +6,7 @@
 <title>Memoria Photo Mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap">
 <style>
 /* Layout: phone screens grouped by page, each group a wrapping row. Honey palette, light only. */
 :root {
@@ -21,8 +21,8 @@
   --danger: #B3261E;
   --viewer: #120E0A;
   --on-viewer: #F4ECE1;
-  --display: "Bricolage Grotesque", "Roboto", system-ui, sans-serif;
-  --body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Onest", system-ui, sans-serif;
+  --body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
   --rail: 200px;
   color-scheme: light;
 }
@@ -53,8 +53,6 @@ aside.rail { display: none; }
   aside.rail .sub a.on { color: var(--accent); }
 }
 :target { scroll-margin-top: 16px; }
-/* The app bundles the static Bricolage "24pt" cut; without this the browser reshapes it per size */
-* { font-variation-settings: "opsz" 24; }
 img { max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -546,7 +544,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Light theme, Honey palette. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 28 Nov:</b> <a href="#locked-sharing">Share in the Locked folder</a>: in the <a href="#locked-select">select bar</a> and the <a href="#locked-viewer">locked viewer</a>, with a progress bar while it decrypts.</p>
+  <p class="latest"><b>Latest, 30 Nov:</b> One font everywhere: Onest replaces Bricolage Grotesque and Roboto, so Russian titles match the rest. Listed in <a href="#licenses">Licenses</a>.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2182,9 +2180,9 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set models"><svg class="i"><use href="#i-check"/></svg><div><b>Models</b><span>Ready · 425 MB</span><div class="track off"><div></div></div></div></div>
           <div class="set run"><svg class="i"><use href="#i-search"/></svg><div><b>Scan</b><span>412 of 1,706 · 3m left</span><div class="track"><div></div></div></div><button class="pill-btn">Pause</button></div>
           <div class="set"><svg class="i"><use href="#i-bolt"/></svg><div><b>Only while charging</b><span>Pause the scan on battery</span></div><span class="switch off" role="switch" aria-checked="false"></span></div>
-          <div class="set"><svg class="i"><use href="#i-battery"/></svg><div><b>Background work</b><span>Not allowed. The phone may stop the scan</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
+          <div class="set"><svg class="i"><use href="#i-battery"/></svg><div><b>Background work</b><span>Not allowed. The scan may stop</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
           <div class="set"><svg class="i"><use href="#i-folder"/></svg><div><b>Folders to skip</b><span>None, all photos are indexed</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
-          <div class="set"><svg class="i"><use href="#i-refresh"/></svg><div><b>Find faces again</b><span>Deletes faces and names, scans all photos again</span></div></div>
+          <div class="set"><svg class="i"><use href="#i-refresh"/></svg><div><b>Find faces again</b><span>Deletes faces and names, scans again</span></div></div>
           <div class="head"><h3>Gallery</h3></div>
           <div class="set media"><svg class="i"><use href="#i-photo"/></svg><div><b>Media management</b><span>Off · Android asks before each change</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
           <div class="head"><h3>People &amp; pets</h3></div>
@@ -2302,11 +2300,10 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="head"><h3>Data</h3></div>
           <div class="set"><div><b>GeoNames</b><span>Town names, towns of 1,000+ only · CC BY 4.0</span></div></div>
           <div class="head"><h3>Fonts</h3></div>
-          <div class="set"><div><b>Bricolage Grotesque</b><span>Titles and headings · SIL OFL 1.1</span></div></div>
-          <div class="set"><div><b>Roboto</b><span>All other text · SIL OFL 1.1</span></div></div>
+          <div class="set"><div><b>Onest</b><span>All text · SIL OFL 1.1</span></div></div>
           <div class="head"><h3>Libraries</h3></div>
           <div class="set"><div><b>LiteRT</b><span>Runs the models · Apache 2.0</span></div></div>
-          <div class="set"><div><b>Qualcomm QNN libraries</b><span>Runs the models on the NPU · Qualcomm's own license</span></div></div>
+          <div class="set"><div><b>Qualcomm QNN libraries</b><span>NPU support · Qualcomm's own license</span></div></div>
           <div class="set"><div><b>AndroidX, Compose, Material</b><span>App code and UI · Apache 2.0</span></div></div>
           <div class="set"><div><b>Kotlin</b><span>Language and runtime · Apache 2.0</span></div></div>
           <div class="set"><div><b>Reorderable</b><span>Drag to reorder people · Apache 2.0</span></div></div>

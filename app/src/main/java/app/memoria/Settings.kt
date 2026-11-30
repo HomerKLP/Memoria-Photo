@@ -279,7 +279,7 @@ fun SettingsContent(
         }
         SettingRow(
             R.drawable.ic_battery, "Background work",
-            if (allowed) "Allowed. Runs with the screen off" else "Not allowed. The phone may stop the scan", // one line each, so rows below stay put
+            if (allowed) "Allowed. Runs with the screen off" else "Not allowed. The scan may stop", // one line each, so rows below stay put
             onBackgroundWork,
         ) { Chevron() }
         SettingRow(
@@ -287,7 +287,7 @@ fun SettingsContent(
             if (skipped == 0) "None, all photos are indexed" else "$skipped skipped",
             onSkip,
         ) { Chevron() }
-        SettingRow(R.drawable.ic_refresh, "Find faces again", "Deletes faces and names, scans all photos again", onRescan)
+        SettingRow(R.drawable.ic_refresh, "Find faces again", "Deletes faces and names, scans again", onRescan)
         SectionHead("Gallery")
         SettingRow(
             R.drawable.ic_photo, "Media management",

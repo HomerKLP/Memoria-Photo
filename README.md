@@ -170,7 +170,7 @@ Memoria stands on great open work:
 - [YOLO26](https://github.com/ultralytics/ultralytics) finds people, cats and dogs (AGPL-3.0).
 - [DINOv2](https://github.com/facebookresearch/dinov2) with [Noodle's pet layer](https://huggingface.co/open-noodle/pet-recognition-small) tells pets apart (Apache 2.0).
 - [GeoNames](https://www.geonames.org) gives offline town names (CC BY 4.0).
-- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Roboto](https://github.com/googlefonts/roboto-classic) fonts (SIL OFL 1.1).
+- [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1).
 
 Full list in [THIRD_PARTY.md](THIRD_PARTY.md). The photos in the screenshot are AI-generated.
 

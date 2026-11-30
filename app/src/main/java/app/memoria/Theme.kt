@@ -41,29 +41,27 @@ private val colors = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
-// The mockup's two fonts, both bundled (some OEMs swap the system font entirely): titles and headings in
-// Bricolage Grotesque (--display), all other text in Roboto (--body). Screens pick a style below, never a fontFamily.
-private val display = FontFamily(Font(R.font.bricolage_medium, FontWeight.Medium), Font(R.font.bricolage_bold, FontWeight.Bold))
-private val body = FontFamily(Font(R.font.roboto_regular), Font(R.font.roboto_medium, FontWeight.Medium), Font(R.font.roboto_bold, FontWeight.Bold))
+// The mockup's one font, Onest, bundled because some OEMs swap the system font. Screens pick a style below, never a fontFamily.
+private val onest = FontFamily(Font(R.font.onest_regular), Font(R.font.onest_medium, FontWeight.Medium), Font(R.font.onest_bold, FontWeight.Bold))
 
 // letterSpacing 0: the mockup has none, Material's 0.1-0.5 sp spread the text out
 private val type = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = display, letterSpacing = 0.sp),
-        displayMedium = displayMedium.copy(fontFamily = display, letterSpacing = 0.sp),
-        displaySmall = displaySmall.copy(fontFamily = display, letterSpacing = 0.sp),
-        headlineLarge = headlineLarge.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineMedium = headlineMedium.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = display, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleSmall = titleSmall.copy(fontFamily = body, letterSpacing = 0.sp), // the timeline's day headers, body text in the mockup
-        bodyLarge = bodyLarge.copy(fontFamily = body, letterSpacing = 0.sp), // also the default for a Text with no style
-        bodyMedium = bodyMedium.copy(fontFamily = body, letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelMedium = labelMedium.copy(fontFamily = body, letterSpacing = 0.sp),
-        labelSmall = labelSmall.copy(fontFamily = body, letterSpacing = 0.sp),
+        displayLarge = displayLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
+        displayMedium = displayMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        displaySmall = displaySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
+        headlineLarge = headlineLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = headlineMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        headlineSmall = headlineSmall.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleLarge = titleLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+        titleSmall = titleSmall.copy(fontFamily = onest, letterSpacing = 0.sp), // the timeline's day headers, body text in the mockup
+        bodyLarge = bodyLarge.copy(fontFamily = onest, letterSpacing = 0.sp), // also the default for a Text with no style
+        bodyMedium = bodyMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        bodySmall = bodySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelLarge = labelLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelMedium = labelMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
+        labelSmall = labelSmall.copy(fontFamily = onest, letterSpacing = 0.sp),
     )
 }
 

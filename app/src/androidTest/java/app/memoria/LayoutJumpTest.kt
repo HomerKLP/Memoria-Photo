@@ -210,7 +210,7 @@ class LayoutJumpTest {
         rule.setContent { MemoriaTheme { Surface { LicensesContent() } } }
 
         val short = rule.onNodeWithText("GPL-3.0").height()
-        val long = rule.onNodeWithText("Runs the models on the NPU · Qualcomm's own license").height()
+        val long = rule.onNodeWithText("NPU support · Qualcomm's own license").height()
         val geo = rule.onNodeWithText("Town names, towns of 1,000+ only · CC BY 4.0").height()
         assertSame("Qualcomm info line", short, long)
         assertSame("GeoNames info line", short, geo)

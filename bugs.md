@@ -2,6 +2,16 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
+## `make layout` passes when no test ran
+
+If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
+
+Steps:
+1. Start `make layout T=LayoutJumpTest` in one shell.
+2. Start a one-test `make layout` in another shell while the first one runs.
+
+Fix ideas: fail `make layout` when the result XML has `tests="0"` or the log has `INSTRUMENTATION_FAILED`. Use a lock file so a second run waits.
+
 ## Some People covers still look soft at 96 dp
 
 Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). `recutNarrowThumbs` cuts them again once, at the first index run of 0.14.0 (delete it in 0.16.0); on the debug app it fixed 2185 faces in 213 s. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).

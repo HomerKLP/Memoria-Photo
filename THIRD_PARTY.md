@@ -11,8 +11,7 @@ What Memoria uses that others made. Memoria itself is GPL-3.0 (`LICENSE`), with 
 | What | Used for | License |
 |---|---|---|
 | [GeoNames](https://www.geonames.org) | Offline town names (`assets/towns.tsv`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Titles and headings | [SIL OFL 1.1](https://openfontlicense.org) |
-| [Roboto](https://github.com/googlefonts/roboto-classic) | All other text | [SIL OFL 1.1](https://openfontlicense.org) |
+| [Onest](https://github.com/googlefonts/onest) | All text | [SIL OFL 1.1](https://openfontlicense.org) |
 | [LiteRT](https://github.com/google-ai-edge/LiteRT) (`litert`, `litert-gpu`, `litert-npu-runtime-qualcomm`) | Runs the models | Apache 2.0 |
 | Qualcomm QNN libraries (`qnn-runtime`) | Runs the models on the phone's NPU | [Qualcomm AI Stack License](https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf), linked under the permission above; its notices in [`licenses/qnn-NOTICE.txt`](licenses/qnn-NOTICE.txt) |
 | AndroidX (Room, WorkManager, Activity, Profile Installer), Jetpack Compose, Material 3 and Material icons | App code and UI | Apache 2.0 |
