@@ -5,6 +5,8 @@ JAVA_HOME ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
 export JAVA_HOME
 
 ADB := $(HOME)/Library/Android/sdk/platform-tools/adb
+# The phone: over USB if plugged in, else over wireless debugging (never the emulator). PHONE='-s <serial>' picks one by hand.
+PHONE ?= $(shell $(ADB) devices | awk '$$2 != "device" || /^emulator-/ {next} /_tcp|:/ {w = $$1; next} {u = 1} END {print u || !w ? "-d" : "-s " w}')
 APKSIGNER := $(HOME)/Library/Android/sdk/build-tools/36.0.0/apksigner
 EMULATOR := $(HOME)/Library/Android/sdk/emulator/emulator
 AVD ?= Medium_Phone_API_37.0
@@ -23,7 +25,7 @@ APK := app/build/outputs/apk/release/memoria-$(VERSION).apk
 .PHONY: help install jump apk release pull-db push-models push-media test screenshots shot-check emulator layout behavior perf check
 
 help:
-	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone over USB, open it (stops if the build fails)"
+	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone (USB, else Wi-Fi), open it (stops if the build fails)"
 	@echo "make apk         build release, sign with the release key (asks its password), check the signer; the file to publish"
 	@echo "make release     make apk, then install on the phone, compile with the profile, open (for speed checks, keeps the data)"
 	@echo "make pull-db     copy the debug app's DB (+ -wal, -shm) to testdata/out/db/; the last copy moves to db/prev-<time>/"
@@ -42,13 +44,13 @@ help:
 # No pipes here: a pipe hides gradle's exit code, and a failed build would install the old APK.
 install:
 	./gradlew :app:assembleDebug
-	$(ADB) -d install -r app/build/outputs/apk/debug/app-debug.apk
-	$(ADB) -d shell am start -n app.memoria.debug/app.memoria.MainActivity
+	$(ADB) $(PHONE) install -r app/build/outputs/apk/debug/app-debug.apk
+	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity
 
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.
 jump:
-	$(ADB) -d shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T))
+	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T))
 
 apk:
 	./gradlew :app:assembleRelease
@@ -59,20 +61,20 @@ apk:
 	@echo "Signed with the release key: $(APK)"
 
 release: apk
-	$(ADB) -d install -r $(APK)
+	$(ADB) $(PHONE) install -r $(APK)
 	# A fresh install runs uncompiled, every frame ~2x slower, until Android compiles it overnight; compile it now with the profile.
-	$(ADB) -d shell am start -W -n app.memoria/.MainActivity
-	$(ADB) -d shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n app.memoria/androidx.profileinstaller.ProfileInstallReceiver
-	$(ADB) -d shell cmd package compile -f -m speed-profile app.memoria
-	$(ADB) -d shell am start -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am start -W -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n app.memoria/androidx.profileinstaller.ProfileInstallReceiver
+	$(ADB) $(PHONE) shell cmd package compile -f -m speed-profile app.memoria
+	$(ADB) $(PHONE) shell am start -n app.memoria/.MainActivity
 
 # run-as only works on a debug build; checked first so a failed read never overwrites the local copy.
 # The last copy moves to db/prev-<time>/ first: pulling a wiped phone must not replace the only backup.
 pull-db:
-	$(ADB) -d shell run-as app.memoria.debug true
+	$(ADB) $(PHONE) shell run-as app.memoria.debug true
 	mkdir -p testdata/out/db
 	if [ -f testdata/out/db/memoria.db ]; then d=testdata/out/db/prev-$$(date +%Y%m%d-%H%M%S); mkdir $$d && mv testdata/out/db/memoria.db* $$d/; fi
-	for f in memoria.db memoria.db-wal memoria.db-shm; do $(ADB) -d exec-out run-as app.memoria.debug cat databases/$$f > testdata/out/db/$$f || exit 1; done
+	for f in memoria.db memoria.db-wal memoria.db-shm; do $(ADB) $(PHONE) exec-out run-as app.memoria.debug cat databases/$$f > testdata/out/db/$$f || exit 1; done
 
 test:
 	./gradlew :app:testDebugUnitTest $(if $(T),--tests '$(T)')
@@ -114,7 +116,7 @@ behavior:
 
 # Taps and dumpsys on the installed app, so its data stays (a Gradle device run uninstalls the app).
 perf:
-	uv run bench/perf.py
+	uv run bench/perf.py $(if $(filter -s,$(PHONE)),--serial $(word 2,$(PHONE)))
 
 check: test shot-check
 
@@ -122,16 +124,16 @@ check: test shot-check
 MODEL_NAMES := yolov5m_raw_fp16:detector_raw adaface_ir_101_fp16:recognizer ediffiqa_t_fp16:quality siglip2_b16_fp16:tagger yolo26_m_fp16:objects noodle_s_fp16:pets
 push-models:
 	@for m in $(MODEL_NAMES); do \
-		$(ADB) -d push -a models/$${m%%:*}.tflite /sdcard/Android/data/app.memoria.debug/files/models/$${m##*:}.tflite || exit 1; \
-		$(ADB) -d shell chmod 666 /sdcard/Android/data/app.memoria.debug/files/models/$${m##*:}.tflite || exit 1; \
+		$(ADB) $(PHONE) push -a models/$${m%%:*}.tflite /sdcard/Android/data/app.memoria.debug/files/models/$${m##*:}.tflite || exit 1; \
+		$(ADB) $(PHONE) shell chmod 666 /sdcard/Android/data/app.memoria.debug/files/models/$${m##*:}.tflite || exit 1; \
 	done
 
 # The table and every test photo and video, for Dev tools > Check media files (files/media/).
 MEDIA := /sdcard/Android/data/app.memoria.debug/files/media
 ASSETS := app/src/androidTest/assets
 push-media:
-	$(ADB) -d shell mkdir -p $(MEDIA)/fixtures $(MEDIA)/videos
-	$(ADB) -d push -a $(ASSETS)/media.tsv $(MEDIA)/media.tsv
-	$(ADB) -d push -a $(ASSETS)/fixtures/. $(MEDIA)/fixtures
-	$(ADB) -d push -a $(ASSETS)/videos/. $(MEDIA)/videos
-	$(ADB) -d shell chmod -R ugo+rwX $(MEDIA)
+	$(ADB) $(PHONE) shell mkdir -p $(MEDIA)/fixtures $(MEDIA)/videos
+	$(ADB) $(PHONE) push -a $(ASSETS)/media.tsv $(MEDIA)/media.tsv
+	$(ADB) $(PHONE) push -a $(ASSETS)/fixtures/. $(MEDIA)/fixtures
+	$(ADB) $(PHONE) push -a $(ASSETS)/videos/. $(MEDIA)/videos
+	$(ADB) $(PHONE) shell chmod -R ugo+rwX $(MEDIA)
