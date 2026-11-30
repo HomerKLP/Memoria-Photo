@@ -186,6 +186,7 @@ fun <T> CloseWhenEmpty(value: T?, empty: Boolean, onClose: () -> Unit) {
 /**
  * One title, one subtitle line, one trailing button. The subtitle keeps its line even when it is
  * empty, so the bar is the same height in every mode and the list under it never shifts.
+ * A screen that never has a subtitle (Settings) passes "": no line, the title centers on Back.
  * [leading] sits between Back and the title (the Person screen puts the face there).
  * [onTitle] makes the title tappable (Person: rename).
  */
@@ -207,7 +208,7 @@ fun TopBar(
         Column(Modifier.weight(1f).then(if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontSize = 20.sp, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // "\u00A0" and not "": an empty string may measure to nothing and the line would collapse
-            Text(subtitle ?: "\u00A0", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != "") Text(subtitle ?: "\u00A0", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }

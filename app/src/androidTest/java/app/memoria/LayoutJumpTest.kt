@@ -380,6 +380,15 @@ class LayoutJumpTest {
         assertSame("top bar height", before, rule.onNodeWithTag("topBar").height())
     }
 
+    // Mockup Settings: a bar with no subtitle has its title on one line with Back
+    @Test fun topBar_noSubtitle_centersTitleOnBack() {
+        rule.setContent { MemoriaTheme { Surface { Column { TopBar("Settings", "", onBack = {}) } } } }
+
+        val back = rule.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        val title = rule.onNodeWithText("Settings").getUnclippedBoundsInRoot()
+        assertSame("title center", (back.top + back.bottom) / 2, (title.top + title.bottom) / 2)
+    }
+
     @Test fun sectionHead_longHint_keepsTitleAndHeight() {
         var hint by mutableStateOf("These faces match Dana")
         rule.setContent { MemoriaTheme { Surface { Column { SectionHead("Faces", hint = hint); Text("anchor") } } } }

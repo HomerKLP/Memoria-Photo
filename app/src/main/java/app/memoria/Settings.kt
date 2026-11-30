@@ -263,7 +263,7 @@ fun SettingsContent(
     scroll: ScrollState = rememberScrollState(),
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(bottom = 16.dp)) {
-        TopBar("Settings", null, onBack = onBack)
+        TopBar("Settings", "", onBack = onBack)
         SectionHead("Photo scan")
         FaceModelsRow(models, modelsDone, onDownload, onCancelDownload)
         FaceSearchRow(indexing, waiting, paused, indexed, total, startedAt, base, onPauseIndex, onResumeIndex)
