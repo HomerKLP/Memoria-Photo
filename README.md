@@ -74,6 +74,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
 - **Folders to skip:** keep some folders out of the index (faces, pets, search, places).
+- **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
 
 ## Supported formats
 

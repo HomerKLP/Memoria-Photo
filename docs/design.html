@@ -7,8 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap">
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
 <style>
-/* Layout: phone screens grouped by page, each group a wrapping row. Honey palette, light only. */
+/* Layout: phone screens grouped by page, each group a wrapping row. Honey palette, light and dark (the switch at the top). */
 :root {
   --page: #EEE4D3;
   --bg: #FBF6EC;
@@ -18,6 +19,9 @@
   --muted: #6F604F;
   --accent: #9A5A0A;
   --accent-soft: #F3DCB2;
+  --on-accent: #fff;
+  --raised: #FBF6EC; /* menus and dialogs */
+  --float: rgba(251, 246, 236, .94); /* the pinned month and the floating tab bar */
   --danger: #B3261E;
   --viewer: #120E0A;
   --on-viewer: #F4ECE1;
@@ -26,6 +30,30 @@
   --rail: 200px;
   color-scheme: light;
 }
+/* Dark is black: #000 for OLED, warm dark cards, a lighter honey. The viewer and player keep their own colors. */
+:root[data-theme="dark"], .force-dark {
+  --page: #1C1712;
+  --bg: #000;
+  --surface: #262019;
+  --line: #3D332A;
+  --fg: #F4ECE1;
+  --muted: #A89A8A;
+  --accent: #E9A84E;
+  --accent-soft: #4A3417;
+  --on-accent: #2B1A05;
+  --raised: #2E2721;
+  --float: rgba(46, 39, 33, .94);
+  --danger: #F2B8B5;
+  color-scheme: dark;
+}
+.force-dark { color: var(--fg); } /* one phone shown dark on a light page */
+[data-theme="dark"] .scrim { background: rgba(0, 0, 0, .6); }
+[data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .3); }
+[data-theme="dark"] :is(.kbd, .kbd + .gesture) { background: var(--surface); }
+[data-theme="dark"] .kbd i { background: var(--line); box-shadow: none; }
+[data-theme="dark"] .notif { background: var(--surface); }
+.theme-pick { display: flex; gap: 8px; margin: 12px 0 0; }
+.theme-pick .chip[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 
 html { scroll-behavior: smooth; }
 body {
@@ -93,7 +121,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 /* Plain in the list, a floating pill only when pinned. The pill's negative margins keep the box size, so nothing moves (scroll-state needs Chrome 133+) */
 .month { margin: 0; padding: 20px 16px 2px; font: 700 20px/1.2 var(--display); position: sticky; top: 0; z-index: 2; container-type: scroll-state; }
 @container scroll-state(stuck: top) {
-  .month > span { display: inline-block; margin: -6px 0 -6px -8px; padding: 6px 12px; border-radius: 16px; font-size: 16px; background: rgba(251, 246, 236, .94); box-shadow: 0 4px 14px -4px rgba(70, 45, 20, .45); }
+  .month > span { display: inline-block; margin: -6px 0 -6px -8px; padding: 6px 12px; border-radius: 16px; font-size: 16px; background: var(--float); box-shadow: 0 4px 14px -4px rgba(70, 45, 20, .45); }
 }
 .month-sec { display: block; }
 .day { position: relative; display: flex; gap: 8px; align-items: baseline; padding: 12px 16px 8px; font-weight: 500; }
@@ -111,7 +139,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .slider.on { opacity: 1; }
 .slider .rail { position: absolute; right: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--line); }
 .slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(0, 0, 0, .3); }
-.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 14px; border-radius: 16px; background: var(--accent); color: #fff; display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
+.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 14px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
 
 /* Photos, top bar gone: the photos run under a plain transparent status bar, the month pins just below it */
 .phone.float > .status { position: absolute; top: 0; left: 0; right: 0; z-index: 3; }
@@ -145,7 +173,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .stack .face:first-child { margin-left: 0; }
 .review-text { flex: 1; min-width: 0; display: grid; }
 .review-text span { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.pill-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--accent); color: #fff; font-weight: 500; font-size: 13px; }
+.pill-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-weight: 500; font-size: 13px; }
 .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; padding: 0 16px; }
 .shortcut span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .place { aspect-ratio: 1; min-width: 0; border-radius: 12px; padding: 8px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
@@ -202,7 +230,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 /* Bottom nav and gesture bar */
 /* Tabs and Select bar: one pill floating over the photos, no bar behind it. Fixed tab width, so bold never moves it */
 .bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding-bottom: 8px; pointer-events: none; }
-.bottom nav { display: flex; width: max-content; margin: 0 auto 16px; padding: 4px; border-radius: 24px; background: rgba(251, 246, 236, .94); box-shadow: 0 4px 14px -4px rgba(70, 45, 20, .45); pointer-events: auto; }
+.bottom nav { display: flex; width: max-content; margin: 0 auto 16px; padding: 4px; border-radius: 24px; background: var(--float); box-shadow: 0 4px 14px -4px rgba(70, 45, 20, .45); pointer-events: auto; }
 .phone:has(> .bottom) .scroll { padding-bottom: 84px; }
 .part .bottom { position: static; padding: 0; }
 .part .bottom nav { margin-bottom: 0; }
@@ -328,7 +356,7 @@ figure.land { width: calc(760px * var(--z)); }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px 0; }
 .answers button { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 15px; }
 .answers .no { border: 1px solid var(--muted); background: transparent; }
-.answers .yes { border: 0; background: var(--accent); color: #fff; }
+.answers .yes { border: 0; background: var(--accent); color: var(--on-accent); }
 .other { display: flex; justify-content: center; gap: 4px; padding: 10px 16px 16px; }
 
 /* Who is this? sheet */
@@ -379,7 +407,7 @@ figure.land { width: calc(760px * var(--z)); }
 .set:last-child { margin-bottom: 16px; }
 .log { margin: 0 16px 16px; color: var(--muted); font: 11px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
 .switch { width: 52px; height: 32px; flex: none; border-radius: 16px; background: var(--accent); position: relative; }
-.switch::after { content: ""; position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.switch::after { content: ""; position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--on-accent); }
 .switch.off { background: var(--surface); box-shadow: inset 0 0 0 2px var(--muted); }
 .switch.off::after { top: 8px; right: auto; left: 8px; width: 16px; height: 16px; background: var(--muted); }
 /* Models, Scan and Updates rows: as tall as the other rows. The bar sits on the bottom edge and the button keeps its width in every state, so nothing moves */
@@ -394,7 +422,7 @@ figure.land { width: calc(760px * var(--z)); }
 /* Confirm dialog */
 .phone.modal { position: relative; }
 .scrim { position: absolute; inset: 0; z-index: 5; padding: 40px; background: rgba(43, 33, 24, .45); display: grid; place-items: center; }
-.dialog { width: 100%; padding: 24px 24px 16px; border-radius: 28px; background: var(--bg); display: grid; gap: 16px; }
+.dialog { width: 100%; padding: 24px 24px 16px; border-radius: 28px; background: var(--raised); display: grid; gap: 16px; }
 .dialog > svg.i { justify-self: center; color: var(--danger); }
 .dialog > svg.i.calm { color: var(--accent); }
 .dialog b { font: 700 22px/1.25 var(--display); text-align: center; }
@@ -408,7 +436,7 @@ figure.land { width: calc(760px * var(--z)); }
 .sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, .35); display: grid; place-items: center; }
 .tile.on { outline: 3px solid var(--accent); outline-offset: -3px; }
 .tile.on .sel, .day.on .sel, .pcard.on .sel { border-color: var(--accent); background: var(--accent); }
-.tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: #fff; }
+.tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: var(--on-accent); }
 .day .sel { top: 50%; left: auto; right: 16px; margin-top: -11px; border-color: var(--muted); box-shadow: none; }
 /* Fixed width fits "Unfavorite", so the pill never moves when the text changes */
 .picking .tab { width: 104px; color: var(--fg); font-size: 13px; }
@@ -438,7 +466,7 @@ figure.land { width: calc(760px * var(--z)); }
 .kbd + .gesture { background: #E6DCCB; }
 
 /* Menu: drops from a top bar's More, over the screen, no dim */
-.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; background: var(--bg); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
+.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
 .phone .menu { position: absolute; top: 88px; right: 8px; z-index: 3; }
 .phone.land .menu { top: 56px; }
 .mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 15px; text-align: left; white-space: nowrap; }
@@ -446,6 +474,14 @@ figure.land { width: calc(760px * var(--z)); }
 .mi svg.i { color: var(--muted); }
 .mi svg.i.tick { margin-left: auto; color: var(--accent); }
 .mi.off { opacity: .38; }
+/* Theme switch, Settings' top bar: System, Light, Dark. The highlight slides to the pick, like the tabs' */
+.theme-switch { position: relative; flex: none; display: flex; padding: 4px; border-radius: 24px; background: var(--surface); }
+.theme-switch button { position: relative; z-index: 1; width: 40px; height: 32px; border: 0; border-radius: 16px; background: transparent; display: grid; place-items: center; color: var(--muted); transition: color .25s; }
+.theme-switch button[aria-checked="true"] { color: var(--fg); }
+.theme-switch svg.i { width: 20px; height: 20px; }
+/* A pick: the new theme grows as a circle over the old one (script), no cross-fade */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-switch .thumb { position: absolute; top: 4px; left: 4px; width: 40px; height: 32px; border-radius: 16px; background: var(--accent-soft); transform: translateX(calc(var(--i, 0) * 40px)); transition: transform .25s cubic-bezier(.2, 0, 0, 1); }
 .menu hr { width: 100%; margin: 8px 0; border: 0; border-top: 1px solid var(--line); }
 /* Shared parts: check these before building a screen. One place to fix, same look everywhere. */
 .parts { max-width: 816px; margin: 64px auto 0; display: grid; gap: 24px; }
@@ -482,7 +518,7 @@ figure.land { width: calc(760px * var(--z)); }
 .sbar.light { background: #fff; color: #1F1F1F; border: 1px solid var(--line); }
 .notif { width: 280px; max-width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 20px; background: #fff; border: 1px solid var(--line); display: grid; gap: 4px; }
 .notif .nhead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.notif .nhead i { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.notif .nhead i { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
 .notif .nhead svg { width: 16px; height: 16px; }
 .notif b { font-weight: 500; }
 .notif span { font-size: 13px; color: var(--muted); }
@@ -538,13 +574,17 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
 </svg>
 
 <header class="top">
   <h1>Memoria Photo</h1>
-  <p class="lede">Light theme, Honey palette. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 30 Nov:</b> One font everywhere: Onest replaces Bricolage Grotesque and Roboto, so Russian titles match the rest. Listed in <a href="#licenses">Licenses</a>.</p>
+  <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
+  <p class="theme-pick" role="radiogroup" aria-label="Show the mockup in"><button class="chip" role="radio" aria-checked="true" data-t="light"><svg class="i"><use href="#i-sun"/></svg>Light</button><button class="chip" role="radio" aria-checked="false" data-t="dark"><svg class="i"><use href="#i-moon"/></svg>Dark</button></p>
+  <p class="latest"><b>Latest, 30 Nov:</b> <a href="#theme">Theme</a> switch smaller (40 x 32 buttons). A pick grows the new theme as a circle from the tapped button (400 ms); taps wait until it is done.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -577,6 +617,7 @@ figure.land { width: calc(760px * var(--z)); }
     <a href="#rescan">Find faces again</a>
     <a href="#skip">Folders to skip</a>
     <a href="#page-media">Media management</a>
+    <a href="#theme">Theme</a>
     <a href="#hidden">Hidden people &amp; pets</a>
     <a href="#licenses">Licenses</a>
     <a href="#devtools">Dev tools</a>
@@ -2174,6 +2215,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
           <div class="title"><b>Settings</b></div>
+          <div class="theme-switch" role="radiogroup" aria-label="Theme"><span class="thumb"></span><button role="radio" aria-checked="true" aria-label="System" data-t="system"><svg class="i"><use href="#i-phone"/></svg></button><button role="radio" aria-checked="false" aria-label="Light" data-t="light"><svg class="i"><use href="#i-sun"/></svg></button><button role="radio" aria-checked="false" aria-label="Dark" data-t="dark"><svg class="i"><use href="#i-moon"/></svg></button></div>
         </div>
         <div class="scroll">
           <div class="head"><h3>Photo scan</h3></div>
@@ -2199,7 +2241,11 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Settings: opens from the gear on Library, and from a tap on the scan notification. Models (the face models and the photo tagger; shown ready, see the next three), then Scan: the only place that shows a run, with photos done, time left and Pause. A photo is done once every step is: its faces, and its tag vector when the tagger is on the phone; a new tagger fills the bar again from the start. Paused, it reads "Paused · 412 of 1,706" with Resume; with "Only while charging" on battery, "Waiting for charger" and keeps Pause. One line, cut with … if long. Then scan options, Gallery (Media management, see below), hidden people, face data backup, about: the version row opens Licenses, then Updates (see the update states below) and the daily check switch, both in release builds only. The Developer section is last and only in debug builds; a release build has no such section</figcaption>
+      <figcaption>Settings: opens from the gear on Library, and from a tap on the scan notification. Models (the face models and the photo tagger; shown ready, see the next three), then Scan: the only place that shows a run, with photos done, time left and Pause. A photo is done once every step is: its faces, and its tag vector when the tagger is on the phone; a new tagger fills the bar again from the start. Paused, it reads "Paused · 412 of 1,706" with Resume; with "Only while charging" on battery, "Waiting for charger" and keeps Pause. One line, cut with … if long. The Theme switch sits at the top bar's right end (see below). Then scan options, Gallery (Media management, see below), hidden people, face data backup, about: the version row opens Licenses, then Updates (see the update states below) and the daily check switch, both in release builds only. The Developer section is last and only in debug builds; a release build has no such section</figcaption>
+    </figure>
+    <figure id="theme">
+      <div class="phone force-dark" id="theme-phone"></div>
+      <figcaption>Theme: three buttons at the top right of Settings, no section of their own. System (the default) follows the phone's dark mode; Light and Dark keep one. A tap slides the highlight to the pick and the app redraws at once, nothing moves. Dark is black for OLED screens, shown here. Tap the switch on any Settings phone to see the whole page in it: the highlight slides, and the new theme grows as a circle from the tapped button over the old one (400 ms)</figcaption>
     </figure>
     <figure id="search-done">
       <div class="phone" id="search-done-phone"></div>
@@ -2881,6 +2927,44 @@ for (const [id, [icon, sub, off, pct, btn]] of Object.entries(updateRows)) {
   phone.querySelector(".set.update").innerHTML = `<svg class="i"><use href="#i-${icon}"/></svg><div><b>Updates</b><span>${sub}</span><div class="track ${off}"><div style="width:${pct}%"></div></div></div><button class="pill-btn">${btn}</button>`;
   phone.querySelector(".scroll").scrollTop = 9999;
 }
+const themePhone = document.getElementById("theme-phone");
+themePhone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
+themePhone.querySelector(".theme-switch").dataset.keep = "dark";
+// Header switch: shows the whole mockup light or dark, remembered in this browser
+const themeChips = document.querySelectorAll(".theme-pick .chip");
+const showTheme = t => {
+  document.documentElement.dataset.theme = t;
+  themeChips.forEach(b => b.setAttribute("aria-checked", b.dataset.t === t));
+  try { localStorage.setItem("theme", t); } catch {}
+};
+themeChips.forEach(b => b.addEventListener("click", () => showTheme(b.dataset.t)));
+// The Settings switch: the highlight slides, and the pick shows the page in it (System follows this computer)
+const pickSwitch = (sw, t) => {
+  const i = ["system", "light", "dark"].indexOf(t);
+  sw.style.setProperty("--i", i);
+  sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.t === t));
+};
+pickSwitch(document.querySelector("#theme-phone .theme-switch"), "dark");
+let revealing = false;
+document.addEventListener("click", e => {
+  const b = e.target.closest(".theme-switch button");
+  if (!b || revealing) return;
+  const sw = b.closest(".theme-switch");
+  if (sw.dataset.keep) return pickSwitch(sw, b.dataset.t); // the Dark figure stays dark
+  document.querySelectorAll(".theme-switch:not([data-keep])").forEach(x => pickSwitch(x, b.dataset.t));
+  const t = b.dataset.t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : b.dataset.t;
+  // the new theme grows as a circle from the tapped button over the old one (400 ms), like the app
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  if (!document.startViewTransition || document.documentElement.dataset.theme === t) return showTheme(t);
+  revealing = true; // taps wait until the circle is done
+  const vt = document.startViewTransition(() => showTheme(t));
+  vt.ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+    { duration: 400, easing: "cubic-bezier(.2, 0, 0, 1)", pseudoElement: "::view-transition-new(root)" }));
+  vt.finished.finally(() => { revealing = false; });
+});
+showTheme(document.documentElement.dataset.theme || "light");
 const searchDone = document.getElementById("search-done-phone");
 searchDone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 searchDone.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-check"/></svg><div><b>Scan</b><span>Done · 1,706 photos</span><div class="track off"><div></div></div></div>`;

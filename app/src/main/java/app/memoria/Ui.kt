@@ -282,8 +282,8 @@ internal fun FloatingBar(modifier: Modifier, content: @Composable RowScope.() ->
         // The bar height even while the system bars are hidden: the viewer hides them on a tap, and the pill
         // must not slide down for it (it shows in the grid behind a closing viewer)
         modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility).padding(bottom = 8.dp)
-            .shadow(6.dp, CircleShape, spotColor = Color(0x73462D14))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), CircleShape)
+            .shadow(6.dp, CircleShape, spotColor = pillShadow)
+            .background(MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.94f), CircleShape)
             // a tap between the buttons must not reach the photo under the pill
             .pointerInput(Unit) {}
             .padding(4.dp),
@@ -429,8 +429,8 @@ fun MonthHeading(text: String, key: Any, grid: LazyGridState, below: Dp) {
         if (pinned) Text(
             text,
             Modifier.padding(start = 8.dp, bottom = (below - 6.dp).coerceAtLeast(0.dp))
-                .shadow(6.dp, CircleShape, spotColor = Color(0x73462D14))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), CircleShape)
+                .shadow(6.dp, CircleShape, spotColor = pillShadow)
+                .background(MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.94f), CircleShape)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.titleMedium,
         )
@@ -500,13 +500,13 @@ fun MonthSlider(
                     .testTag("monthRail")
                     .background(line, RoundedCornerShape(2.dp))
             )
-            // knob: an 18 dp accent dot in a 3 dp white ring (24 dp total), per the mockup
+            // knob: an 18 dp accent dot in a 3 dp ring (white, black in dark) (24 dp total), per the mockup
             Box(
                 Modifier.align(Alignment.TopEnd)
                     .offset(y = trackY(months.size, now, maxHeight, sliderPad) - 12.dp)
                     .padding(end = 1.dp).size(24.dp).testTag("monthKnob")
                     .shadow(2.dp, CircleShape, clip = false, spotColor = Color.Black.copy(alpha = 0.3f))
-                    .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                    .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), CircleShape)
                     .padding(3.dp).background(accent, CircleShape)
             )
             dragging?.let { i ->
@@ -642,7 +642,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifi
             Modifier.align(Alignment.TopEnd).padding(top = top, end = end)
                 .widthIn(min = 248.dp).width(IntrinsicSize.Max) // a long label stays on one line
                 .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = Color.Black.copy(alpha = 0.5f))
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(16.dp))
                 .padding(vertical = 8.dp)
                 // a tap on the menu itself must not reach the dismiss layer behind it
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},

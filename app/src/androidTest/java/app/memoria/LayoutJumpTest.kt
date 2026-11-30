@@ -149,6 +149,19 @@ class LayoutJumpTest {
         assertSame("Export face data", exportBefore, rule.onNodeWithText("Export face data").top())
     }
 
+    // Settings > Theme: a pick slides the highlight in the top bar; the bar and the rows stay put
+    @Test fun settings_themePick_barAndRowsStayPut() {
+        var theme by mutableStateOf(ThemeMode.System)
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } } }
+
+        val barBefore = rule.onNodeWithTag("topBar").height()
+        val modelsBefore = rule.onNodeWithText("Models").top()
+        rule.onNodeWithContentDescription("Dark").performClick()
+        rule.waitForIdle()
+        assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
+        assertSame("Models", modelsBefore, rule.onNodeWithText("Models").top())
+    }
+
     // Media management turned on in Android's settings: the row's line changes, the rows below stay
     @Test fun settings_mediaOnOff_rowsBelowStayPut() {
         var media by mutableStateOf(false)

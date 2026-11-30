@@ -80,7 +80,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
                         else Modifier.border(2.dp, Color.White, CircleShape),
                     ),
                 contentAlignment = Alignment.Center,
-            ) { if (selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Color.White) }
+            ) { if (selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
         } else if (heart && tile.favorite) {
             Box(
                 Modifier.align(Alignment.TopStart).padding(4.dp).size(16.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape),

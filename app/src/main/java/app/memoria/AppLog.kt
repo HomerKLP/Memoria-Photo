@@ -12,6 +12,7 @@ class MemoriaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.start(this)
+        ThemeMode.load(this)
     }
 }
 

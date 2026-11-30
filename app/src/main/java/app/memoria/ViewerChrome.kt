@@ -173,7 +173,7 @@ fun ViewerChrome(
                         Icon(
                             painterResource(if (favorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
                             if (favorite) "Remove from favorites" else "Add to favorites",
-                            tint = if (favorite) Color(0xFFE9A23B) else onViewer,
+                            tint = if (favorite) viewerFavorite else onViewer,
                         )
                     }
                     IconButton(onInfo) { Icon(painterResource(R.drawable.ic_info), "Details", tint = onViewer) }

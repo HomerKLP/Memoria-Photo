@@ -9,6 +9,9 @@ import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +22,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -47,19 +55,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.room.withTransaction
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -101,6 +115,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         while (update.status == Updates.Status.Downloading) { delay(1000); update = withContext(Dispatchers.IO) { Updates.status(context) } }
     }
     var autoUpdate by remember { mutableStateOf(Updates.auto(context)) }
+    val pickTheme = LocalThemePick.current // the circle reveal from the tap (ThemeReveal)
     // the update notification: About is at the bottom
     val scroll = rememberScrollState()
     suspend fun checkNow() {
@@ -164,6 +179,8 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onAutoUpdate = { on -> autoUpdate = on; Updates.setAuto(context, on) },
         media = media,
         onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) } },
+        theme = ThemeMode.current,
+        onTheme = pickTheme,
         scroll = scroll,
     )
 
@@ -260,10 +277,12 @@ fun SettingsContent(
     onAutoUpdate: (Boolean) -> Unit = {},
     media: Boolean = false,
     onMedia: () -> Unit = {},
+    theme: ThemeMode = ThemeMode.System,
+    onTheme: (ThemeMode) -> Unit = {},
     scroll: ScrollState = rememberScrollState(),
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(bottom = 16.dp)) {
-        TopBar("Settings", "", onBack = onBack)
+        TopBar("Settings", "", onBack = onBack) { ThemeSwitch(theme, onTheme) }
         SectionHead("Photo scan")
         FaceModelsRow(models, modelsDone, onDownload, onCancelDownload)
         FaceSearchRow(indexing, waiting, paused, indexed, total, startedAt, base, onPauseIndex, onResumeIndex)
@@ -321,6 +340,29 @@ fun SettingsContent(
         if (onDev != null) {
             SectionHead("Developer", hint = "Debug builds only")
             SettingRow(R.drawable.ic_settings, "Dev tools", "Test the models, index the test folder", onDev) { Chevron() }
+        }
+    }
+}
+
+/** Mockup `.theme-switch` (`#theme`): System, Light, Dark in one pill. The highlight slides to the pick, like the tabs'. */
+@Composable
+fun ThemeSwitch(theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
+    val at by animateFloatAsState(theme.ordinal.toFloat(), tween(250), label = "theme")
+    Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).padding(4.dp)) {
+        Box(
+            Modifier.offset { IntOffset((at * 40.dp.toPx()).roundToInt(), 0) }.size(40.dp, 32.dp)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+        )
+        Row(Modifier.selectableGroup()) {
+            ThemeMode.entries.forEach { m ->
+                Box(
+                    Modifier.size(40.dp, 32.dp).clip(CircleShape).selectable(m == theme, role = Role.RadioButton) { onTheme(m) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val on = (1 - abs(at - m.ordinal)).coerceIn(0f, 1f)
+                    Icon(painterResource(m.icon), m.label, Modifier.size(20.dp), tint = lerp(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface, on))
+                }
+            }
         }
     }
 }
