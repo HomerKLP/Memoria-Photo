@@ -575,11 +575,11 @@ class BehaviorTest {
         }
 
         rule.onNodeWithText("3 of 5").assertIsDisplayed()
-        rule.onNodeWithText("Yes").performScrollTo().performClick()
-        rule.onNodeWithText("No").performScrollTo().performClick()
+        rule.onNodeWithText("Yes").performClick()
+        rule.onNodeWithText("No").performClick()
         rule.onNodeWithText("Skip").performClick()
-        rule.onNodeWithText("Someone else").performScrollTo().performClick()
-        rule.onNodeWithText("Not a face").performScrollTo().performClick()
+        rule.onNodeWithText("Someone else").performClick()
+        rule.onNodeWithText("Not a face").performClick()
         assertEquals(listOf("yes 9 1", "no 9 1", "skip", "else", "not a face 9"), fired)
     }
 

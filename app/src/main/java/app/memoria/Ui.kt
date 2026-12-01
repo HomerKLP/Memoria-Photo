@@ -372,7 +372,7 @@ fun EmptyState(icon: Int, title: String, text: String, modifier: Modifier = Modi
         modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.surfaceVariant)
+        Icon(painterResource(icon), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.outlineVariant)
         Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
         Text(text, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (button != null) PillButton(button, onButton, modifier = Modifier.padding(top = 10.dp))
