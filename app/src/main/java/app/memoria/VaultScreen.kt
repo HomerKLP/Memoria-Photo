@@ -405,8 +405,9 @@ fun LockedContent(
             title = if (selecting) "${selected.size} selected" else "Locked folder",
             subtitle = when {
                 selecting -> "${count(items.size, "item")} · ${formatBytes(items.filter { it.id in selected }.sumOf { i -> i.size })}"
+                noLock -> "No screen lock"
                 !ready -> null // behind the unlock sheet: the count is not known yet
-                items.isEmpty() -> null // the empty screen says it
+                items.isEmpty() -> "0 items"
                 else -> "${count(items.size, "item")} · ${formatBytes(items.sumOf { it.size })}"
             },
             onBack = if (selecting) ({ onCancelSelect() }) else onBack,

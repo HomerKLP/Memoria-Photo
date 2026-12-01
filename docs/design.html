@@ -216,6 +216,18 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 /* Person screen */
 .chips { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; scrollbar-width: none; }
+/* Proposals (2 Dec): Library blocks with their own shapes, Person with photos first */
+.albums-big { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.albums-big > div { flex: none; width: 148px; display: grid; gap: 8px; }
+.albums-big .cov { aspect-ratio: 1; border-radius: 16px; }
+.albums-big b { display: block; font-weight: 500; }
+.albums-big span { display: block; color: var(--muted); font-size: 12px; }
+.places-wide { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.places-wide .place { flex: none; width: 136px; aspect-ratio: 3 / 2; }
+.chips.wrap { flex-wrap: wrap; padding-top: 0; }
+.chip .n { color: var(--muted); font-weight: 400; }
+.facebar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+.facebar .stack .face { border-color: var(--bg); }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chip svg.i { width: 18px; height: 18px; color: var(--accent); }
@@ -549,7 +561,7 @@ figure.land { width: calc(760px * var(--z)); }
 .part .note, .part .answers.selbar { margin: 0; padding: 12px 14px; border-radius: 16px; border-top: 0; }
 
 .empty { padding: 72px 32px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--muted); }
-.empty svg.i { width: 48px; height: 48px; color: var(--line); }
+.empty svg.i { width: 48px; height: 48px; color: var(--muted); }
 .empty b { font: 700 20px/1.2 var(--display); color: var(--fg); }
 .empty p { margin: 0; font-size: 13px; }
 
@@ -647,7 +659,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> Empty-screen icons in the line color, so they show on the page. <a href="#recognize">Help recognize</a>: answers at the bottom, accent on Yes only, the name once. A selected <a href="#parts">tile</a> shrinks into round corners instead of a frame. Tab titles sit on the 16 px edge. Trash and Locked folder drop the "Empty" subtitle; the action says "Empty trash". One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> Empty screens: the icon in the grey text color, so it shows in dark; the title always keeps a line under it (<a href="#trash-empty">Trash</a>, <a href="#locked-empty">Locked folder</a>, new <a href="#favorites-empty">Favorites</a>). Proposals: <a href="#library-new">Library</a>, <a href="#person-new">Person</a>.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -926,7 +938,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="vbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="when">No date<span>&nbsp;</span></div>
+          <div class="when">No date</div>
           <button class="icon-btn" aria-hidden="true" tabindex="-1" style="visibility:hidden"><svg class="i"><use href="#i-more"/></svg></button>
         </div>
         <div class="actions">
@@ -1284,6 +1296,50 @@ figure.land { width: calc(760px * var(--z)); }
       </div>
       <figcaption>Library while indexing: grey tiles hold each row's space, so nothing below moves.</figcaption>
     </figure>
+    <figure id="library-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar">
+          <h2>Library</h2>
+          <button class="icon-btn" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="search"><svg class="i"><use href="#i-search"/></svg>Search people, places, dates</div>
+  
+          <div class="head"><h3>People &amp; pets</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="row">
+            <div class="person wide">
+              <div class="face empty-face"><svg class="i"><use href="#i-person"/></svg></div>
+              <span class="unnamed">Finding faces…</span>
+            </div>
+          </div>
+  
+          <div class="head"><h3>Albums</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="albums-big" id="library-new-albums"></div>
+  
+          <div class="head"><h3>Places</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="places-wide" id="library-new-places"></div>
+  
+          <div class="head"><h3>Categories</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="chips wrap" id="library-new-categories"></div>
+  
+          <div class="shortcuts">
+            <div class="shortcut"><svg class="i"><use href="#i-heart"/></svg><div><b>Favorites</b><span>38</span></div></div>
+            <div class="shortcut"><svg class="i"><use href="#i-video"/></svg><div><b>Videos</b><span>211</span></div></div>
+            <div class="shortcut"><svg class="i"><use href="#i-lock"/></svg><div><b>Locked folder</b><span>Private</span></div></div>
+            <div class="shortcut"><svg class="i"><use href="#i-trash"/></svg><div><b>Trash</b><span>7</span></div></div>
+          </div>
+        </div>
+        <div class="bottom">
+          <nav>
+            <button class="tab"><span class="pill">Photos</span></button>
+            <button class="tab on"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Proposal, Library: big album covers lead, places are smaller, categories are chips. Each block has its own shape</figcaption>
+    </figure>
     <figure>
       <div class="phone has-slider">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
@@ -1358,6 +1414,20 @@ figure.land { width: calc(760px * var(--z)); }
       </div>
       <figcaption>Favorites, selecting: the second action is always Unfavorite. Unfavorited photos leave the grid.</figcaption>
     </figure>
+    <figure id="favorites-empty">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Favorites</b><span>0 photos</span></div>
+        </div>
+        <div class="scroll">
+          <div class="empty"><svg class="i"><use href="#i-heart"/></svg><b>No favorites yet</b><p>Open a photo and tap the heart</p></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Favorites, empty: the shared empty screen. The count stays under the title</figcaption>
+    </figure>
     <figure id="trash">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
@@ -1417,7 +1487,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Trash</b><span>&nbsp;</span></div>
+          <div class="title"><b>Trash</b><span>0 items</span></div>
         </div>
         <div class="scroll">
           <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted items stay here 30 days</p></div>
@@ -1490,7 +1560,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Locked folder</b><span>&nbsp;</span></div>
+          <div class="title"><b>Locked folder</b><span>0 items</span></div>
           <button class="icon-btn" aria-label="About the locked folder"><svg class="i"><use href="#i-info"/></svg></button>
         </div>
         <div class="scroll">
@@ -1546,7 +1616,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Locked folder</b><span>&nbsp;</span></div>
+          <div class="title"><b>Locked folder</b><span>No screen lock</span></div>
           <button class="icon-btn" aria-label="About the locked folder"><svg class="i"><use href="#i-info"/></svg></button>
         </div>
         <div class="scroll">
@@ -2014,6 +2084,28 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="gesture"><div class="handle"></div></div>
       </div>
       <figcaption>Person: the matching faces, then their photos by month. Tap the name to rename; fixes are in More.</figcaption>
+    </figure>
+    <figure id="person-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <span id="person-new-avatar"></span>
+          <div class="title"><b>Dana</b><span>224 photos · 6 videos</span></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+          <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
+        </div>
+        <div class="scroll vids">
+          <div class="facebar">
+            <div class="stack" id="person-new-faces"></div>
+            <div class="review-text"><b>96 faces</b><span>12 unsure</span></div>
+            <button class="pill-btn">Review</button>
+          </div>
+          <div id="person-new-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Proposal, Person: the photos start at once. Faces and unsure ones share one row; tap it for all faces</figcaption>
     </figure>
     <figure id="person-videos">
       <div class="phone">
@@ -3249,6 +3341,16 @@ function markRail() {
 addEventListener("scroll", markRail, { passive: true });
 addEventListener("resize", markRail);
 markRail();
+// Proposals (2 Dec): the same photos as the current screens where they exist
+keepSeed(() => {
+  fill("library-new-albums", [["Camera", "1,412"], ["Screenshots", "214"], ["Telegram", "96"], ["WhatsApp Images", "58"]]
+    .map(([n, c]) => `<div><div class="cov" style="background:${photo()}"></div><div><b>${n}</b><span>${c}</span></div></div>`).join(""));
+  fill("library-new-places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"], ["Lakeside", "40"]].map(([n, c]) => cover(n, c)).join(""));
+  fill("library-new-categories", categories.slice(0, 6).map(([n, c]) => `<span class="chip">${n} <span class="n">${c}</span></span>`).join(""));
+});
+fill("person-new-avatar", face(2, 40));
+fill("person-new-faces", [2, 2, 2].map(i => face(i, 36)).join(""));
+fill("person-new-photos", document.getElementById("person-photos").innerHTML);
 </script>
 
 </body>

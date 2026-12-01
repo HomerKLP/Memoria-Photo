@@ -131,7 +131,8 @@ fun ViewerChrome(
                 // As the mockup: the date sits between the two buttons, so the camera's side margin shifts it a little
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(title, color = onViewer, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-                    Text(subtitle, color = onViewer.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                    // no time ("No date"): the one line sits centred, not above a blank line
+                    if (subtitle.isNotEmpty()) Text(subtitle, color = onViewer.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
                 }
                 // a trashed, locked or other app's file has no More menu: its slot stays empty, so the date does not move
                 if (trashed || vault || foreign) Box(Modifier.size(48.dp))

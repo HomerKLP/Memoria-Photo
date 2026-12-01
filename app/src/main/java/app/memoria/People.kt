@@ -359,7 +359,7 @@ fun PeopleContent(
                             people.takeIf { it > 0 }?.let { "$it ${if (it == 1) "person" else "people"}" },
                             pets.takeIf { it > 0 }?.let { "$it pet${if (it == 1) "" else "s"}" },
                         ).joinToString(" · ")
-                        TopBar("${picked.size} selected", kinds.ifEmpty { null }, onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel")
+                        TopBar("${picked.size} selected", kinds.ifEmpty { "0 people" }, onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel")
                     } else TopBar("People & pets", data?.summary, onBack = onBack) {
                         IconButton({ onSelect(emptyList()) }) { Icon(painterResource(R.drawable.ic_select), "Select") }
                     }

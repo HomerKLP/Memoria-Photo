@@ -1321,7 +1321,7 @@ class LayoutJumpTest {
         assertSame("title after the tag", title, rule.onNodeWithText("Sat, 11 Oct").top())
     }
 
-    /** Another app's file: the empty More slot and the blank time line keep Back, the title and the action row where they are. */
+    /** Another app's file: the empty More slot keeps Back, the title's centre and the action row where they are; "No date" alone sits centred in the bar. */
     @Test fun viewer_foreign_keepsTheBarsPut() {
         var foreign by mutableStateOf(false)
         rule.setContent {
@@ -1339,7 +1339,8 @@ class LayoutJumpTest {
         rule.runOnIdle { foreign = true }
         assertSame("Back", back, rule.onNodeWithContentDescription("Back").top())
         val noDate = rule.onNodeWithText("No date").getUnclippedBoundsInRoot()
-        assertSame("title top", title.top, noDate.top)
+        val backBox = rule.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        assertEquals("title centred on Back", ((backBox.top + backBox.bottom) / 2).value, ((noDate.top + noDate.bottom) / 2).value, 0.5f)
         assertEquals("title centre", ((title.left + title.right) / 2).value, ((noDate.left + noDate.right) / 2).value, 0.5f)
         assertSame("action row", share, rule.onNodeWithContentDescription("Share").top())
     }

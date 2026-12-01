@@ -72,7 +72,7 @@ fun FavoritesContent(
             ) {
                 if (f != null && sel.orEmpty().size < f.all.size) TextButton({ pick.set(f.all.map { it.id }.toSet()) }) { Text("Select all") }
             }
-            else TopBar("Favorites", f?.let(::favoritesSubtitle), onBack = onBack)
+            else TopBar("Favorites", f?.let { favoritesSubtitle(it).ifEmpty { "0 photos" } }, onBack = onBack)
         }
         if (!granted) {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -82,7 +82,7 @@ fun FavoritesContent(
             return@Column
         }
         if (f != null && f.all.isEmpty()) {
-            Text("No favorites yet. Open a photo and tap the heart.", Modifier.padding(horizontal = 20.dp))
+            EmptyState(R.drawable.ic_favorite, "No favorites yet", "Open a photo and tap the heart")
             return@Column
         }
         val grid = rememberLazyGridState()
