@@ -513,7 +513,7 @@ figure.land { width: calc(760px * var(--z)); }
 .kbd + .gesture { background: #E6DCCB; }
 
 /* Menu: drops from a top bar's More, over the screen, no dim */
-.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
+.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
 .phone .menu { position: absolute; top: 88px; right: 8px; z-index: 3; }
 .phone.land .menu { top: 56px; }
 .mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 15px; text-align: left; white-space: nowrap; }
@@ -639,7 +639,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
