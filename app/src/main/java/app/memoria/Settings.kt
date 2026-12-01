@@ -188,7 +188,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onDismissRequest = { rescan = false },
         icon = { Icon(painterResource(R.drawable.ic_refresh), null) },
         title = { Text("Find faces again?") },
-        text = { Text("All faces, people and names will be deleted. Then every photo is scanned again, this takes a while.") },
+        text = { Text("This deletes all faces, people and names, then scans every photo again.") },
         confirmButton = {
             TextButton({
                 rescan = false

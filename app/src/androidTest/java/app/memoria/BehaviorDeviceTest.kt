@@ -339,7 +339,7 @@ class BehaviorDeviceTest {
             mediaSwitch(on = true)
             rule.onNodeWithText("Delete them").performClick()
             rule.onNodeWithText("Move 6 photos to trash?").assertIsDisplayed()
-            rule.onNodeWithText("They stay in Trash for 30 days, then they are deleted for good.").assertIsDisplayed()
+            rule.onNodeWithText("Trash keeps them 30 days.").assertIsDisplayed()
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("Move 6 photos to trash?").assertDoesNotExist()
             assertEquals(0, ran)

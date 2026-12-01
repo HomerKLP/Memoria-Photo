@@ -712,7 +712,7 @@ fun FilterEmpty(filter: Filter, noun: String, modifier: Modifier = Modifier) {
     EmptyState(
         if (videos) R.drawable.ic_video else R.drawable.ic_photo,
         if (videos) "No videos here" else "No photos here",
-        "$noun has only ${if (videos) "photos" else "videos"}. Pick All or ${if (videos) "Photos" else "Videos"} to see them",
+        "$noun has only ${if (videos) "photos" else "videos"}",
         modifier,
     )
 }

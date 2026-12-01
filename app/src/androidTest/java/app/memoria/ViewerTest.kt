@@ -103,7 +103,7 @@ class ViewerTest {
             mediaSwitch(on = true)
             rule.onNodeWithContentDescription("Delete").performClick()
             rule.onNodeWithText("Move 1 photo to trash?").assertIsDisplayed()
-            rule.onNodeWithText("It stays in Trash for 30 days, then it is deleted for good.").assertIsDisplayed()
+            rule.onNodeWithText("Trash keeps it 30 days.").assertIsDisplayed()
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("Move 1 photo to trash?").assertDoesNotExist()
             assertEquals(tiles[0].id, viewerTile)
@@ -147,7 +147,7 @@ class ViewerTest {
             rule.waitUntil(5_000) { rule.onAllNodesWithText("ViewerTestTo").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText("ViewerTestTo").performClick()
             rule.onNodeWithText("Move 1 photo to ViewerTestTo?").assertIsDisplayed()
-            rule.onNodeWithText("It leaves ViewerTest and shows in ViewerTestTo.").assertIsDisplayed()
+            rule.onNodeWithText("It leaves ViewerTest.").assertIsDisplayed()
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("Move 1 photo to ViewerTestTo?").assertDoesNotExist()
             assertEquals(tiles[0].id, viewerTile)

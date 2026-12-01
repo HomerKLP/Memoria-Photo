@@ -274,7 +274,7 @@ fun SharedParts() = MemoriaTheme {
             Note(R.drawable.ic_info, "Items are deleted for good after 30 days", Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             ActionBar("Delete", R.drawable.ic_trash_line, {}, "Restore", R.drawable.ic_restore, {})
             PeopleRow(emptyList(), {}, {})
-            EmptyState(R.drawable.ic_trash, "Trash is empty", "Deleted photos and videos stay here 30 days, then they are gone for good")
+            EmptyState(R.drawable.ic_trash, "Trash is empty", "Deleted items stay here 30 days")
         }
     }
 }

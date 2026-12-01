@@ -310,7 +310,7 @@ fun IgnoreFacesDialog(name: String?, onDismiss: () -> Unit, onConfirm: () -> Uni
     onDismissRequest = onDismiss,
     icon = { Icon(painterResource(R.drawable.ic_block), null) },
     title = { Text("Don't index $name?") },
-    text = { Text("Its photos leave the index: no faces, pets, search or places for them. People seen only here go away, names too. The photos stay.") },
+    text = { Text("Its photos get no faces, pets, search or places. People seen only here go away, names too. The photos stay.") },
     confirmButton = {
         TextButton(onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Don't index") }
     },

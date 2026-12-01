@@ -639,7 +639,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1080,7 +1080,7 @@ figure.land { width: calc(760px * var(--z)); }
 </section>
 <section class="group" id="page-player">
   <h2>Player</h2>
-  <p class="lede">Video plays in the viewer, where the photo is, never in another app. One control line, swipe for the next photo or video, double tap ±5 s, hold for 2x.</p>
+  <p class="lede">Video plays in the viewer, never in another app.</p>
   <div class="phones">
     <figure id="player">
       <div class="phone dark viewer video">
@@ -1141,7 +1141,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="empty">
           <svg class="i"><use href="#i-video"/></svg>
           <b>This video can't play here</b>
-          <p>1:24 · MP4 · 48 MB<br>The phone's own player may still open it</p>
+          <p>1:24 · MP4 · 48 MB</p>
           <button class="pill-btn">Open in the phone's player</button>
         </div>
         <div class="actions">
@@ -1152,7 +1152,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, cannot play: the phone has no decoder for it. The button opens the file in the phone's player.</figcaption>
+      <figcaption>Video, cannot play: the phone has no decoder for this file.</figcaption>
     </figure>
     <figure id="player-more">
       <div class="phone dark viewer video" id="player-more-phone">
@@ -1197,7 +1197,7 @@ figure.land { width: calc(760px * var(--z)); }
 </section>
 <section class="group" id="page-editor">
   <h2>Editor</h2>
-  <p class="lede">Crop and rotate in v1. Adjust comes in v2, in the same layout. Save always writes a copy; the original never changes.</p>
+  <p class="lede">v1: crop and rotate. v2 adds Adjust in the same layout. Save always writes a copy.</p>
   <div class="phones">
     <figure id="editor">
       <div class="phone dark force-dark editor" id="editor-phone"></div>
@@ -1274,7 +1274,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Library while indexing: the People row reads Finding faces…. Grey tiles hold each row's space, so nothing below moves.</figcaption>
+      <figcaption>Library while indexing: grey tiles hold each row's space, so nothing below moves.</figcaption>
     </figure>
     <figure>
       <div class="phone has-slider">
@@ -1412,7 +1412,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Trash</b><span>Empty</span></div>
         </div>
         <div class="scroll">
-          <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted photos and videos stay here 30 days, then they are gone for good</p></div>
+          <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted items stay here 30 days</p></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1486,7 +1486,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="icon-btn" aria-label="About the locked folder"><svg class="i"><use href="#i-info"/></svg></button>
         </div>
         <div class="scroll">
-          <div class="empty"><svg class="i"><use href="#i-lock"/></svg><b>Nothing locked yet</b><p>Pick photos or videos and tap Lock, or lock one from the viewer's More. They leave your gallery and only open here</p></div>
+          <div class="empty"><svg class="i"><use href="#i-lock"/></svg><b>Nothing locked yet</b><p>Select photos and tap Lock, or lock one from the viewer's More</p></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1498,13 +1498,13 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="dialog" aria-labelledby="locked-info-title">
             <svg class="i calm"><use href="#i-info"/></svg>
             <b id="locked-info-title">Locked folder</b>
-            <p>Locked photos and videos are kept encrypted inside the app. They are not in the phone's gallery, its trash or any backup.</p>
-            <p>Clearing Memoria's data or uninstalling it deletes them completely.</p>
+            <p>Locked photos and videos are encrypted inside the app, with no backup.</p>
+            <p>Clearing Memoria's data or uninstalling it deletes them.</p>
             <div class="dialog-btns"><button class="text-btn">Got it</button></div>
           </div>
         </div>
       </div>
-      <figcaption>Locked folder, info: two facts only. The files are nowhere else, and clearing app data wipes them.</figcaption>
+      <figcaption>Locked folder, info: opens from the info button in the top bar.</figcaption>
     </figure>
     <figure id="locked-first">
       <div class="phone modal" id="locked-first-phone">
@@ -1512,12 +1512,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="lock-title">
             <svg class="i"><use href="#i-lock"/></svg>
             <b id="lock-title">Lock 6 photos?</b>
-            <p>They leave the phone's gallery, so no other app can open them. Clearing the app's data or uninstalling Memoria deletes them completely.</p>
+            <p>They leave the gallery, so no other app can open them. Clearing the app's data or uninstalling Memoria deletes them.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn danger">Lock</button></div>
           </div>
         </div>
       </div>
-      <figcaption>Lock: asks on every lock, not only the first. The photos leave the gallery, and losing app data loses them.</figcaption>
+      <figcaption>Lock: asks on every lock, not only the first.</figcaption>
     </figure>
     <figure id="locking">
       <div class="phone modal" id="locking-phone">
@@ -1542,11 +1542,11 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="icon-btn" aria-label="About the locked folder"><svg class="i"><use href="#i-info"/></svg></button>
         </div>
         <div class="scroll">
-          <div class="empty"><svg class="i"><use href="#i-lock"/></svg><b>Set a screen lock first</b><p>The folder opens with this phone's own fingerprint or PIN, and it has none now. Anything already locked stays safe</p><button class="pill-btn">Open settings</button></div>
+          <div class="empty"><svg class="i"><use href="#i-lock"/></svg><b>Set a screen lock first</b><p>The folder opens with the phone's fingerprint or PIN. Locked items stay safe</p><button class="pill-btn">Open settings</button></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Locked folder, no screen lock: the phone's sheet can't show. Open settings goes to Android's screen lock settings.</figcaption>
+      <figcaption>Locked folder, no screen lock: once a lock is set, the phone's sheet shows at once.</figcaption>
     </figure>
     <figure id="lock-nolock">
       <div class="phone modal" id="lock-nolock-phone">
@@ -1554,12 +1554,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="lock-nolock-title">
             <svg class="i"><use href="#i-lock"/></svg>
             <b id="lock-nolock-title">Set a screen lock first</b>
-            <p>Locked photos open with this phone's own fingerprint or PIN, and it has none now.</p>
+            <p>Locked photos open with the phone's fingerprint or PIN.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Open settings</button></div>
           </div>
         </div>
       </div>
-      <figcaption>Lock, no screen lock: Lock stops here instead of doing nothing. Same words as the folder's own screen.</figcaption>
+      <figcaption>Lock, no screen lock: Lock stops here instead of doing nothing.</figcaption>
     </figure>
     <figure id="locked-moveout">
       <div class="phone modal" id="locked-moveout-phone">
@@ -1567,12 +1567,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="moveout-title">
             <svg class="i"><use href="#i-upload"/></svg>
             <b id="moveout-title">Move 2 photos out?</b>
-            <p>They go back to the phone's gallery, in the folders they came from. Any app that can see your photos can open them again.</p>
+            <p>They go back to their gallery folders, where other apps can open them.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Move out</button></div>
           </div>
         </div>
       </div>
-      <figcaption>Move out, every time: asks first, since other apps can see the files again. Not red: nothing is lost.</figcaption>
+      <figcaption>Move out, every time: asks before each move out. Not red: nothing is lost.</figcaption>
     </figure>
     <figure id="locked-movingout">
       <div class="phone modal" id="locked-movingout-phone">
@@ -1608,12 +1608,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="locked-keylost-title">
             <svg class="i"><use href="#i-lock"/></svg>
             <b id="locked-keylost-title">The locked folder can't open</b>
-            <p>The key that opens it is gone from this phone. Locked photos cannot be opened again. They stay encrypted until the app's data is cleared.</p>
+            <p>Its key is gone from this phone, so locked photos are lost. Clearing the app's data frees their space.</p>
             <div class="dialog-btns"><button class="text-btn">Close</button></div>
           </div>
         </div>
       </div>
-      <figcaption>Locked folder, key lost: the phone no longer holds the folder's key. No recovery: the key has no export by design.</figcaption>
+      <figcaption>Locked folder, key lost: rare, after a security chip reset. No key export, by design.</figcaption>
     </figure>
   </div>
   <h3 id="page-albums">Albums</h3>
@@ -1675,7 +1675,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
         </div>
         <div class="scroll vids">
-          <div class="empty"><svg class="i"><use href="#i-video"/></svg><b>No videos here</b><p>This album has only photos. Pick All or Photos to see them</p></div>
+          <div class="empty"><svg class="i"><use href="#i-video"/></svg><b>No videos here</b><p>This album has only photos</p></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1728,7 +1728,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="ignore-title">
             <svg class="i"><use href="#i-block"/></svg>
             <b id="ignore-title">Don't index Camera?</b>
-            <p>Its photos leave the index: no faces, pets, search or places for them. People seen only here go away, names too. The photos stay.</p>
+            <p>Its photos get no faces, pets, search or places. People seen only here go away, names too. The photos stay.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn danger">Don't index</button></div>
           </div>
         </div>
@@ -1973,7 +1973,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="hide-many-title">
             <svg class="i calm"><use href="#i-block"/></svg>
             <b id="hide-many-title">Hide 2 people and 1 pet?</b>
-            <p>They leave People &amp; pets, Library and search. Show them again from Settings, Hidden people &amp; pets.</p>
+            <p>They leave People &amp; pets, Library and search. Show them again in Settings, Hidden people &amp; pets.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Hide</button></div>
           </div>
         </div>
@@ -2078,7 +2078,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="hide-pet-title">
             <svg class="i calm"><use href="#i-block"/></svg>
             <b id="hide-pet-title">Hide Murka?</b>
-            <p>Murka leaves People &amp; pets, Library and search. Its pictures stay with it, so they never join another pet. Show it again from Settings, Hidden people &amp; pets.</p>
+            <p>Murka leaves People &amp; pets, Library and search. Show it again in Settings, Hidden people &amp; pets.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Hide</button></div>
           </div>
         </div>
@@ -2288,7 +2288,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="hide-title">
             <svg class="i calm"><use href="#i-block"/></svg>
             <b id="hide-title">Hide Dana?</b>
-            <p>Dana leaves People, Library and search. Their faces stay with them, so they never join someone else. Show them again from Settings, Hidden people &amp; pets.</p>
+            <p>Dana leaves People &amp; pets, Library and search. Show them again in Settings, Hidden people &amp; pets.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Hide</button></div>
           </div>
         </div>
@@ -2344,7 +2344,7 @@ figure.land { width: calc(760px * var(--z)); }
     </figure>
     <figure id="models-missing">
       <div class="phone" id="models-missing-phone"></div>
-      <figcaption>Models, not downloaded: the app downloads them by itself on Wi-Fi. On mobile data, the tap is the OK.</figcaption>
+      <figcaption>Models, not downloaded: on Wi-Fi the app downloads them by itself. On mobile data it waits for a tap.</figcaption>
     </figure>
     <figure id="models-downloading">
       <div class="phone" id="models-downloading-phone"></div>
@@ -2372,7 +2372,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="dialog" role="alertdialog" aria-labelledby="rescan-title">
             <svg class="i"><use href="#i-refresh"/></svg>
             <b id="rescan-title">Find faces again?</b>
-            <p>All faces, people and names will be deleted. Then every photo is scanned again, this takes a while.</p>
+            <p>This deletes all faces, people and names, then scans every photo again.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn danger">Delete and scan</button></div>
           </div>
         </div>
@@ -2402,12 +2402,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Hidden people &amp; pets</b><span>3 hidden</span></div>
         </div>
         <div class="scroll">
-          <div class="note"><svg class="i"><use href="#i-info"/></svg>Not in People &amp; pets, Library or search. Tap one, then Show person or Show pet</div>
+          <div class="note"><svg class="i"><use href="#i-info"/></svg>Tap one, then Show person or Show pet in More</div>
           <div class="people-grid tight" id="hidden-grid"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Hidden people &amp; pets: a tap opens the person or pet. Its More has Show person or Show pet.</figcaption>
+      <figcaption>Hidden people &amp; pets: opens from Settings. People and pets by photo count.</figcaption>
     </figure>
     <figure id="hidden-empty">
       <div class="phone">
@@ -2417,7 +2417,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Hidden people &amp; pets</b><span>None</span></div>
         </div>
         <div class="scroll">
-          <div class="empty"><svg class="i"><use href="#i-eye"/></svg><b>Nothing hidden</b><p>Hide a person or a pet from their screen, they show up here</p></div>
+          <div class="empty"><svg class="i"><use href="#i-eye"/></svg><b>Nothing hidden</b><p>Hide a person or pet from their screen's More</p></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -2500,8 +2500,8 @@ Photos: …/files/test</div>
           <div class="dialog" role="dialog" aria-labelledby="media-ask-title">
             <svg class="i calm"><use href="#i-photo"/></svg>
             <b id="media-ask-title">Use Memoria's own questions?</b>
-            <p>Android asks its own question before every delete, restore, move or lock.</p>
-            <p>Turn on Media management for Memoria, and Memoria asks you instead. Android then lets it change photos without its check.</p>
+            <p>Android asks before every delete, restore, move or lock.</p>
+            <p>Turn on Media management, and Memoria asks instead.</p>
             <div class="dialog-btns"><button class="text-btn">Not now</button><button class="text-btn">Open settings</button></div>
           </div>
         </div>
@@ -2518,7 +2518,7 @@ Photos: …/files/test</div>
           <div class="dialog" role="alertdialog" aria-labelledby="ask-trash-title">
             <svg class="i"><use href="#i-trash-line"/></svg>
             <b id="ask-trash-title">Move 6 photos to trash?</b>
-            <p>They stay in Trash for 30 days, then they are deleted for good.</p>
+            <p>Trash keeps them 30 days.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn danger">Move to trash</button></div>
           </div>
         </div>
@@ -2557,7 +2557,7 @@ Photos: …/files/test</div>
           <div class="dialog" role="alertdialog" aria-labelledby="ask-move-title">
             <svg class="i calm"><use href="#i-move"/></svg>
             <b id="ask-move-title">Move 1 photo to Holidays 2024?</b>
-            <p>It leaves Camera and shows in Holidays 2024.</p>
+            <p>It leaves Camera.</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn">Move</button></div>
           </div>
         </div>
@@ -2570,7 +2570,7 @@ Photos: …/files/test</div>
 
 <section class="parts" id="parts">
   <h2>Shared parts</h2>
-  <p class="lede">Check these before building a screen, so the same thing looks the same everywhere and there is one place to fix it.</p>
+  <p class="lede">Build screens from these parts, so one fix covers every screen.</p>
 
   <article class="part">
     <h3>Top bar</h3>
@@ -2590,13 +2590,13 @@ Photos: …/files/test</div>
       <div class="title" style="margin-left:12px"><b>Dana</b><span>224 photos · 6 videos</span></div>
       <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
     </div>
-    <p>One title, one subtitle line, one trailing button (Album, Place, Person and Pet have two: Filter, then More). The subtitle is always there, empty or not, so the bar keeps the same height in every mode. Take it away and everything under it jumps up. An optional leading slot sits between Back and the title (the person's picture on the Person screen). The title can be tappable: on Person it names the person.</p>
+    <p>One title, one subtitle line, up to two buttons (Filter, then More). The subtitle line stays even when empty, so the bar never changes height. Person adds its picture before the title.</p>
   </article>
 
   <article class="part">
     <h3>Note</h3>
     <div class="note"><svg class="i"><use href="#i-info"/></svg>Items are deleted for good after 30 days</div>
-    <p>A quiet hint above a list. It stays in every mode of the screen, even when the mockup hides it, or the list below moves when the mode changes.</p>
+    <p>A quiet hint above a list. It stays in every mode, or the list below jumps.</p>
   </article>
 
   <article class="part" id="filter-part">
@@ -2610,7 +2610,7 @@ Photos: …/files/test</div>
         <button class="mi" role="menuitemradio" aria-checked="false"><svg class="i"><use href="#i-video"/></svg>Videos</button>
       </div>
     </div>
-    <p>An icon in the top bar, left of More, on Album, Place, Person and Pet. It opens a small menu: All, Photos, Videos, with a check. A dot on the icon says a filter is on. It opens on All and keeps its pick until you leave the screen. It narrows the photo grid. The title line is the totals and does not follow it; the Photos hint on Person and Pet does. The select bar has no filter icon: the filter stays on while selecting, and Select all picks what it shows. Nothing matches: "No videos here", the icon stays. The icon takes room from the title, so Person's title line has photos and videos only (the faces count is in the Faces hint).</p>
+    <p>An icon left of More on Album, Place, Person and Pet: All, Photos or Videos. A dot says a filter is on. The title keeps the totals; select mode keeps the filter.</p>
   </article>
 
   <article class="part">
@@ -2619,7 +2619,7 @@ Photos: …/files/test</div>
       <button class="no danger"><svg class="i"><use href="#i-trash-line"/></svg>Delete</button>
       <button class="yes"><svg class="i"><use href="#i-restore"/></svg>Restore</button>
     </div>
-    <p>Two buttons at the bottom: the danger one outlined, the safe one filled with the accent. Used by Trash, Help recognize and New album's picker. Help recognize's No is not dangerous, so its outline is grey (muted), not red.</p>
+    <p>Two buttons at the bottom: the danger one outlined, the safe one filled. Help recognize's No is not dangerous, so its outline is grey.</p>
   </article>
 
   <article class="part">
@@ -2639,7 +2639,7 @@ Photos: …/files/test</div>
         </nav>
       </div>
     </div>
-    <p>Photos and Library as one pill floating at the bottom center, text only. No bar behind it: photos show on both sides and under the gesture bar. Each tab has a fixed width, so the bold one never moves the pill. Lists end with room, so their last row clears it. Second pill: mid-swipe from Photos to Library (see <a href="#tabs-swipe">the swipe</a>). The highlight sits between the tabs, and the label colours are part way.</p>
+    <p>Photos and Library as one floating pill, with no bar behind it. Fixed tab widths, so bold never moves the pill. Lists end with room to clear it. The second pill is mid-swipe (see <a href="#tabs-swipe">the swipe</a>).</p>
   </article>
 
   <article class="part">
@@ -2654,7 +2654,7 @@ Photos: …/files/test</div>
         </nav>
       </div>
     </div>
-    <p>A floating pill like the tabs, with icons, and a fixed width per action so Favorite / Unfavorite never moves it. Takes the tabs' spot while selecting on a tab screen. On a screen without tabs (Album, Favorites, Place, Person, Videos) it floats in at the bottom over the grid, so nothing moves. Move only in an album, the one screen that says where its photos are. Four is the most that fits at 360 dp: with four, the label goes under the icon. Delete goes last, in red. An album already has Move as its fourth, so it locks one photo at a time from the viewer's More. The Locked folder has three: Share, Move out, Delete. Trash has two actions and uses the Action bar.</p>
+    <p>A floating pill with fixed action widths, so Favorite / Unfavorite never moves it. Four actions at most at 360 dp, Delete last in red. Move only in an album.</p>
   </article>
 
   <article class="part">
@@ -2664,7 +2664,7 @@ Photos: …/files/test</div>
       <hr>
       <button class="mi" role="menuitemcheckbox" aria-checked="true"><svg class="i"><use href="#i-block"/></svg>Don't index this album<svg class="i tick"><use href="#i-check"/></svg></button>
     </div>
-    <p>Opens from a top bar's More, under the bar on the right, over the screen with no dim. One line per item with an icon; lines split the groups. An item that is on shows an accent check on the right. Tap outside or Back closes it.</p>
+    <p>Opens under the top bar's More, with no dim. An item that is on shows an accent check. Tap outside or Back closes it.</p>
   </article>
 
   <article class="part">
@@ -2675,7 +2675,7 @@ Photos: …/files/test</div>
       <div class="tile" data-photo><span class="fav"><svg class="i"><use href="#i-heart"/></svg></span><span class="dur">2:31<svg class="i"><use href="#i-play"/></svg></span></div>
       <div class="tile" data-photo id="tile-motion"><span class="dur"><svg class="i"><use href="#i-motion"/></svg></span></div>
     </div>
-    <p>Square, thumbnail cropped to fill. Top left the select circle, top right the length for videos or the motion icon for a motion photo (a photo with a short clip inside), bottom left the days left, the heart dot when it is a favorite. Selecting adds the accent outline.</p>
+    <p>Square, cropped to fill. Corners: select circle, video length or motion icon, days left, favorite heart. Selecting adds the accent outline.</p>
   </article>
 
   <article class="part">
@@ -2683,7 +2683,7 @@ Photos: …/files/test</div>
     <div class="scroll" id="month-demo" style="height:150px; flex:none; border:1px solid var(--line); border-radius:12px">
       <section class="month-sec"><h3 class="month"><span>September 2026</span></h3><div class="day">Sun, 28 Sep<small>Northport</small></div><div style="height:320px; background:linear-gradient(160deg,#9CC3E6,#E9D8B8)"></div></section>
     </div>
-    <p>Plain in the list, like any heading. Once pinned at the top it turns into a small floating pill with no band behind it, so photos show around it (scroll the box above). It stays pinned while any photo of that month is on screen, then the next month pushes it up. The heading box keeps its size both ways, so nothing jumps.</p>
+    <p>Plain in the list; pinned, a small floating pill until the next month pushes it up (scroll the box above). The box keeps its size, so nothing jumps.</p>
   </article>
 
   <article class="part" id="slider-part">
@@ -2695,14 +2695,14 @@ Photos: …/files/test</div>
         <span class="bubble" style="top:calc(10px + (100% - 20px) * .2)">September 2026</span>
       </div>
     </div>
-    <p>A thin rail on the right edge of the timeline with a knob on the month on screen. No tick marks: with a real library they would pile up into a dotted chain over the photos. Hidden at the top, it fades in once you scroll and fades out about two seconds after you stop. Drag anywhere on the strip to jump to a month: a short buzz per month and a bubble with the month name while you drag. It sits over the grid, so only drags are caught there, plain taps still reach the tile. With fewer than three months it never shows: one month has nothing to jump to, and two are a short scroll.</p>
+    <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months.</p>
   </article>
 
   <article class="part">
     <h3>Empty</h3>
     <p>Two sizes. The full one fills a screen or a whole section: icon, one line, one sentence.</p>
-    <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted photos and videos stay here 30 days, then they are gone for good</p></div>
-    <p>In a row, keep the row's item size so nothing below moves when the data arrives: the same 72px circle, a muted person icon, one muted line under it.</p>
+    <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted items stay here 30 days</p></div>
+    <p>In a row, it keeps the item's size (a 72 px circle), so nothing below moves.</p>
     <div class="row">
       <div class="person wide">
         <div class="face empty-face"><svg class="i"><use href="#i-person"/></svg></div>
@@ -2711,7 +2711,7 @@ Photos: …/files/test</div>
     </div>
     <p>In a cover row (Places), one tile at a cover's size: surface color, muted icon, one muted line.</p>
     <div class="places"><div class="place empty"><svg class="i"><use href="#i-pin"/></svg><b>No places yet</b></div></div>
-    <p>Used when a list has nothing to show, and for the same reason it should never appear for a moment while loading.</p>
+    <p>Never show it for a moment while loading.</p>
   </article>
 
   <article class="part">
@@ -2813,7 +2813,7 @@ Photos: …/files/test</div>
 
   <article class="part">
     <h3>Notification icon</h3>
-    <p>The small icon in the status bar and on the scan and update notifications. Android draws it in one color, so it is the Lake art alone, filling 20 of 24 dp. Our own, since phone makers restyle Android's built-in icons.</p>
+    <p>Status bar and notification icon: the Lake art alone, in one color, 20 of 24 dp.</p>
     <div class="ni">
       <div class="ni-row">
         <span class="ni-big"><svg><use href="#notif-lake"/></svg></span>
@@ -2832,7 +2832,7 @@ Photos: …/files/test</div>
         </div>
       </div>
       <p>Scan notification: "Finding faces" while new photos get their faces, "Tagging photos" while older photos only get their tag vector. Same count as Settings, Scan.</p>
-      <p>Update notification: from the daily check, once per version, in its own "Updates" channel so it can be muted alone. A tap opens Settings at Updates. Swiping it away is fine: the row still shows the new version. The row checks again by itself when Settings opens and the last check is over an hour old, and Update checks again before it downloads, so a version found yesterday is not the one downloaded today.</p>
+      <p>Update notification: once per version, in its own Updates channel. A tap opens Settings at Updates.</p>
     </div>
   </article>
 </section>

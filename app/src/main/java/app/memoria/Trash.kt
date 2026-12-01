@@ -128,7 +128,7 @@ fun TrashContent(
         when {
             items.isEmpty() -> if (!loading) EmptyState(
                 R.drawable.ic_trash, "Trash is empty",
-                "Deleted photos and videos stay here 30 days, then they are gone for good",
+                "Deleted items stay here 30 days",
             )
             else -> LazyVerticalGrid(
                 GridCells.Fixed(3), Modifier.weight(1f), state = grid,

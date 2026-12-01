@@ -66,7 +66,7 @@ fun PlayerFailed(tile: Tile, onOpen: (() -> Unit)?) {
             Icon(painterResource(R.drawable.ic_video), null, Modifier.size(48.dp), tint = onViewer.copy(alpha = 0.3f))
             Text("This video can't play here", color = onViewer, style = MaterialTheme.typography.titleLarge)
             Text(
-                if (onOpen == null) facts else "$facts\nThe phone's own player may still open it",
+                facts,
                 color = onViewer.copy(alpha = 0.65f), fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             onOpen?.let { PillButton("Open in the phone's player", it) }

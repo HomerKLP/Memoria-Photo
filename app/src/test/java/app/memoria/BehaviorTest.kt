@@ -408,7 +408,7 @@ class BehaviorTest {
         rule.setContent { MemoriaTheme { Surface { LockedContent(vaultItems) } } }
 
         rule.onNodeWithContentDescription("About the locked folder").performClick()
-        rule.onNodeWithText("Clearing Memoria's data or uninstalling it deletes them completely.").assertIsDisplayed()
+        rule.onNodeWithText("Clearing Memoria's data or uninstalling it deletes them.").assertIsDisplayed()
     }
 
     // Every lock stops to say what locking means (mockup "Lock"), not only the first; Cancel locks nothing
@@ -879,7 +879,7 @@ class BehaviorTest {
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
         rule.onNodeWithText("No videos here").assertIsDisplayed()
-        rule.onNodeWithText("This album has only photos. Pick All or Photos to see them").assertIsDisplayed()
+        rule.onNodeWithText("This album has only photos").assertIsDisplayed()
         rule.onNodeWithContentDescription("Filter").assertIsDisplayed() // the way back
         rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
@@ -893,7 +893,7 @@ class BehaviorTest {
 
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
-        rule.onNodeWithText("This place has only photos. Pick All or Photos to see them").assertIsDisplayed()
+        rule.onNodeWithText("This place has only photos").assertIsDisplayed()
     }
 
     /** A category page has no filter icon: Videos would always be empty, Photos is the whole list. */
