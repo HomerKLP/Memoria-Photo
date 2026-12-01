@@ -400,7 +400,6 @@ figure.land { width: calc(760px * var(--z)); }
 .box { position: absolute; left: 56%; top: 20%; width: 22%; height: 30%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .ask { display: flex; align-items: center; gap: 16px; padding: 20px 16px 0; }
 .ask p { margin: 0; font: 700 28px/1.15 var(--display); text-wrap: balance; }
-.ask p span { color: var(--accent); }
 .known { display: grid; gap: 8px; padding: 16px 16px 0; color: var(--muted); font-size: 12px; }
 .known div { display: flex; gap: 6px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px 0; }
@@ -408,6 +407,12 @@ figure.land { width: calc(760px * var(--z)); }
 .answers .no { border: 1px solid var(--muted); background: transparent; }
 .answers .yes { border: 0; background: var(--accent); color: var(--on-accent); }
 .other { display: flex; justify-content: center; gap: 4px; padding: 10px 16px 16px; }
+/* Help recognize's answers: pinned at the bottom for the thumb, the main pair lowest */
+.answer-bar { border-top: 1px solid var(--line); }
+.answer-bar .other { padding: 6px 16px 0; }
+.answer-bar .answers { padding: 6px 16px 12px; }
+.text-btn.plain { color: var(--fg); }
+.text-btn.plain svg.i { color: var(--muted); }
 
 /* Who is this? sheet */
 .dim { flex: 1; }
@@ -544,7 +549,7 @@ figure.land { width: calc(760px * var(--z)); }
 .part .note, .part .answers.selbar { margin: 0; padding: 12px 14px; border-radius: 16px; border-top: 0; }
 
 .empty { padding: 72px 32px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--muted); }
-.empty svg.i { width: 48px; height: 48px; color: var(--surface); }
+.empty svg.i { width: 48px; height: 48px; color: var(--line); }
 .empty b { font: 700 20px/1.2 var(--display); color: var(--fg); }
 .empty p { margin: 0; font-size: 13px; }
 
@@ -642,7 +647,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> A selected <a href="#parts">tile</a> shrinks into round corners instead of a frame. Tab titles sit on the 16 px edge. Trash and Locked folder drop the "Empty" subtitle; the action says "Empty trash". One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> Empty-screen icons in the line color, so they show on the page. <a href="#recognize">Help recognize</a>: answers at the bottom, accent on Yes only, the name once. A selected <a href="#parts">tile</a> shrinks into round corners instead of a frame. Tab titles sit on the 16 px edge. Trash and Locked folder drop the "Empty" subtitle; the action says "Empty trash". One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2128,30 +2133,32 @@ figure.land { width: calc(760px * var(--z)); }
       </div>
       <figcaption>Person, selecting: same as an album, without Move. The faces and the card above the photos stay put.</figcaption>
     </figure>
-    <figure>
+    <figure id="recognize">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
           <div class="title"><b>Help recognize</b><span>3 of 24</span></div>
-          <button class="text-btn">Skip</button>
+          <button class="text-btn plain">Skip</button>
         </div>
         <div class="scroll">
           <div class="context" data-photo><div class="box"></div></div>
-          <div class="ask"><span id="ask-face"></span><p>Is this <span>Dana</span>?</p></div>
-          <div class="known">Dana's faces<div id="known"></div></div>
+          <div class="ask"><span id="ask-face"></span><p>Is this Dana?</p></div>
+          <div class="known">Known faces<div id="known"></div></div>
+        </div>
+        <div class="answer-bar">
+          <div class="other">
+            <button class="text-btn plain"><svg class="i"><use href="#i-person"/></svg>Someone else</button>
+            <button class="text-btn plain"><svg class="i"><use href="#i-block"/></svg>Not a face</button>
+          </div>
           <div class="answers">
             <button class="no"><svg class="i"><use href="#i-close"/></svg>No</button>
             <button class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</button>
           </div>
-          <div class="other">
-            <button class="text-btn"><svg class="i"><use href="#i-person"/></svg>Someone else</button>
-            <button class="text-btn"><svg class="i"><use href="#i-block"/></svg>Not a face</button>
-          </div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Help recognize: one unsure face at a time, with the whole photo and the person's known faces to compare</figcaption>
+      <figcaption>Help recognize: one unsure face at a time. The answers sit at the bottom for the thumb; only Yes is in the accent</figcaption>
     </figure>
     <figure id="recognize-done">
       <div class="phone">
