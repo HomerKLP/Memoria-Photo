@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memoria Photo Mockup</title>
+<!-- Captions (figcaption): the screen's name, then 1-2 short sentences, 30 words max.
+     Say only what the picture can't show. Edge cases and reasons go to decisions.md. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap">
@@ -47,13 +49,16 @@
   color-scheme: dark;
 }
 .force-dark { color: var(--fg); } /* one phone shown dark on a light page */
-[data-theme="dark"] .scrim { background: rgba(0, 0, 0, .6); }
+:is([data-theme="dark"], .force-dark) .scrim { background: rgba(0, 0, 0, .6); }
 [data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .3); }
 [data-theme="dark"] :is(.kbd, .kbd + .gesture) { background: var(--surface); }
 [data-theme="dark"] .kbd i { background: var(--line); box-shadow: none; }
 [data-theme="dark"] .notif { background: var(--surface); }
-.theme-pick { display: flex; gap: 8px; margin: 12px 0 0; }
-.theme-pick .chip[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+/* The mockup's own light / dark button, fixed top right: a moon in light, a sun in dark */
+.theme-btn { position: fixed; top: 16px; right: 16px; z-index: 20; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); display: grid; place-items: center; box-shadow: 0 4px 14px -4px rgba(70, 45, 20, .45); }
+.theme-btn:hover { background: var(--surface); }
+.theme-btn .sun, [data-theme="dark"] .theme-btn .moon { display: none; }
+[data-theme="dark"] .theme-btn .sun { display: block; }
 
 html { scroll-behavior: smooth; }
 body {
@@ -101,7 +106,7 @@ h1 { font: 700 28px/1.1 var(--display); margin: 0; text-wrap: balance; }
 /* --z shrinks the phones so more fit in the browser; the screens inside keep their real 360 x 760 size */
 .phones { --z: .7; display: flex; flex-wrap: wrap; gap: 32px 28px; }
 figure { margin: 0; width: calc(360px * var(--z)); display: grid; gap: 10px; justify-items: center; align-content: start; }
-figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; }
+figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; } /* Length rule: the comment under <title> */
 .phone { zoom: var(--z); width: 360px; height: 760px; border: 10px solid #1F1A16; border-radius: 42px; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 48px -24px rgba(70, 45, 20, .45); position: relative; }
 .phone.dark { background: var(--viewer); color: var(--on-viewer); }
 
@@ -335,6 +340,48 @@ figure.land { width: calc(760px * var(--z)); }
 .viewer .empty { margin: auto 0; color: rgba(244, 236, 225, .68); }
 .viewer .empty b { color: var(--on-viewer); }
 .viewer .empty svg.i { color: rgba(244, 236, 225, .3); }
+
+/* Editor: always dark (the dark tokens on the viewer's background), so the photo's colors read true.
+   Both tool panels are 112 px tall, so the photo never moves between Crop and Adjust */
+.chip.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+:is(.pill-btn, .text-btn):disabled { opacity: .38; cursor: default; }
+.ebar { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 0 12px 0 4px; }
+.ebar .text-btn { margin-left: auto; }
+.ebar .pill-btn { width: 104px; } /* Saving… keeps the width */
+.estage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; }
+.estage .pic { position: relative; width: 100%; aspect-ratio: 3 / 4; }
+.estage .img { position: absolute; inset: 0; }
+.crop { position: absolute; inset: 0; outline: 1px solid rgba(244, 236, 225, .85); box-shadow: 0 0 0 999px rgba(18, 14, 10, .7); }
+.crop i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--on-viewer); }
+.crop .tl { top: -3px; left: -3px; border-width: 3px 0 0 3px; }
+.crop .tr { top: -3px; right: -3px; border-width: 3px 3px 0 0; }
+.crop .bl { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; }
+.crop .br { bottom: -3px; right: -3px; border-width: 0 3px 3px 0; }
+/* While a finger is down: thirds for a crop, a fine grid for straighten */
+.crop.thirds { background: linear-gradient(90deg, transparent 33.2%, rgba(244, 236, 225, .55) 0 33.5%, transparent 0 66.5%, rgba(244, 236, 225, .55) 0 66.8%, transparent 0), linear-gradient(transparent 33.2%, rgba(244, 236, 225, .55) 0 33.5%, transparent 0 66.5%, rgba(244, 236, 225, .55) 0 66.8%, transparent 0); }
+.crop.fine { background: linear-gradient(90deg, rgba(244, 236, 225, .35) 1px, transparent 0) 0 0 / 11.11% 11.11%, linear-gradient(rgba(244, 236, 225, .35) 1px, transparent 0) 0 0 / 11.11% 11.11%; }
+.etools { height: 112px; display: grid; align-content: center; }
+.drow { display: flex; align-items: center; padding: 0 8px; }
+/* Straighten dial: 1° per 8 px tick, a long tick every 5°, the accent line marks the angle */
+.dial { flex: 1; position: relative; height: 48px; text-align: center; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dial .ticks { position: absolute; left: 50%; bottom: 4px; width: 241px; height: 16px; margin-left: -120px; background: linear-gradient(90deg, rgba(244, 236, 225, .85) 1px, transparent 0) calc(var(--a, 0) * -8px) 100% / 40px 16px repeat-x, linear-gradient(90deg, rgba(244, 236, 225, .4) 1px, transparent 0) calc(var(--a, 0) * -8px) 100% / 8px 8px repeat-x; mask: linear-gradient(90deg, transparent, #000 30% 70%, transparent); }
+.dial::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 2px; height: 22px; margin-left: -1px; border-radius: 1px; background: var(--accent); }
+.etools .chips { padding: 0 16px; justify-content: safe center; }
+.etools .chip { padding: 0 12px; }
+/* Adjust (v2): one slider for the picked tool, 0 in the middle */
+.aslide { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px 0 24px; }
+.atrack { flex: 1; position: relative; height: 4px; border-radius: 2px; background: rgba(244, 236, 225, .25); }
+.atrack::before { content: ""; position: absolute; left: 50%; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: rgba(244, 236, 225, .6); }
+.atrack div { position: absolute; top: 0; bottom: 0; background: var(--accent); }
+.atrack i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--on-viewer); box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
+.aslide b { width: 36px; text-align: right; font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
+.atools { display: flex; justify-content: space-around; padding: 4px 8px 0; }
+.atool { width: 64px; padding: 0; border: 0; background: transparent; display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.atool span { position: relative; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); color: var(--fg); display: grid; place-items: center; }
+.atool.on { color: var(--fg); }
+.atool.on span { background: var(--accent-soft); color: var(--accent); }
+.atool.changed span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--viewer); }
+.phone.editor .bottom { position: static; }
 
 /* Help recognize */
 .subbar { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 4px 8px 4px 4px; }
@@ -577,14 +624,22 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M7.34 6.41.86 12.9l6.49 6.48 6.49-6.48-6.5-6.49zM3.69 12.9l3.66-3.66L11 12.9l-3.66 3.66-3.65-3.66zm15.67-6.26A8.95 8.95 0 0 0 13 4V.76L8.76 5 13 9.24V6c1.79 0 3.58.68 4.95 2.05a7.007 7.007 0 0 1 0 9.9 6.973 6.973 0 0 1-7.79 1.44l-1.49 1.49C10.02 21.62 11.51 22 13 22c2.3 0 4.61-.88 6.36-2.64a8.98 8.98 0 0 0 0-12.72z"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M7.5 5.6 10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a.996.996 0 0 0-1.41 0L1.29 18.96a.996.996 0 0 0 0 1.41l2.34 2.34c.39.39 1.02.39 1.41 0L16.7 11.05a.996.996 0 0 0 0-1.41l-2.33-2.35zm-1.03 5.49-2.12-2.12 2.44-2.44 2.12 2.12-2.44 2.44z"/></symbol>
+  <symbol id="i-brightness" viewBox="0 0 24 24"><path d="M20 15.31 23.31 12 20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></symbol>
+  <symbol id="i-warmth" viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-8c0-.55.45-1 1-1s1 .45 1 1h-1v1h1v2h-1v1h1v2h-2V5z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
 </svg>
 
+<button class="theme-btn" aria-label="Dark mockup" aria-pressed="false"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-sun"/></svg></button>
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="theme-pick" role="radiogroup" aria-label="Show the mockup in"><button class="chip" role="radio" aria-checked="true" data-t="light"><svg class="i"><use href="#i-sun"/></svg>Light</button><button class="chip" role="radio" aria-checked="false" data-t="dark"><svg class="i"><use href="#i-moon"/></svg>Dark</button></p>
-  <p class="latest"><b>Latest, 30 Nov:</b> <a href="#theme">Theme</a> switch smaller (40 x 32 buttons). A pick grows the new theme as a circle from the tapped button (400 ms); taps wait until it is done.</p>
+  <p class="latest"><b>Latest, 1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -593,6 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
   <a href="#page-search">Search</a>
   <a href="#page-viewer">Viewer</a>
   <a href="#page-player">Player</a>
+  <a href="#page-editor">Editor</a>
   <a href="#page-library">Library</a>
   <div class="sub">
     <a href="#favorites">Favorites</a>
@@ -647,7 +703,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos tab, at the very top: the top bar shows here and only here. The wordmark, the month heading and the day headings start on one left edge (16 px). The month slider is hidden at the top; see the next figure for scrolling. Photos and Library float as one pill at the bottom center (see Tabs), with photos on both sides</figcaption>
+      <figcaption>Photos tab, at the top: the top bar shows only here. The month slider hides until you scroll.</figcaption>
     </figure>
     <figure id="tabs-swipe">
       <div class="phone" style="--p:.4">
@@ -662,7 +718,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos to Library, mid-swipe (40% of the way). Swipe left or right anywhere on either tab. Both tabs slide side by side with the finger; the status bar stays. The pill's highlight slides under the labels at the same pace. Each label's colour fades with it, and bold moves to the other tab at halfway. Let go past halfway or with a flick, and it finishes; else it slides back. A tap on a tab slides the same way. These keep their own drag: the month slider's strip, a long press (drag-select), the People &amp; pets row, and Android's Back from the screen edges. No swipe while selecting</figcaption>
+      <figcaption>Photos to Library, mid-swipe: both tabs slide with the finger. Past halfway or a flick finishes it, else it slides back.</figcaption>
     </figure>
     <figure id="photos-hidden-bar">
       <div class="phone float has-slider">
@@ -680,7 +736,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos tab, scrolled: the top bar has gone up with the list, and the photos run under the status bar, which is plain transparent (no fade, no blur). The month pins just under the status bar as a small floating pill, with photos showing around it (see Sticky month header). The month slider has faded in (it hides again a moment after you stop); it runs from under the pinned month to just above the tabs pill. Scrolling back up does not bring the bar: it returns only when you reach the very top. The tabs stay</figcaption>
+      <figcaption>Photos tab, scrolled: the top bar scrolls away and the month pins as a floating pill. The bar returns only at the very top.</figcaption>
     </figure>
     <figure id="photos-select">
       <div class="phone">
@@ -700,7 +756,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, selecting: long press a photo to start, a long press then drag adds the ones you pass, tap a day's circle for the whole day. A plain drag scrolls the grid instead, so a photo far down the list is reachable. The top bar swaps in place and the Select bar pill takes the tabs' spot; both float, so the grid never moves. Delete sends all to the phone's trash with one Android confirm, or Memoria's own with Media management on. Favorite reads Unfavorite when all picked are favorites. Lock moves them to the Locked folder (see Locked folder); Android asks to confirm the gallery copies, and locked photos leave the timeline. The circle covers the heart while selecting. Back or X leaves</figcaption>
+      <figcaption>Photos, selecting: long press to start, drag to add, tap a day's circle for the whole day. Both bars float, so the grid never moves.</figcaption>
     </figure>
     <figure id="photos-select-hidden">
       <div class="phone">
@@ -722,7 +778,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, selecting while the top bar is hidden: the select bar comes in over the pinned month, with a solid status bar behind it, so the grid stays where it is under your finger. Back or X closes it, and the top bar stays hidden until you scroll back to the very top</figcaption>
+      <figcaption>Photos, selecting with the top bar hidden: the select bar covers the pinned month. The grid stays under your finger.</figcaption>
     </figure>
   </div>
 </section>
@@ -750,7 +806,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Search: opens from the Photos search icon and the Library search bar, keyboard down. A screen, not a third tab. Named people, types, recent searches; each opens a screen, and back returns here. Categories are in Library; here they only come up while typing. Like People, it shows its last data at once. Screenshots opens the phone's Screenshots album; no such album, no chip. Recent keeps what you opened; × removes one, Clear all. Nothing recent: no Recent heading</figcaption>
+      <figcaption>Search: a screen, not a tab, opened from Photos or Library. It shows named people, types and recent searches.</figcaption>
     </figure>
     <figure id="search-typing">
       <div class="phone">
@@ -763,7 +819,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="kbd"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Search, typing: hits change with each letter and match word starts (d finds Downloads, not Andy). People, places, albums, categories, months and years, in that order. A category matches its name, and from two letters its words too ("do" finds Pets by "dog": the word shows before the count). A hit opens its screen: Person, Album, Place, Category, or the Photos tab scrolled to that month. Places show up once place names exist. No hits: one muted line, Nothing for "xyz". Later: two people at once and free text ("beach") get a results grid</figcaption>
+      <figcaption>Search, typing: hits match word starts and change with each letter. A hit opens its screen; no hits shows one muted line.</figcaption>
     </figure>
   </div>
 </section>
@@ -787,7 +843,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer: the photo fills the phone; the top and bottom bars float on it, transparent (a soft gradient keeps the icons readable), so they never hide the photo. Swipe sideways for next photo, swipe up for details, tap to hide the bars</figcaption>
+      <figcaption>Viewer: the bars float on the photo. Swipe sideways for the next photo, up for details, tap to hide the bars.</figcaption>
     </figure>
     <figure id="viewer-motion">
       <div class="phone dark viewer">
@@ -807,12 +863,13 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, motion photo: a photo with a short clip inside, as phone cameras take them (Live or Motion photo). A small tag under the top bar says so: the motion icon and "Motion photo", no more. It belongs to the top bar, so a tap hides it with the bars, and the date never moves for it. Hold the photo: the clip plays over it from the start, muted (a 2-second hold must not stop the music), while the finger stays down; letting go shows the photo again. The clip fades in over a quarter second, and fades out the same way on the lift, so the switch is never a cut. The grid marks these photos with the same icon, top right. A clip saved beside the photo as its own file (a Google Photos export) is hidden everywhere: the photo holds the same clip.</figcaption>
+      <figcaption>Viewer, motion photo: a tag under the top bar says so. Hold the photo to play its clip, muted.</figcaption>
     </figure>
     <figure id="viewer-more">
       <div class="phone dark viewer" id="viewer-more-phone">
         <div class="menu" role="menu">
-          <button class="mi" role="menuitem"><svg class="i"><use href="#i-edit"/></svg>Edit in…</button>
+          <button class="mi" role="menuitem"><svg class="i"><use href="#i-edit"/></svg>Edit</button>
+          <button class="mi" role="menuitem"><svg class="i"><use href="#i-open"/></svg>Edit in…</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-wallpaper"/></svg>Use as…</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-folder"/></svg>Show in album</button>
           <hr>
@@ -820,7 +877,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-lock"/></svg>Move to Locked folder</button>
         </div>
       </div>
-      <figcaption>Viewer, More: Edit in… and Use as… (wallpaper, contact photo) hand the photo to another app through Android's chooser. Show in album opens the photo's folder, hidden when the viewer came from that album. Move to album opens the album sheet. No Copy: albums are phone folders, so a copy is a second file. Move to Locked folder takes this one photo there, next to Move to album since both move the file (first time it asks what that means, see Lock, the first time). A video adds Compress video (phase 5). Tap outside or Back closes it</figcaption>
+      <figcaption>Viewer, More: Edit opens the <a href="#page-editor">Editor</a>. Edit in… and Use as… hand the photo to another app.</figcaption>
     </figure>
     <figure id="move-album">
       <div class="phone dark">
@@ -834,7 +891,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Move to album: opens from the viewer's More. Same order as Albums, minus the photo's own album (named in the head). Only folders under DCIM and Pictures are listed: Android allows a move only there, so WhatsApp's folder is left out. Tap one to move; Android asks to confirm, or Memoria with Media management on. New album opens the New album sheet, its button reads Move. Opened from an album, the moved photo leaves it, so the viewer shows the next one. Album select uses it too</figcaption>
+      <figcaption>Move to album: from the viewer's More. Only DCIM and Pictures folders, since Android moves files only there.</figcaption>
     </figure>
     <figure id="viewer-outside">
       <div class="phone dark viewer">
@@ -853,7 +910,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, from another app: Open with in a file manager or a chat app sends a photo or video here. A file in the phone's library opens alone, with no grid behind and no swipe to the next one. The rest is the normal viewer, minus Show in album in More. Back, a pull down, or the file leaving (Delete, Move to Locked folder) returns to that app. Before Photos access is allowed, every file opens as another app's file (next)</figcaption>
+      <figcaption>Viewer, from another app: a library file opens alone, with no swipe to the next one. Back returns to that app.</figcaption>
     </figure>
     <figure id="viewer-foreign">
       <div class="phone dark viewer">
@@ -870,13 +927,13 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, another app's file: a chat app's own copy or a mail attachment, not in the phone's library. Read-only: Share and Details. No Favorite, Delete or More; the More slot stays empty, so the title does not move. The date comes from the file (the camera's EXIF, a video's own date). A file without one, like a photo a chat app sent, reads No date, here and in Details. Details shows the file's name, size and camera, no folder and no people. A video the phone cannot play offers another player, never Memoria itself</figcaption>
+      <figcaption>Viewer, another app's file: read-only, so only Share and Details. The empty More slot keeps the title in place.</figcaption>
     </figure>
     <figure id="viewer-tap">
       <div class="phone dark">
         <div class="viewer-full" data-shot></div>
       </div>
-      <figcaption>Viewer, tapped: the top and bottom bars and the system status / nav bars hide, so the whole photo shows with nothing over it. Tap again to bring them back. A downward drag still closes it and a sideways swipe still changes photo</figcaption>
+      <figcaption>Viewer, tapped: all bars hide, the system bars too. Tap again to bring them back.</figcaption>
     </figure>
     <figure id="viewer-details">
       <div class="phone dark">
@@ -905,7 +962,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, swiped up: the photo moves to the top as a full-width square, zoomed to fill it, and only the panel's rounded edge covers it. The details sit under it on the viewer's black, with rounded top corners that overlap the photo a little, and scroll inside the space left when they are longer. People &amp; pets (only if the photo has faces or a pet: people left to right, then pets; the head says "People" or "Pets" when only one kind is there), place (only if the photo has GPS: the nearest town, never coordinates), details. A named face or a face with no person opens Who is this?; "Add name" on an unnamed person's face opens Name this person (names the whole person). A pet works the same way: a named pet or a picture in no pet opens Who is this? for a pet, "Add name" on an unnamed pet opens Name this pet. A pet picture in no pet shows too, so a left-out picture can join its pet. The camera line adds Ultra HDR when the photo carries a gain map (its brighter HDR version)</figcaption>
+      <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them.</figcaption>
     </figure>
     <figure id="viewer-video-details">
       <div class="phone dark">
@@ -931,7 +988,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, swiped up: the same panel as a photo. The camera line says how it was recorded: size (8K, 4K, else the short side, like 1080p), frame rate, and the HDR kind (HDR Dolby Vision, HDR HLG, HDR10; nothing for a normal video). A slow-motion clip says Slow motion · 240 fps in place of the frame rate, a time-lapse says Time-lapse. Under it: codec, 10-bit (only then), bitrate, and the sound (AAC stereo 48 kHz, or No sound). A part the file does not tell is left out. The file line has the video icon and the length in place of MP. No camera model: most phones do not write it in a video</figcaption>
+      <figcaption>Video, swiped up: the same panel as a photo. The camera line shows size, frame rate and HDR kind.</figcaption>
     </figure>
     <figure id="viewer-debug">
       <div class="phone dark">
@@ -955,7 +1012,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, swiped up, scrolled to the end: the Debug section sits last, after Details, in debug builds only (a release build has no such section). Always the same five rows: file (type, EXIF orientation, MediaStore id), faces (count, quality, the people they are in), tags (vector and top three tags), objects (boxes and scores), index (the photo's kind and the objects model version). A photo that is not indexed yet, and any video, shows "Not indexed" and "–" in the last four rows. While it loads every row reads "…", so nothing moves when it fills in. Read from the phone's own database, never sent anywhere. The chip per model and the time per photo are not stored, so they are not here (they stay in the log file)</figcaption>
+      <figcaption>Viewer, details, scrolled to the end: the Debug section, in debug builds only. Rows read … while loading, so nothing moves.</figcaption>
     </figure>
     <figure id="viewer-landscape" class="land">
       <div class="phone dark viewer land">
@@ -974,7 +1031,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, sideways: the viewer turns with the phone; the grids and every other screen stay portrait. The photo fits whole: a landscape photo fills the screen sideways, a portrait one keeps black sides, and nothing is cropped. The phone's own status bar is hidden sideways, so the photo and the bars take the whole height; the bars start clear of the camera cutout on the side. The rest is as upright: tap hides the bars, a sideways swipe is the next photo, a pull down closes, More and the details are where they were. A pull down goes to black, the phone turns upright, then the grid fades in: the sideways grid is never seen. The phone's rotate lock wins: locked, the viewer stays upright. Turning back keeps the photo you were on, and a playing video goes on</figcaption>
+      <figcaption>Viewer, sideways: only the viewer turns with the phone. The photo fits whole, and the status bar hides.</figcaption>
     </figure>
     <figure id="viewer-landscape-details" class="land">
       <div class="phone dark land det">
@@ -997,7 +1054,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
         </div>
       </div>
-      <figcaption>Viewer, sideways, swiped up: the details are a narrower panel rising from the bottom edge, as upright, with the same rounded top edge over the photo, so the picture shows at its sides instead of a black band. The photo stays where it is behind it, and the photo's own status bar stays hidden, so the sheet gets the whole height. A swipe up carries the sheet on over the photo to the very top (next figure); a pull down scrolls the list back first, and at the top of the list it closes in one gesture</figcaption>
+      <figcaption>Viewer, sideways, swiped up: the details are a narrower sheet from the bottom edge. The photo shows at its sides.</figcaption>
     </figure>
     <figure id="viewer-landscape-details-up" class="land">
       <div class="phone dark land det up">
@@ -1017,7 +1074,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="line"><svg class="i"><use href="#i-person"/></svg><div><b>Dana</b></div></div>
         </div>
       </div>
-      <figcaption>Viewer, sideways, the details scrolled up: the sheet keeps its width and follows the finger over the photo to the very top, so the list gets the height; the photo shows at its sides and in the rounded top corners. The top bar steps aside, since the sheet repeats the date. A pull down scrolls the list back first; at the top of the list the same pull takes the whole sheet away, back to the photo, whichever stop it was at</figcaption>
+      <figcaption>Viewer, sideways, details scrolled up: the sheet follows the finger to the very top. A pull down closes it from any stop.</figcaption>
     </figure>
   </div>
 </section>
@@ -1047,13 +1104,13 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, playing: the video plays in the viewer, where the photo is — no other app, no second screen, so Back, swipe, More and the details stay the same. It runs on the phone's own hardware decoder through Media3, the one the system player uses, so it starts fast and plays the popular codecs: H.264, HEVC, VP9, AV1 and 10-bit, in MP4, MKV, WebM, 3GP and MOV. The frames are drawn in the page itself (a TextureView), so the video grows from its tile, shrinks back, slides and follows a pull like a photo; HDR clips (HLG, PQ, Dolby Vision) play in HDR: the window goes HDR while one is the page in view, and the phone fades the extra brightness in and out by itself (3 to 5 s on the test phone). The player line is the whole control set: play / pause, one seek bar, time played and length. Drag the bar to seek, nowhere else: the frame follows the finger while it drags, and playback goes on from there on the lift. The controls fade out 2 s after the last touch while it plays and stay while it is paused; a tap brings them back. The photo viewer's actions row stays under them. Volume is the phone's own buttons. A video starts from the beginning each time: no resume point</figcaption>
+      <figcaption>Video, playing: it plays in the viewer itself, on the phone's hardware decoder. The controls fade 2 s after the last touch.</figcaption>
     </figure>
     <figure id="player-clean">
       <div class="phone dark viewer">
         <div class="viewer-full" data-shot></div>
       </div>
-      <figcaption>Video, playing, tapped: the player line, the actions row, the top bar and the system bars all hide, so the video runs edge to edge with nothing over it. A tap brings the controls back; a sideways swipe still changes photo or video and a swipe up still opens the details</figcaption>
+      <figcaption>Video, playing, tapped: all controls and bars hide. A tap brings them back.</figcaption>
     </figure>
     <figure id="player-tap">
       <div class="phone dark viewer">
@@ -1061,7 +1118,7 @@ figure.land { width: calc(760px * var(--z)); }
         <span class="pbadge right">+5 s</span>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, double tap: +5 s on the right half, −5 s on the left half, with the pill on that side for about half a second. Seeking by dragging the frame is left out on purpose: a sideways swipe is the next photo, never a seek</figcaption>
+      <figcaption>Video, double tap: +5 s on the right half, −5 s on the left. No seek by drag: a sideways swipe is the next photo.</figcaption>
     </figure>
     <figure id="player-hold">
       <div class="phone dark viewer">
@@ -1069,7 +1126,7 @@ figure.land { width: calc(760px * var(--z)); }
         <span class="pbadge speed">2x</span>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, held: holding the frame plays at 2x at once while the finger stays down, with a 2x pill at the top; letting go goes back to normal speed and the sound keeps its pitch. A long press on the video never starts anything else, so the two gestures do not fight</figcaption>
+      <figcaption>Video, held: plays at 2x while the finger stays down. Letting go returns to normal speed.</figcaption>
     </figure>
     <figure id="player-error">
       <div class="phone dark viewer">
@@ -1095,7 +1152,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, cannot play: the one fallback, which is what the app does today. Media3 uses the same hardware decoders as the system player, so this should be rare: a container or codec the phone itself has no decoder for. The card names the file and the button hands it to the phone's player. The card replaces the player line; the top bar and the actions row stay bright over the scrim, so Share, Favorite, Details, Delete and More (Move to album) still work</figcaption>
+      <figcaption>Video, cannot play: the phone has no decoder for it. The button opens the file in the phone's player.</figcaption>
     </figure>
     <figure id="player-more">
       <div class="phone dark viewer video" id="player-more-phone">
@@ -1110,7 +1167,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi off" role="menuitem" aria-disabled="true"><svg class="i"><use href="#i-video"/></svg>Compress video</button>
         </div>
       </div>
-      <figcaption>Video, More: the photo menu minus Edit in… and Use as…, which need a still photo, plus the video's own. Loop plays it again and again until it is turned off. Open in the phone's player is the manual form of the fallback. Move to Locked folder takes the clip there, like a photo. Compress video is Phase 5 and stays off until then, like the other unbuilt rows. Six items, no more: a speed picker, subtitles, audio tracks and picture-in-picture were left out to keep the player small. Tap outside or Back closes it</figcaption>
+      <figcaption>Video, More: the photo menu without Edit, Edit in… and Use as…, plus Loop and Open in the phone's player.</figcaption>
     </figure>
     <figure id="player-landscape" class="land">
       <div class="phone dark viewer video land">
@@ -1134,7 +1191,41 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, sideways: the status bar is hidden, so the player line and the video take the whole height; the line reaches across and keeps its buttons clear of the cutout; the four actions sit as one compact group in the middle, since a wide screen would leave them far apart. A landscape clip fills the screen sideways, a portrait clip stays whole in the middle with black sides. Double tap ±5 s and the 2x hold work on the wider halves, the pill on the side that was tapped</figcaption>
+      <figcaption>Video, sideways: the player line spans the screen, and the four actions sit together in the middle.</figcaption>
+    </figure>
+  </div>
+</section>
+<section class="group" id="page-editor">
+  <h2>Editor</h2>
+  <p class="lede">Crop and rotate in v1. Adjust comes in v2, in the same layout. Save always writes a copy; the original never changes.</p>
+  <div class="phones">
+    <figure id="editor">
+      <div class="phone dark force-dark editor" id="editor-phone"></div>
+      <figcaption>Editor, just opened: always dark, like the viewer. Reset and Save copy stay dim until something changes.</figcaption>
+    </figure>
+    <figure id="editor-crop">
+      <div class="phone dark force-dark editor" id="editor-crop-phone"></div>
+      <figcaption>Crop, a corner dragged: drag a corner or an edge to resize, the inside to move. Thirds lines show while dragging.</figcaption>
+    </figure>
+    <figure id="editor-ratio">
+      <div class="phone dark force-dark editor" id="editor-ratio-phone"></div>
+      <figcaption>Crop, 1:1: a ratio chip puts the biggest frame of that shape in the middle. A second tap turns it.</figcaption>
+    </figure>
+    <figure id="editor-straighten">
+      <div class="phone dark force-dark editor" id="editor-straighten-phone"></div>
+      <figcaption>Straighten: drag the dial, 1° per tick, up to ±45°. The photo grows, so no empty corner shows.</figcaption>
+    </figure>
+    <figure id="editor-adjust">
+      <div class="phone dark force-dark editor" id="editor-adjust-phone"></div>
+      <figcaption>Adjust (v2): pick a tool, then drag from -100 to +100. A dot marks each changed tool.</figcaption>
+    </figure>
+    <figure id="editor-discard">
+      <div class="phone dark force-dark editor" id="editor-discard-phone"></div>
+      <figcaption>Close or Back after a change asks first. Discard leaves the photo as it was.</figcaption>
+    </figure>
+    <figure id="editor-saving">
+      <div class="phone dark force-dark editor" id="editor-saving-phone"></div>
+      <figcaption>Save copy: a new file next to the original, with its date and GPS. Then the viewer opens the copy.</figcaption>
     </figure>
   </div>
 </section>
@@ -1183,7 +1274,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Library while indexing: like Photos, the list scrolls under a plain transparent status bar. The first row is People &amp; pets (cats and dogs sit among the people, see People &amp; pets). No people yet, so the row's one muted item (see Empty) reads "Finding faces…" instead of "No people yet". Progress and Pause are in Settings, Scan. People and the Help recognize card appear only once a run has finished. Albums, Places and Categories are one row of 3 each, the biggest first; See all opens the whole page. While loading, or with none yet, grey tiles hold the row's space, so nothing below moves.</figcaption>
+      <figcaption>Library while indexing: the People row reads Finding faces…. Grey tiles hold each row's space, so nothing below moves.</figcaption>
     </figure>
     <figure>
       <div class="phone has-slider">
@@ -1199,7 +1290,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Videos: opens from the Library card. Every video, newest first, by month; the month stays pinned. Tap opens the viewer, long press selects. The month slider works like on the Photos tab: it fades in once you scroll, starts under the pinned month, and hides in select mode. The size is for video compression later</figcaption>
+      <figcaption>Videos: every video, newest first, by month. The month slider works like on the Photos tab.</figcaption>
     </figure>
     <figure id="videos-select">
       <div class="phone">
@@ -1236,7 +1327,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Favorites: opens from the Library card. Like Videos: newest first, by month, the month pinned, no day headings (with a few favorites a day, each one got its own date). No hearts on the tiles: they are all favorites. Tap opens the viewer, long press selects, like an album. The month slider works like on the Photos tab: it fades in once you scroll, starts under the pinned month, and hides in select mode</figcaption>
+      <figcaption>Favorites: newest first, by month, with no day headings. No hearts on the tiles: they are all favorites.</figcaption>
     </figure>
     <figure id="favorites-select">
       <div class="phone">
@@ -1257,7 +1348,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Favorites, selecting: all picked are favorites, so the second action is always Unfavorite. Unfavorited photos leave the grid, and so does a locked one</figcaption>
+      <figcaption>Favorites, selecting: the second action is always Unfavorite. Unfavorited photos leave the grid.</figcaption>
     </figure>
     <figure id="trash">
       <div class="phone">
@@ -1293,7 +1384,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Trash, selecting: header and note stay put, only the bar at the bottom appears, so nothing jumps. Tap more items, then Restore or Delete. Android asks to confirm, so we add no dialog. With Media management on, Memoria asks instead (see Media management)</figcaption>
+      <figcaption>Trash, selecting: only the bar at the bottom appears, so nothing jumps. Android asks to confirm Restore and Delete.</figcaption>
     </figure>
     <figure id="trash-viewer">
       <div class="phone dark viewer">
@@ -1311,7 +1402,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Trash, viewer: a tap on a trashed item opens it like any other photo or video: swipe, zoom, tap for the bars, pull down, a video plays. Share, Favorite and More are hidden: a trashed file cannot be shared, favorited or moved, so its row is Details, Restore, Delete. Restore puts the item back where it was; Delete removes it for good. Android asks to confirm both, or Memoria with Media management on. The item leaves the viewer and the next one slides in</figcaption>
+      <figcaption>Trash, viewer: opens like any photo, but the row is Details, Restore, Delete.</figcaption>
     </figure>
     <figure id="trash-empty">
       <div class="phone">
@@ -1343,7 +1434,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Locked folder: opens from the Library card after the phone's own fingerprint or PIN sheet. No app PIN, so there is nothing to forget or type twice. The files have left the phone's gallery for the app's private storage, encrypted with a key kept in this phone's security chip, used only after the phone's own fingerprint or PIN sheet: no other app, file manager or photo picker can read them. Turning the phone's screen lock off keeps them; the folder opens again once a lock is set. While locked they leave People, Places, Search, Favorites and the Library counts, and no faces are indexed from them. Newest first, no month headings, like Trash. Unlocking never pops: under the top bar the grid fades in and settles from 96% of its size in 200 ms, so the photos arrive as one piece after the phone's sheet. The app data warning is not a note here: it sits behind the info button in the top bar, and every lock says it too. Long press selects. A locked photo opens in the viewer like a trashed one: Details, Move out, Delete, no Share, Favorite or More</figcaption>
+      <figcaption>Locked folder: opens after the phone's fingerprint or PIN sheet. The files are encrypted and hidden from other apps.</figcaption>
     </figure>
     <figure id="locked-select">
       <div class="phone">
@@ -1365,7 +1456,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Locked folder, selecting: the header swaps in place and the Select bar floats in over the grid, so nothing jumps. Share, Move out, Delete: the order of every other select bar, Delete last in red. Share asks nothing and goes through Preparing to share. Move out asks first (see Move out, every time), then puts each file back in the folder it came from, with its name, date and place, and the grid and index take it again. Delete asks once in the app and removes the file completely: a locked file is not in the phone's trash, and Android cannot delete it for us. No Favorite (MediaStore keeps favorites, and these are not in it), no Move (that is Move out)</figcaption>
+      <figcaption>Locked folder, selecting: Share, Move out, Delete. Move out asks first; Delete removes the file for good.</figcaption>
     </figure>
     <figure id="locked-viewer">
       <div class="phone dark viewer">
@@ -1384,7 +1475,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Locked folder, viewer: a tap on a locked item opens it like any other photo or video, with no screenshot and no Recents card. The row is Share, Details, Move out, Delete: four, like the gallery viewer, Share first. No Favorite and no More: the More slot stays empty, so the date does not move. Share goes through Preparing to share; Move out asks first and the item leaves the viewer</figcaption>
+      <figcaption>Locked folder, viewer: no screenshots and no Recents card. The row is Share, Details, Move out, Delete.</figcaption>
     </figure>
     <figure id="locked-empty">
       <div class="phone">
@@ -1399,7 +1490,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Locked folder, empty: no button, the hint says both ways in, like Trash empty. The info button is the same, so the way to the warning never changes</figcaption>
+      <figcaption>Locked folder, empty: the hint says how to add photos. The info button stays in place.</figcaption>
     </figure>
     <figure id="locked-info">
       <div class="phone modal" id="locked-info-phone">
@@ -1413,7 +1504,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Locked folder, info: the info button in the top bar, on the grid and on the empty screen. Two facts only: where the files are (nowhere else, no backup) and what wipes them. No fingerprint line here, that is the phone's own sheet and it shows on every open. Got it closes; tap outside or Back too</figcaption>
+      <figcaption>Locked folder, info: two facts only. The files are nowhere else, and clearing app data wipes them.</figcaption>
     </figure>
     <figure id="locked-first">
       <div class="phone modal" id="locked-first-phone">
@@ -1426,7 +1517,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Lock: this question on every lock, not only the first (the user's call, 24 Nov). Then Locking, then Android's own confirm for the gallery copies, so a lock asks twice; with Media management on, nothing follows it. It says the two things nobody expects: the photos leave the gallery, and app data loss takes them with it. No lock asks for the phone's own sheet: the fingerprint or PIN sheet is for opening the folder only, so every lock goes straight to Locking (below), then Android's confirm. A locked photo with no way back is the one mistake the app cannot fix, so this is a full stop, not a toast. It shows for a lock from the select bar and from the viewer's More</figcaption>
+      <figcaption>Lock: asks on every lock, not only the first. The photos leave the gallery, and losing app data loses them.</figcaption>
     </figure>
     <figure id="locking">
       <div class="phone modal" id="locking-phone">
@@ -1440,7 +1531,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Locking: the files are encrypted before anything else asks, and big videos take a while. It shows only if that takes over 300 ms, so a few photos never flash it. The bar fills by bytes; under 1 GB the line reads MB. Cancel and Back stop it and take the copies made so far back out, so nothing changes; a tap outside does nothing. Done, it closes and Android's question shows, or with Media management on the files leave the gallery at once. Same from the select bar and the viewer's More</figcaption>
+      <figcaption>Locking: shows only if it takes over 300 ms. Cancel takes the copies back out, so nothing changes.</figcaption>
     </figure>
     <figure id="locked-nolock">
       <div class="phone">
@@ -1455,7 +1546,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Locked folder, no screen lock: the phone has no fingerprint, PIN, pattern or password, so its sheet cannot show. It happens when a lock was never set or was turned off later; locked items stay, since their key does not depend on the lock. No count under the title: the folder is still shut, and the empty line keeps the bar's height. Open settings goes to Android's screen lock settings; back in the app with a lock set, the phone's sheet shows at once</figcaption>
+      <figcaption>Locked folder, no screen lock: the phone's sheet can't show. Open settings goes to Android's screen lock settings.</figcaption>
     </figure>
     <figure id="lock-nolock">
       <div class="phone modal" id="lock-nolock-phone">
@@ -1468,7 +1559,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Lock, no screen lock: Move to Locked folder in the viewer's More, or Lock in the select bar, stops here instead of doing nothing. Same words as the folder's own screen. Open settings goes to Android's screen lock settings; Lock is tapped again after, nothing is waiting</figcaption>
+      <figcaption>Lock, no screen lock: Lock stops here instead of doing nothing. Same words as the folder's own screen.</figcaption>
     </figure>
     <figure id="locked-moveout">
       <div class="phone modal" id="locked-moveout-phone">
@@ -1481,7 +1572,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Move out, every time: Move out in the select bar and in the viewer asks first, since the files become visible to the gallery and other apps again. Not red: nothing is lost, and they can be locked again. The title counts like Lock's: "Move 1 video out?", "Move 3 items out?" for photos and videos mixed. A folder Android no longer takes new files in (Download, another app's folder) becomes Pictures/ plus its name</figcaption>
+      <figcaption>Move out, every time: asks first, since other apps can see the files again. Not red: nothing is lost.</figcaption>
     </figure>
     <figure id="locked-movingout">
       <div class="phone modal" id="locked-movingout-phone">
@@ -1495,7 +1586,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Moving out: after Move out's question, the files are decrypted back to the gallery, and big videos take a while. Like Locking: it shows only if that takes over 300 ms, the bar fills by bytes, a tap outside does nothing. Cancel and Back stop at the file in progress and delete its half-written gallery copy. Files already moved out stay out, the rest stay locked, so nothing is lost or in two places. Same from the select bar and the locked viewer</figcaption>
+      <figcaption>Moving out: like Locking. Cancel stops at the current file; the rest stay locked, so nothing is lost.</figcaption>
     </figure>
     <figure id="locked-sharing">
       <div class="phone modal" id="locked-sharing-phone">
@@ -1509,7 +1600,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Preparing to share: Share in the select bar or the locked viewer asks nothing. It decrypts a copy of each file into the app's own cache, then Android's share sheet opens. Like Moving out: it shows only if that takes over 300 ms, the bar fills by bytes, a tap outside does nothing, Cancel and Back delete the copies made so far. The copies keep the file's name and everything in it, GPS too. No other app, file manager or gallery can see them; only the app picked in the sheet may read them. They are deleted as soon as Memoria is back on screen (sent or not) and at every app start. An app that keeps reading after that, like a big upload running in the background, may fail. Leaving for the picked app closes the folder as usual, so coming back asks for the phone's sheet again</figcaption>
+      <figcaption>Preparing to share: decrypts copies into the app's cache, then Android's share sheet opens. The copies go once Memoria is back.</figcaption>
     </figure>
     <figure id="locked-keylost">
       <div class="phone modal" id="locked-keylost-phone">
@@ -1522,7 +1613,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Locked folder, key lost: the phone's sheet said yes, but this phone no longer holds the key it made, so the folder stops here. Before, it opened on nothing or closed on nothing, with no word. Rare: the security chip was reset, or a power loss cut the key file short. Opening asks for the phone's sheet first, so this shows only after the user said yes. No recovery: no key export by design. Close leaves the folder; the encrypted files stay on the phone until the app's data is cleared, which gives the space back</figcaption>
+      <figcaption>Locked folder, key lost: the phone no longer holds the folder's key. No recovery: the key has no export by design.</figcaption>
     </figure>
   </div>
   <h3 id="page-albums">Albums</h3>
@@ -1540,7 +1631,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Albums: opens from Library, "See all". Device folders, plus albums you make. Same cover tile as Places: name and count on the photo (fade + shadow, readable on white and bright covers). A long name stays on one line and ends with …</figcaption>
+      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover; a long name ends with …</figcaption>
     </figure>
     <figure id="album">
       <div class="phone has-slider">
@@ -1558,7 +1649,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Album, scrolled: newest first, by month like Place; the month stays pinned. Tap a photo for the viewer, long press to select. The month slider works like on the Photos tab: it fades in once you scroll, starts under the pinned month, and hides in select mode. A person's photos work the same way (see Person). The filter icon (see Filter) is in the top bar, left of More. No dot: All</figcaption>
+      <figcaption>Album, scrolled: newest first, by month, with the month pinned. The filter icon sits left of More.</figcaption>
     </figure>
     <figure id="album-videos">
       <div class="phone">
@@ -1572,7 +1663,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="album-videos-list"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Album, Videos: only the videos, newest first, by month. The title is the album's totals and does not change. Photos shows no videos. The dot on the icon says a filter is on. The month slider, tap and long press work as on All. A Place works the same way</figcaption>
+      <figcaption>Album, Videos: only the videos. A dot on the filter icon says a filter is on.</figcaption>
     </figure>
     <figure id="album-videos-empty">
       <div class="phone">
@@ -1588,7 +1679,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Album, Videos, none: the icon stays, so the way back is always there. Photos says "No photos here" the same way. Place, Person and Pet say the same words</figcaption>
+      <figcaption>Album, Videos, none: the filter icon stays, so the way back is always there.</figcaption>
     </figure>
     <figure id="album-filter">
       <div class="phone" id="album-filter-phone">
@@ -1598,7 +1689,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitemradio" aria-checked="false"><svg class="i"><use href="#i-video"/></svg>Videos</button>
         </div>
       </div>
-      <figcaption>Album, Filter: the icon opens a small menu under it. A pick closes it and the grid updates; the dot shows when the pick is not All. Place, Person and Pet use the same menu</figcaption>
+      <figcaption>Album, Filter: a small menu under the icon. Place, Person and Pet use the same menu.</figcaption>
     </figure>
     <figure id="album-more">
       <div class="phone" id="album-more-phone">
@@ -1608,7 +1699,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitemcheckbox" aria-checked="false"><svg class="i"><use href="#i-block"/></svg>Don't index this album</button>
         </div>
       </div>
-      <figcaption>Album, More: Select starts select mode, same as a long press. No sort: albums are always newest first, like the timeline. Don't index this album adds the folder to Settings, Folders to skip: its photos leave the index (faces, pets, search, places) on the next run. A check shows when it is on. No Delete album: one tap would trash a whole folder</figcaption>
+      <figcaption>Album, More: Select, and Don't index this album. No Delete album: one tap would trash a whole folder.</figcaption>
     </figure>
     <figure id="album-select">
       <div class="phone">
@@ -1629,7 +1720,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Album, selecting: long press a photo, or More > Select. The top bar swaps in place; the Select bar pill floats in at the bottom over the grid, so nothing moves. Select all picks the whole album. Move opens the Move to album sheet; moved photos leave this album. Delete sends all to the phone's trash with one Android confirm, or Memoria's own with Media management on. Favorite reads Unfavorite when all picked are favorites. No Lock here: four actions is the most that fits at 360 dp and Move already has the fourth spot, so an album locks one photo at a time from the viewer's More. Back or X leaves. Select all picks what the filter shows; the select bar has no filter icon, the filter stays on (see Filter). Favorites, a Place, a person and Videos select the same way, without Move: only an album says which album its photos are in</figcaption>
+      <figcaption>Album, selecting: both bars float, so nothing moves. No Lock here: four actions is the most that fits.</figcaption>
     </figure>
     <figure id="ignore">
       <div class="phone modal" id="ignore-phone">
@@ -1642,7 +1733,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Don't index: asks first, only when turning it on. Turning it off asks nothing; the next run indexes the album again</figcaption>
+      <figcaption>Don't index: asks only when turning it on. Turning it off asks nothing.</figcaption>
     </figure>
     <figure id="new-album">
       <div class="phone dark">
@@ -1659,7 +1750,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>New album: the New album tile on Albums opens this sheet. Type a name; Next is off while it is empty or an album with that name exists. An album is a phone folder and Android keeps no empty folders, so nothing is made until photos move in. From Move to album the same sheet's button reads Move and moves the photo at once</figcaption>
+      <figcaption>New album: Next is off while the name is empty or taken. Nothing is made until photos move in.</figcaption>
     </figure>
     <figure id="new-album-pick">
       <div class="phone">
@@ -1675,7 +1766,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>New album, pick photos: the whole timeline; tap photos or a day's circle, a long press then drag to add, a plain drag scrolls. The bar is there from the start, so nothing jumps; Move here is off until something is picked. Picked photos move out of their old album (Camera too). Android asks to confirm, then the new album opens; with Media management on, nothing asks. Back fixes the name, Cancel makes nothing</figcaption>
+      <figcaption>New album, pick photos: the bar shows from the start, so nothing jumps. Move here stays off until you pick a photo.</figcaption>
     </figure>
   </div>
   <h3 id="page-places">Places</h3>
@@ -1692,7 +1783,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Places: opens from Library, "See all". One tile per town, most photos first. Town names come from the photo's GPS and a town list inside the app, no internet. Photos with no location are not here. Tap a tile for the Place</figcaption>
+      <figcaption>Places: one tile per town, most photos first. Town names come from GPS and a town list in the app.</figcaption>
     </figure>
     <figure id="place">
       <div class="phone">
@@ -1705,7 +1796,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="place-photos"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Place: every photo and video taken in that town, newest first, by month; the month stays pinned. Tap opens the viewer, long press selects. No map: map tiles need the internet. Has the same filter icon as Album</figcaption>
+      <figcaption>Place: every photo taken in that town, by month. No map: map tiles need the internet.</figcaption>
     </figure>
     <figure id="place-select">
       <div class="phone">
@@ -1740,7 +1831,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Places, empty: the index has read every photo and none has a location. The Library row shows one muted tile at a cover's size instead (see Empty), so Shortcuts below never move. While locations are still being read, three grey tiles hold the row, never this</figcaption>
+      <figcaption>Places, empty: no photo has a location. While locations load, three grey tiles hold the row instead.</figcaption>
     </figure>
   </div>
   <h3 id="page-categories">Categories</h3>
@@ -1757,7 +1848,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Categories: opens from See all on Library's Categories row. Like Places: one tile per category, most photos first, the ones with no photos left out. A category is a photo tag (pets, documents, food…); its cover is the photo the tagger is surest of. Tap a tile for the Category</figcaption>
+      <figcaption>Categories: one tile per category, most photos first. The cover is the photo the tagger is surest of.</figcaption>
     </figure>
     <figure id="category">
       <div class="phone">
@@ -1769,7 +1860,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="category-photos"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Category: opens from a category tile or a typed hit. Every photo with that tag, newest first, by month; the month stays pinned. Tap opens the viewer, long press selects, like Place (no Move). No filter icon: a tag never has videos, so Videos would be empty and Photos is the whole list. Photos only: videos are not tagged yet. A photo has a tag when the tagger's score passes that tag's cutoff, set so about 9 in 10 are right</figcaption>
+      <figcaption>Category: every photo with that tag, by month. No filter icon: videos are not tagged yet.</figcaption>
     </figure>
   </div>
 </section>
@@ -1799,7 +1890,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>People &amp; pets: opens from Library, "See all". Review card, then named people and pets (96, 3 a row, name and count) in the user's order, then unnamed ones (56, 5 a row, no text) by photo count. A pet is a cat or dog seen in 6+ photos, like a person; its picture is its cat or dog box (paw here). Pets have no Help recognize, so the card counts faces only. The check icon at the top right, or a long press on an unnamed one, starts select mode (see People, selecting)</figcaption>
+      <figcaption>People &amp; pets: named ones first, in your order, then unnamed ones by photo count. Pets have no Help recognize.</figcaption>
     </figure>
     <figure id="people-move">
       <div class="phone">
@@ -1822,7 +1913,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>People, moving a person: long press a named person to lift them (a bit bigger, with a shadow) and drag; the others slide to make room, and the order is saved on drop. It stays across scans. Named people only. Someone named later goes after them, by photo count</figcaption>
+      <figcaption>People, moving a person: long press a named person and drag. The order is saved on drop.</figcaption>
     </figure>
     <figure id="people-select">
       <div class="phone">
@@ -1848,7 +1939,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>People, selecting: tap the check icon in the top bar, or long press an unnamed one (it starts picked; a long press on a named one still moves them). Tap people and pets to pick them: accent ring and check, as in Merge with. The top bar swaps in place, the Help recognize card stays, and the bar comes up at the bottom, so nothing above the grid moves. No Select all. Moving is off while selecting. Back or X leaves. Merge asks nothing: all picked join the first one picked with a name, and it keeps its name (another picked name goes). None named: they become one unnamed person. Then select mode ends and the grid reloads</figcaption>
+      <figcaption>People, selecting: the check icon, or a long press on an unnamed one. Merge keeps the first picked name.</figcaption>
     </figure>
     <figure id="people-select-mixed">
       <div class="phone">
@@ -1874,7 +1965,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>People, a person and a pet picked: Merge is grey and does nothing, since a person and a pet never merge. It is grey too until two are picked. Hide works on any mix, and both buttons are grey with nothing picked</figcaption>
+      <figcaption>People, a person and a pet picked: Merge is grey, since a person and a pet never merge.</figcaption>
     </figure>
     <figure id="hide-many">
       <div class="phone modal" id="hide-many-phone">
@@ -1887,7 +1978,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
       </div>
-      <figcaption>Hide, many: Hide person for all picked at once. On Hide, select mode ends</figcaption>
+      <figcaption>Hide, many: hides all picked at once. Then select mode ends.</figcaption>
     </figure>
     <figure id="person">
       <div class="phone">
@@ -1914,7 +2005,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person: opens from the People grid. Name, the faces that match, their photos by month, newest first. Tap the name to rename. Fixes (rename, merge, cover, hide) are in More. Long press a photo selects. Videos the person is in sit in the grid like photos; the title line adds "6 videos" only when there are some (1,204 photos · 38 videos still fits), the Photos hint counts both. Faces from videos never show: not in the row, the Unsure card or the faces count. The filter icon (see Filter) is in the top bar like on Album and does not touch the faces. The title line has no faces count, since the icon takes its room; the count is in the Faces hint</figcaption>
+      <figcaption>Person: the matching faces, then their photos by month. Tap the name to rename; fixes are in More.</figcaption>
     </figure>
     <figure id="person-videos">
       <div class="phone">
@@ -1929,7 +2020,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="person-videos-list"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person, Videos: only the videos in the grid, and the Photos hint counts them. The title line is the person's totals, so it never changes with the filter. The faces row and the Unsure card stay as they are. Photos does the same for photos. A pet is the same</figcaption>
+      <figcaption>Person, Videos: only the videos in the grid. The faces row and the title line stay the same.</figcaption>
     </figure>
     <figure id="person-more">
       <div class="phone" id="person-more-phone">
@@ -1942,11 +2033,11 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-block"/></svg>Hide person</button>
         </div>
       </div>
-      <figcaption>Person, More: the person's fixes. Unnamed: Rename is "Add name". Hidden person: the last item is "Show person" with the eye icon. Unmerge shows only when the person holds a merge. Tap outside or Back closes it</figcaption>
+      <figcaption>Person, More: the person's fixes. Unmerge shows only when the person holds a merge.</figcaption>
     </figure>
     <figure id="person-unnamed">
       <div class="phone" id="person-unnamed-phone"></div>
-      <figcaption>Person, unnamed: the title says "Add name" in the accent color; tap it to name the person. The faces hint says "this person", the card "12 to check" (one line). Same height as a name, so nothing moves when one is added</figcaption>
+      <figcaption>Person, unnamed: the title reads Add name in the accent color. Same height as a name, so nothing moves.</figcaption>
     </figure>
     <figure id="pet">
       <div class="phone">
@@ -1966,7 +2057,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Pet: opens from People &amp; pets like a person. The row shows the cat or dog pictures that match, the title line counts photos and videos, as for a person, no faces. Pictures from videos never show in the row. No Unsure faces card: pets have no Help recognize. Unnamed: "Add name", as for a person. More: Rename, Merge with, Change cover, Hide pet. Same filter icon as a person</figcaption>
+      <figcaption>Pet: works like a person, with cat or dog pictures in the row. No Unsure faces card.</figcaption>
     </figure>
     <figure id="pet-more">
       <div class="phone" id="pet-more-phone">
@@ -1979,7 +2070,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-block"/></svg>Hide pet</button>
         </div>
       </div>
-      <figcaption>Pet, More: the person's menu with pet words. Hidden pet: the last item is "Show pet" with the eye icon. Merge with lists only pets. Unmerge as for a person</figcaption>
+      <figcaption>Pet, More: the person's menu with pet words. Merge with lists only pets.</figcaption>
     </figure>
     <figure id="hide-pet">
       <div class="phone modal" id="hide-pet-phone">
@@ -2011,7 +2102,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person, scrolled: the faces and Unsure faces card scroll away with the page, then the month stays pinned and the month slider fades in. At the top it stays hidden (see Person). It starts under the pinned month and hides in select mode, like Album. The slider covers the photos only: months, not the card above them</figcaption>
+      <figcaption>Person, scrolled: the faces and the card scroll away, then the month pins. The slider covers the photos only.</figcaption>
     </figure>
     <figure id="person-select">
       <div class="phone">
@@ -2032,7 +2123,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Person, selecting: same as an album, without Move. Only the top bar swaps; the faces and card above the photos stay put. Select all picks what the filter shows</figcaption>
+      <figcaption>Person, selecting: same as an album, without Move. The faces and the card above the photos stay put.</figcaption>
     </figure>
     <figure>
       <div class="phone">
@@ -2071,7 +2162,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Help recognize, done: no Skip, just the hint. With nothing skipped: "New unsure faces show up after the next index run"</figcaption>
+      <figcaption>Help recognize, done: no Skip, just the hint.</figcaption>
     </figure>
     <figure>
       <div class="phone dark">
@@ -2087,7 +2178,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this? Opens from a face in the viewer, or from "Someone else" in Help recognize (there without Remove tag). The list is the named people minus the current one, filtered by the search. New person needs a typed name that is not taken; the name shows on its right. Hidden rows keep their space, so the field never moves while typing</figcaption>
+      <figcaption>Who is this?: from a face in the viewer, or Someone else in Help recognize. Hidden rows keep their space while typing.</figcaption>
     </figure>
     <figure id="who-pet">
       <div class="phone dark">
@@ -2103,7 +2194,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this? for a pet: opens from a pet in the viewer. The same sheet with pet words: the list is the named pets minus the current one (never people, as in Merge with), New pet starts a pet from this picture. Remove tag takes the picture out of Murka, and it stays out of every pet until it is picked here again (better left out than with the wrong pet). Once picked, a picture stays with that pet</figcaption>
+      <figcaption>Who is this? for a pet: the same sheet with pet words. Remove tag keeps the picture out of every pet.</figcaption>
     </figure>
     <figure id="who-none">
       <div class="phone dark">
@@ -2120,7 +2211,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this?, nothing matches: the first free row says Nothing for "Tom", like Search. The rows hidden by the search keep their space, so New pet and Remove tag never move under the finger while typing. People and pets alike</figcaption>
+      <figcaption>Who is this?, nothing matches: one muted row, like Search. The buttons below never move while typing.</figcaption>
     </figure>
     <figure id="name-person">
       <div class="phone dark">
@@ -2137,7 +2228,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Name a person: opens from the person screen's title (tap the name or "Add name") or its More (and from a face in the viewer). Type a name; the field alone, no list of existing names (reusing a name is not reusing a person — that is Merge with). On Rename, clearing the field and saving removes the name. Tapping a person in Library or People opens their screen, never this sheet.</figcaption>
+      <figcaption>Name a person: one field, no list. Reusing a name is not reusing a person: that is Merge with.</figcaption>
     </figure>
     <figure id="merge">
       <div class="phone dark">
@@ -2155,7 +2246,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Merge with: opens from More on the person or pet screen. Only the same kind: a person lists people, a pet lists pets ("Merge with Murka", "Pick the same pet"); a person and a pet never merge, and if a mix ever reaches the merge it fails with an error and nothing changes. Every other person, most alike first, so the other halves of a split person are on top. Tap one to pick it (accent ring and check), Merge joins it into this person. One at a time: after a merge the order is worked out again, so the next part moves up. This person's name stays; if it has none, the picked one's name is used. Merge is off until something is picked. The grid scrolls, the field and buttons stay</figcaption>
+      <figcaption>Merge with: people list people, pets list pets. Most alike first, so the halves of a split person are on top.</figcaption>
     </figure>
     <figure id="unmerge">
       <div class="phone dark">
@@ -2172,7 +2263,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Unmerge: opens from More on the person or pet screen. One face for each person merged in, its clearest face, newest merge first. Tap to pick one or more, Unmerge splits them off: each comes back as its own person with no name, and Dana keeps her name. Something merged into a merged person leaves with it. Faces moved with Who is this? stay where they were put. Unmerge is off until something is picked. It regroups every face, so it takes a few seconds: the sheet stays open, the button reads Unmerging… at the same width, and the sheet closes when it is done. A pet: the same with pet words</figcaption>
+      <figcaption>Unmerge: one face per merged-in person, newest merge first. Each picked one comes back as its own unnamed person.</figcaption>
     </figure>
     <figure id="change-cover">
       <div class="phone dark">
@@ -2189,7 +2280,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Change cover: opens from More on the person screen. The current cover first (shown in the header too), then the person's sure faces, clearest first. Tap a face to pick it (accent ring and check), Save sets it, Cancel keeps the old one. Save is off until another face is picked. The grid scrolls, the buttons stay. The cover is only the picture (People, Library, the top bar), not the face the app matches with, so answers and merges are not touched. If the cover face leaves the person, the app picks one again</figcaption>
+      <figcaption>Change cover: the current cover, then sure faces, clearest first. The cover is only the picture, not the face the app matches.</figcaption>
     </figure>
     <figure id="hide">
       <div class="phone modal" id="hide-phone">
@@ -2241,39 +2332,39 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Settings: opens from the gear on Library, and from a tap on the scan notification. Models (the face models and the photo tagger; shown ready, see the next three), then Scan: the only place that shows a run, with photos done, time left and Pause. A photo is done once every step is: its faces, and its tag vector when the tagger is on the phone; a new tagger fills the bar again from the start. Paused, it reads "Paused · 412 of 1,706" with Resume; with "Only while charging" on battery, "Waiting for charger" and keeps Pause. One line, cut with … if long. The Theme switch sits at the top bar's right end (see below). Then scan options, Gallery (Media management, see below), hidden people, face data backup, about: the version row opens Licenses, then Updates (see the update states below) and the daily check switch, both in release builds only. The Developer section is last and only in debug builds; a release build has no such section</figcaption>
+      <figcaption>Settings: Models, then Scan, the only place that shows a run. The Developer section shows in debug builds only.</figcaption>
     </figure>
     <figure id="theme">
       <div class="phone force-dark" id="theme-phone"></div>
-      <figcaption>Theme: three buttons at the top right of Settings, no section of their own. System (the default) follows the phone's dark mode; Light and Dark keep one. A tap slides the highlight to the pick and the app redraws at once, nothing moves. Dark is black for OLED screens, shown here. Tap the switch on any Settings phone to see the whole page in it: the highlight slides, and the new theme grows as a circle from the tapped button over the old one (400 ms)</figcaption>
+      <figcaption>Theme: System, Light or Dark at the top right. Tap it on any Settings phone to see the page in it.</figcaption>
     </figure>
     <figure id="search-done">
       <div class="phone" id="search-done-phone"></div>
-      <figcaption>Scan, no run going: "Done" and the photo count. The bar and the button go, the row keeps its height, so nothing moves. A run for new photos fills it again</figcaption>
+      <figcaption>Scan, no run going: Done and the photo count. The row keeps its height, so nothing moves.</figcaption>
     </figure>
     <figure id="models-missing">
       <div class="phone" id="models-missing-phone"></div>
-      <figcaption>Models, not downloaded: the first row of Photo scan. The app starts the download by itself on open, Wi-Fi only, so this shows on mobile data, where the tap is the OK (the size is in the row). When an app update brings a new model, the files already here count: "Not downloaded · 169 of 344 MB", and only the new one downloads. If Wi-Fi drops midway, the download waits for it. Until they are here, the scan does not start. The row is as tall as every other Settings row, and the button keeps its width in every state. The bar sits on the row's bottom edge (hidden here), so nothing moves</figcaption>
+      <figcaption>Models, not downloaded: the app downloads them by itself on Wi-Fi. On mobile data, the tap is the OK.</figcaption>
     </figure>
     <figure id="models-downloading">
       <div class="phone" id="models-downloading-phone"></div>
-      <figcaption>Models, downloading: MB so far, the bar fills, Cancel stops it, and after Cancel only Retry starts it again. The files are checked when done, then the row turns to Ready and the scan starts by itself. The app may be closed meanwhile, the download goes on</figcaption>
+      <figcaption>Models, downloading: Cancel stops it, then only Retry starts it again. It goes on with the app closed.</figcaption>
     </figure>
     <figure id="models-stopped">
       <div class="phone" id="models-stopped-phone"></div>
-      <figcaption>Models, stopped: the server failed or a file was damaged (no connection only pauses the download). The bar shows the files already here, Retry downloads the rest. The same row after Cancel</figcaption>
+      <figcaption>Models, stopped: the server failed or a file was damaged. Retry downloads the rest.</figcaption>
     </figure>
     <figure id="update-new">
       <div class="phone" id="update-new-phone"></div>
-      <figcaption>Updates, new version: found by the daily check or by Check (then "Checking…", button greyed; on failure "Couldn't check"; before the first check "Not checked yet"). The size is in the row, Update downloads on any network. While a new version is known, a tap on the row opens its GitHub release page. With the switch off, the app checks only on Check</figcaption>
+      <figcaption>Updates, new version: found by the daily check or by Check. Update downloads on any network.</figcaption>
     </figure>
     <figure id="update-downloading">
       <div class="phone" id="update-downloading-phone"></div>
-      <figcaption>Updates, downloading: like Models. The bar fills, Cancel goes back to Update. If the download fails it reads "Stopped · 98 MB" with Retry, which starts over. The download goes on with the app closed</figcaption>
+      <figcaption>Updates, downloading: like Models. If it fails, Retry starts over.</figcaption>
     </figure>
     <figure id="update-ready">
       <div class="phone" id="update-ready-phone"></div>
-      <figcaption>Updates, downloaded: Install updates the app with no installer screen; Memoria closes, and Android 17+ opens it again. The first time, Android asks to allow installs from Memoria and shows its confirm screen. Android checks the APK has the same signing key, then updates in place and keeps all data. Backing out of the confirm screen leaves this row</figcaption>
+      <figcaption>Updates, downloaded: Install updates the app in place and keeps all data. The first time, Android asks to allow it.</figcaption>
     </figure>
     <figure id="rescan">
       <div class="phone modal" id="rescan-phone">
@@ -2301,7 +2392,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Folders to skip: opens from Settings. Every album, in the Albums order, with its photo count; a check marks a skipped one. Tap an unchecked album: the Don't index dialog asks first, then it gets the check. Tap a checked one: the check goes, no question, and the next run indexes it again. The same list as an album's More > Don't index this album. Rows never move: the check has its own slot in every row, and a skipped album stays where it is. The Settings row then reads "2 skipped"</figcaption>
+      <figcaption>Folders to skip: every album, with a check slot in each row. Checking one asks first; unchecking asks nothing.</figcaption>
     </figure>
     <figure id="hidden">
       <div class="phone">
@@ -2316,7 +2407,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Hidden people &amp; pets: opens from Settings. 68 dp pictures, 4 a row, each with its count, people and pets by photo count. A tap opens the person or pet screen, where More has "Show person" or "Show pet"</figcaption>
+      <figcaption>Hidden people &amp; pets: a tap opens the person or pet. Its More has Show person or Show pet.</figcaption>
     </figure>
     <figure id="hidden-empty">
       <div class="phone">
@@ -2366,7 +2457,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Licenses: opens from the About row in Settings. One row per thing Memoria uses, grouped App, Data, Fonts, Libraries, Models: name, what it is for, license. The rows are plain text, they open nothing; the GeoNames row carries the CC BY change notice. The last row opens THIRD_PARTY.md on GitHub in the browser (the full texts live there, so the app stays offline). Every row is the same height, the sub line is one line. The list is the same as <code>THIRD_PARTY.md</code></figcaption>
+      <figcaption>Licenses: one plain row per thing Memoria uses. The last row opens <code>THIRD_PARTY.md</code> on GitHub.</figcaption>
     </figure>
     <figure id="devtools">
       <div class="phone">
@@ -2398,7 +2489,7 @@ Photos: …/files/test</div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Dev tools: opens from Settings > Developer, debug builds only. Only what no other screen does: the model speed test, indexing the test folder and the media check. Check media files opens each made-up file in <code>files/media/</code> the way the gallery does (tile, viewer, a few seconds of video, a seek), never the user's photos, and writes the report for the Mac. Its three lines are always there (Not run yet, Checking 23 of 62…, the result), so nothing moves. Clear index, Index all photos, Pause / Resume and People are gone (Settings, auto-index and Library have them). Numbers are read-only text, always four lines (… while loading), so nothing moves when they fill in. The Run rows grey out while a run is going. The log and, after a run, the test photo with face boxes sit last, so they never move what is above</figcaption>
+      <figcaption>Dev tools: debug builds only. The model speed test, the test folder index and the media check.</figcaption>
     </figure>
   </div>
   <h3 id="page-media">Media management</h3>
@@ -2415,11 +2506,11 @@ Photos: …/files/test</div>
           </div>
         </div>
       </div>
-      <figcaption>Media management, first open: shows once, right after Android's photos and notifications questions. An install that updates to this version sees it once on its next open. Not shown if the switch is already on. Open settings goes to Android's Media management apps page for Memoria, one switch there; back in the app, nothing else shows. Not now, Back and a tap outside close it for good; the Settings row stays the way in. Off, the app works as before: Android keeps asking and Memoria adds no questions, so nobody answers twice. Lock is the one exception: its own question always shows</figcaption>
+      <figcaption>Media management, first open: shows once, after Android's permission questions. Off, the app works as before.</figcaption>
     </figure>
     <figure id="media-on">
       <div class="phone" id="media-on-phone"></div>
-      <figcaption>Settings, Media management on: the row under Gallery reads On. Off, it reads "Off · Android asks before each change". A tap opens the same Android page as the first-open question, in both states, since only Android can turn it off. The app checks the switch on every action, so turning it off in Android's settings brings Android's questions back at once</figcaption>
+      <figcaption>Settings, Media management on: the row reads On. A tap opens Android's page, since only Android turns it off.</figcaption>
     </figure>
     <figure id="ask-trash">
       <div class="phone modal" id="ask-trash-phone">
@@ -2432,7 +2523,7 @@ Photos: …/files/test</div>
           </div>
         </div>
       </div>
-      <figcaption>Delete, with Media management on: the select bar's Delete on every screen that has it, and the viewer's trash icon. Counts like Lock's: "Move 1 video to trash?", "Move 3 items to trash?" for photos and videos mixed. Red: the files leave the gallery, though Trash keeps them 30 days</figcaption>
+      <figcaption>Delete, with Media management on: Memoria asks instead of Android. Red: the files leave the gallery.</figcaption>
     </figure>
     <figure id="ask-delete">
       <div class="phone modal" id="ask-delete-phone">
@@ -2445,7 +2536,7 @@ Photos: …/files/test</div>
           </div>
         </div>
       </div>
-      <figcaption>Delete for good, with Media management on: Delete in Trash's select bar and in the trash viewer. Empty asks the same, with every item: "Delete all 7 items for good?". This one matters most: with the switch on, nothing else stops a file from being lost</figcaption>
+      <figcaption>Delete for good, with Media management on: this one matters most. Nothing else stops a file from being lost.</figcaption>
     </figure>
     <figure id="ask-restore">
       <div class="phone modal" id="ask-restore-phone">
@@ -2458,7 +2549,7 @@ Photos: …/files/test</div>
           </div>
         </div>
       </div>
-      <figcaption>Restore, with Media management on: Restore in Trash's select bar and in the trash viewer. Not red: nothing is lost</figcaption>
+      <figcaption>Restore, with Media management on: not red, since nothing is lost.</figcaption>
     </figure>
     <figure id="ask-move">
       <div class="phone modal" id="ask-move-phone">
@@ -2471,7 +2562,7 @@ Photos: …/files/test</div>
           </div>
         </div>
       </div>
-      <figcaption>Move to album, with Media management on: a tap on an album in the sheet, from the viewer's More or a select bar's Move. Picked from several albums, the body reads "They leave their albums and show in Holidays 2024". Not red: they can be moved back. New album's Move here asks nothing: that button is already the answer. Lock asks with its own dialog (see Lock in Locked folder) on every lock, with the switch on or off</figcaption>
+      <figcaption>Move to album, with Media management on: not red, since photos can move back. New album's Move here asks nothing.</figcaption>
     </figure>
   </div>
 </section>
@@ -2900,6 +2991,34 @@ fill("cover-grid", Array.from({ length: 16 }, (_, i) => `<div class="pcard${i ==
 const shot = photo();
 document.querySelectorAll("[data-shot]").forEach(el => el.style.background = shot);
 document.querySelectorAll("[data-photo]").forEach(el => el.style.background = photo());
+// Editor: every figure is one state of the same screen
+const editor = (id, { tab = "crop", crop = "", grid = "", a = 0, ratio = "Free", img = "", edited = true, saving = false, dialog = "" }) => fill(id + "-phone", `
+  <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+  <div class="ebar">
+    <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
+    <button class="text-btn"${edited && !saving ? "" : " disabled"}>Reset</button>
+    <button class="pill-btn"${edited ? "" : " disabled"}>${saving ? "Saving…" : "Save copy"}</button>
+  </div>
+  <div class="estage"><div class="pic"><div class="img" style="background:${shot};${img}"></div>${tab == "crop" ? `<div class="crop ${grid}" style="${crop}"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>` : ""}</div></div>
+  <div class="etools">${tab == "crop" ? `
+    <div class="drow">
+      <button class="icon-btn" aria-label="Flip"><svg class="i"><use href="#i-flip"/></svg></button>
+      <div class="dial">${a}°<div class="ticks" style="--a:${a}"></div></div>
+      <button class="icon-btn" aria-label="Rotate 90° left"><svg class="i"><use href="#i-rotate"/></svg></button>
+    </div>
+    <div class="chips">${["Free", "Original", "1:1", "3:4", "9:16"].map(r => `<button class="chip${r == ratio ? " on" : ""}">${r}</button>`).join("")}</div>` : `
+    <div class="aslide"><div class="atrack"><div style="left:50%; width:12%"></div><i style="left:62%"></i></div><b>+24</b></div>
+    <div class="atools">${[["auto", "Auto"], ["brightness", "Brightness", " on changed"], ["contrast", "Contrast"], ["warmth", "Warmth", " changed"], ["drop", "Saturation"]]
+      .map(([i, t, c = ""]) => `<button class="atool${c}"><span><svg class="i"><use href="#i-${i}"/></svg></span>${t}</button>`).join("")}</div>`}
+  </div>
+  <div class="bottom"><nav>${["Crop", "Adjust"].map(t => `<button class="tab${t.toLowerCase() == tab ? " on" : ""}"><span class="pill">${t}</span></button>`).join("")}</nav><div class="handle"></div></div>${dialog}`);
+editor("editor", { edited: false });
+editor("editor-crop", { crop: "inset:16% 0 0 14%", grid: "thirds" });
+editor("editor-ratio", { crop: "inset:12.5% 0", ratio: "1:1" });
+editor("editor-straighten", { grid: "fine", a: 12, img: "transform:rotate(12deg) scale(1.26)" });
+editor("editor-adjust", { tab: "adjust", img: "filter:brightness(1.12) sepia(.08)" });
+editor("editor-discard", { crop: "inset:16% 0 0 14%", dialog: `<div class="scrim"><div class="dialog"><b>Discard your edits?</b><p>The photo stays as it was.</p><div class="dialog-btns"><button class="text-btn">Keep editing</button><button class="text-btn danger">Discard</button></div></div></div>` });
+editor("editor-saving", { crop: "inset:12.5% 0", ratio: "1:1", saving: true });
 document.getElementById("dim").style.background = `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), ${shot}`;
 document.getElementById("move-dim").style.background = document.getElementById("dim").style.background;
 document.getElementById("pet-dim").style.background = document.getElementById("dim").style.background;
@@ -2930,14 +3049,13 @@ for (const [id, [icon, sub, off, pct, btn]] of Object.entries(updateRows)) {
 const themePhone = document.getElementById("theme-phone");
 themePhone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 themePhone.querySelector(".theme-switch").dataset.keep = "dark";
-// Header switch: shows the whole mockup light or dark, remembered in this browser
-const themeChips = document.querySelectorAll(".theme-pick .chip");
+// Top right button: shows the whole mockup light or dark, remembered in this browser
+const themeBtn = document.querySelector(".theme-btn");
 const showTheme = t => {
   document.documentElement.dataset.theme = t;
-  themeChips.forEach(b => b.setAttribute("aria-checked", b.dataset.t === t));
+  themeBtn.setAttribute("aria-pressed", t === "dark");
   try { localStorage.setItem("theme", t); } catch {}
 };
-themeChips.forEach(b => b.addEventListener("click", () => showTheme(b.dataset.t)));
 // The Settings switch: the highlight slides, and the pick shows the page in it (System follows this computer)
 const pickSwitch = (sw, t) => {
   const i = ["system", "light", "dark"].indexOf(t);
@@ -2945,15 +3063,9 @@ const pickSwitch = (sw, t) => {
   sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.t === t));
 };
 pickSwitch(document.querySelector("#theme-phone .theme-switch"), "dark");
+// the new theme grows as a circle from the tapped button over the old one (400 ms), like the app
 let revealing = false;
-document.addEventListener("click", e => {
-  const b = e.target.closest(".theme-switch button");
-  if (!b || revealing) return;
-  const sw = b.closest(".theme-switch");
-  if (sw.dataset.keep) return pickSwitch(sw, b.dataset.t); // the Dark figure stays dark
-  document.querySelectorAll(".theme-switch:not([data-keep])").forEach(x => pickSwitch(x, b.dataset.t));
-  const t = b.dataset.t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : b.dataset.t;
-  // the new theme grows as a circle from the tapped button over the old one (400 ms), like the app
+const reveal = (b, t) => {
   const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   if (!document.startViewTransition || document.documentElement.dataset.theme === t) return showTheme(t);
@@ -2963,6 +3075,15 @@ document.addEventListener("click", e => {
     { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
     { duration: 400, easing: "cubic-bezier(.2, 0, 0, 1)", pseudoElement: "::view-transition-new(root)" }));
   vt.finished.finally(() => { revealing = false; });
+};
+themeBtn.addEventListener("click", () => revealing || reveal(themeBtn, document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+document.addEventListener("click", e => {
+  const b = e.target.closest(".theme-switch button");
+  if (!b || revealing) return;
+  const sw = b.closest(".theme-switch");
+  if (sw.dataset.keep) return pickSwitch(sw, b.dataset.t); // the Dark figure stays dark
+  document.querySelectorAll(".theme-switch:not([data-keep])").forEach(x => pickSwitch(x, b.dataset.t));
+  reveal(b, b.dataset.t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : b.dataset.t);
 });
 showTheme(document.documentElement.dataset.theme || "light");
 const searchDone = document.getElementById("search-done-phone");

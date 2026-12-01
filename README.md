@@ -15,7 +15,7 @@ No cloud. No account. No trackers.
 ![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 
-[Download](#install) · [Features](#features) · [Privacy](#privacy) · [Build](#build-from-source)
+[Download](#install) · [Features](#features) · [All screens](https://homerklp.github.io/Memoria-Photo/design.html) · [Privacy](#privacy) · [Build](#build-from-source)
 
 <img src="docs/img/library.png" width="360" alt="The Library screen: people, Help recognize, albums and places">
 
@@ -75,6 +75,8 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Search:** people, places, months, categories.
 - **Folders to skip:** keep some folders out of the index (faces, pets, search, places).
 - **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
+
+See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
 
 ## Supported formats
 
