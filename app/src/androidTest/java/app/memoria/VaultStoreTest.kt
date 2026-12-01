@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -141,5 +142,30 @@ class VaultStoreTest {
         added += back.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
         // The date the grid shows, by the timeline's own rules
         assertEquals(listOf(taken), photosByIds(context, back).map { it.date })
+    }
+
+    // MediaStore's thumbnail is the camera's 320x240 preview: a locked tile showed it stretched and blurry
+    @Test fun lock_photoWithSmallPreview_savesSharpThumb() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open("fixtures/jpg_o1_prev.jpg").use { it.readBytes() }
+        val item = lockedPhoto("vaultstore-${System.nanoTime()}.jpg", bytes)
+
+        val thumb = VaultStore.thumb(context, item.id)!!
+        val tile = context.resources.displayMetrics.widthPixels / 3
+        assertTrue("${thumb.width}x${thumb.height} for a $tile px tile", minOf(thumb.width, thumb.height) >= tile / 1.2f)
+    }
+
+    // Locked before the fix: the small stored thumbnail is made again from the locked photo and saved
+    @Test fun thumb_smallStoredThumb_isMadeAgainFromThePhoto() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open("fixtures/jpg_o1_prev.jpg").use { it.readBytes() }
+        val item = lockedPhoto("vaultstore-${System.nanoTime()}.jpg", bytes)
+        val small = ByteArrayOutputStream().also { Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        val file = VaultStore.thumbFile(context, item.n)
+        Vault.encrypt(small.toByteArray().inputStream(), file, vaultKeys!!)
+        val before = file.length()
+
+        val thumb = VaultStore.thumb(context, item.id)!!
+        val tile = context.resources.displayMetrics.widthPixels / 3
+        assertTrue("${thumb.width}x${thumb.height} for a $tile px tile", minOf(thumb.width, thumb.height) >= tile / 1.2f)
+        assertTrue("the new thumbnail is saved", file.length() > before)
     }
 }
