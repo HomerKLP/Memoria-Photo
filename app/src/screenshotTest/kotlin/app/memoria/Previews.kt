@@ -266,7 +266,7 @@ fun SharedParts() = MemoriaTheme {
     Surface {
         Column {
             TopBar("Trash", "7 items", onBack = {}) {
-                Text("Empty", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                Text("Empty trash", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
             }
             TopBar("2 selected", "7 items", onBack = {}, backIcon = R.drawable.ic_close, backLabel = "Cancel") {
                 Text("Select all", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)

@@ -278,7 +278,7 @@ class BehaviorTest {
         var emptied = false
         rule.setContent { MemoriaTheme { Surface { TrashContent(trashed, onEmpty = { emptied = true }) } } }
 
-        rule.onNodeWithText("Empty").performClick()
+        rule.onNodeWithText("Empty trash").performClick()
         assertTrue(emptied)
     }
 

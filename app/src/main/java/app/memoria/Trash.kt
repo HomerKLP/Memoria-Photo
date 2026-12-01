@@ -105,7 +105,7 @@ fun TrashContent(
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(
             title = if (selecting) "${selected.size} selected" else "Trash",
-            subtitle = if (items.isEmpty() && !loading) "Empty" else "${items.size} items",
+            subtitle = if (items.isEmpty()) null else "${items.size} items", // null keeps the line: the empty screen says it
             onBack = if (selecting) onCancelSelect else onBack,
             backIcon = if (selecting) R.drawable.ic_close else R.drawable.ic_back,
             backLabel = if (selecting) "Cancel" else "Back",
@@ -113,7 +113,7 @@ fun TrashContent(
             when {
                 selecting && selected.size < items.size -> TextButton(onSelectAll) { Text("Select all") }
                 !selecting && items.isNotEmpty() -> TextButton(onEmpty) {
-                    Text("Empty", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                    Text("Empty trash", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
                 }
                 else -> {}
             }

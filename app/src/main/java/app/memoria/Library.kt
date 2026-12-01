@@ -206,7 +206,8 @@ fun LibraryContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // the list scrolls under the status bar, like Photos
         Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility))
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // top 8: the title sits 18 dp down, like the Photos tab's, so it doesn't jump on a tab swipe
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Library", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
         }
@@ -358,7 +359,7 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
         // 36 dp faces, each 12 dp over the last; the ring sits outside the photo, so no photo edge shows around it.
         // Always 3 faces wide and one face high, so the text does not shift left when fewer are left,
         // and the empty loading card is as tall as a full one.
-        Row(Modifier.size(96.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+        Row(Modifier.size(96.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy((-12).dp, Alignment.CenterHorizontally)) {
             unsure.take(3).forEach { f ->
                 FaceImage(f, Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape).padding(2.dp).clip(CircleShape))
             }

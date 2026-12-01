@@ -115,7 +115,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 .status { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 2px; font-weight: 500; font-size: 13px; }
 .status svg.i { width: 16px; height: 16px; }
-.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 20px; }
+.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 16px; }
 .wordmark { font: 700 22px/1 var(--display); letter-spacing: -.01em; }
 .wordmark span { color: var(--accent); font-weight: 500; }
 .appbar h2 { margin: 0; font: 700 22px/1 var(--display); }
@@ -176,7 +176,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .track { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .track div { width: 24%; height: 100%; border-radius: 2px; background: var(--accent); }
 .review { margin: 16px 16px 0; padding: 12px; border-radius: 16px; background: var(--accent-soft); display: flex; align-items: center; gap: 12px; }
-.stack { display: flex; flex: none; }
+.stack { display: flex; flex: none; width: 96px; justify-content: center; }
 .stack .face { margin-left: -12px; border: 2px solid var(--accent-soft); }
 .stack .face:first-child { margin-left: 0; }
 .review-text { flex: 1; min-width: 0; display: grid; }
@@ -484,7 +484,7 @@ figure.land { width: calc(760px * var(--z)); }
 .note { margin: 4px 16px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
 .left { position: absolute; left: 6px; bottom: 5px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, .35); display: grid; place-items: center; }
-.tile.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tile.on { padding: 8px; background-clip: content-box; border-radius: 20px; } /* the photo shrinks into 12px corners */
 .tile.on .sel, .day.on .sel, .pcard.on .sel { border-color: var(--accent); background: var(--accent); }
 .tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: var(--on-accent); }
 .day .sel { top: 50%; left: auto; right: 16px; margin-top: -11px; border-color: var(--muted); box-shadow: none; }
@@ -642,7 +642,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> A selected <a href="#parts">tile</a> shrinks into round corners instead of a frame. Tab titles sit on the 16 px edge. Trash and Locked folder drop the "Empty" subtitle; the action says "Empty trash". One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1359,7 +1359,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
           <div class="title"><b>Trash</b><span>7 items</span></div>
-          <button class="text-btn danger">Empty</button>
+          <button class="text-btn danger">Empty trash</button>
         </div>
         <div class="scroll">
           <div class="note"><svg class="i"><use href="#i-info"/></svg>Items are deleted for good after 30 days</div>
@@ -1412,7 +1412,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Trash</b><span>Empty</span></div>
+          <div class="title"><b>Trash</b><span>&nbsp;</span></div>
         </div>
         <div class="scroll">
           <div class="empty"><svg class="i"><use href="#i-trash"/></svg><b>Trash is empty</b><p>Deleted items stay here 30 days</p></div>
@@ -1485,7 +1485,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Locked folder</b><span>Empty</span></div>
+          <div class="title"><b>Locked folder</b><span>&nbsp;</span></div>
           <button class="icon-btn" aria-label="About the locked folder"><svg class="i"><use href="#i-info"/></svg></button>
         </div>
         <div class="scroll">
@@ -2580,7 +2580,7 @@ Photos: …/files/test</div>
     <div class="subbar">
       <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
       <div class="title"><b>Trash</b><span>7 items</span></div>
-      <button class="text-btn danger">Empty</button>
+      <button class="text-btn danger">Empty trash</button>
     </div>
     <div class="subbar">
       <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>

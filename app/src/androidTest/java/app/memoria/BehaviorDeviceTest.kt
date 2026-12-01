@@ -406,7 +406,7 @@ class BehaviorDeviceTest {
         try {
             mediaSwitch(on = true)
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("tile-$id").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithText("Empty").performClick()
+            rule.onNodeWithText("Empty trash").performClick()
             rule.onNodeWithText("for good?", substring = true).assertIsDisplayed() // the emulator's trash may hold more than ours
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("for good?", substring = true).assertDoesNotExist()
