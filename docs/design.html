@@ -29,6 +29,9 @@
   --on-viewer: #F4ECE1;
   --display: "Onest", system-ui, sans-serif;
   --body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type scale, the only sizes (app: Theme.kt roles). 11 photo labels, 12 grey second line, 13 notes and links,
+     14 body, 16 menus and fields, 18 sections, 20 screen and sheet titles, 22 tab and dialog titles, 28 Help recognize.
+     Body lines 1.4, titles 1.2. */
   --rail: 200px;
   color-scheme: light;
 }
@@ -113,9 +116,9 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .status { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 2px; font-weight: 500; font-size: 13px; }
 .status svg.i { width: 16px; height: 16px; }
 .appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 20px; }
-.wordmark { font: 700 23px/1 var(--display); letter-spacing: -.01em; }
+.wordmark { font: 700 22px/1 var(--display); letter-spacing: -.01em; }
 .wordmark span { color: var(--accent); font-weight: 500; }
-.appbar h2 { margin: 0; font: 700 23px/1 var(--display); }
+.appbar h2 { margin: 0; font: 700 22px/1 var(--display); }
 .icon-btn { width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
 .icon-btn:hover { background: var(--surface); }
 .dark .icon-btn:hover { background: rgba(255, 255, 255, .12); }
@@ -152,7 +155,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .phone.float .month { top: 30px; }
 
 /* Library tab */
-.search { margin: 2px 16px 4px; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.search { margin: 2px 16px 4px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
 .head { display: flex; justify-content: space-between; align-items: center; padding: 22px 16px 12px; }
 .head h3 { margin: 0; font: 700 18px/1.2 var(--display); }
 .head a { color: var(--accent); font-weight: 500; font-size: 13px; text-decoration: none; display: flex; align-items: center; }
@@ -401,7 +404,7 @@ figure.land { width: calc(760px * var(--z)); }
 .known { display: grid; gap: 8px; padding: 16px 16px 0; color: var(--muted); font-size: 12px; }
 .known div { display: flex; gap: 6px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px 0; }
-.answers button { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 15px; }
+.answers button { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 16px; }
 .answers .no { border: 1px solid var(--muted); background: transparent; }
 .answers .yes { border: 0; background: var(--accent); color: var(--on-accent); }
 .other { display: flex; justify-content: center; gap: 4px; padding: 10px 16px 16px; }
@@ -412,7 +415,7 @@ figure.land { width: calc(760px * var(--z)); }
 .sheet-head { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
 .sheet-head b { display: block; font: 700 20px/1.2 var(--display); }
 .sheet-head span { color: var(--muted); font-size: 12px; }
-.field { margin: 0 16px 6px; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.field { margin: 0 16px 6px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
 .pick { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 4px 16px; }
 .pick b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -516,7 +519,7 @@ figure.land { width: calc(760px * var(--z)); }
 .menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
 .phone .menu { position: absolute; top: 88px; right: 8px; z-index: 3; }
 .phone.land .menu { top: 56px; }
-.mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 15px; text-align: left; white-space: nowrap; }
+.mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 16px; text-align: left; white-space: nowrap; }
 .mi:hover { background: var(--surface); }
 .mi svg.i { color: var(--muted); }
 .mi svg.i.tick { margin-left: auto; color: var(--accent); }
@@ -639,7 +642,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
+  <p class="latest"><b>Latest, 2 Dec:</b> One type scale, listed in the CSS head: 15 px became 16 (<a href="#viewer-more">menus</a>, big buttons, fields), tab titles 23 became 22. Dialog, note and <a href="#parts">Shared parts</a> texts cut to what is needed. <a href="#viewer-more">Menus</a> clip the hover row to their round corners. <b>1 Dec:</b> Every caption cut to 1-2 short sentences. <b>30 Nov:</b> New <a href="#page-editor">Editor</a>: crop, ratio, straighten, rotate, flip, and an Adjust tab for v2. Save always writes a copy. Viewer More gets Edit.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">

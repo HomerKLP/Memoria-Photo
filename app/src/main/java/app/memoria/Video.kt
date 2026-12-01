@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -67,7 +66,7 @@ fun PlayerFailed(tile: Tile, onOpen: (() -> Unit)?) {
             Text("This video can't play here", color = onViewer, style = MaterialTheme.typography.titleLarge)
             Text(
                 facts,
-                color = onViewer.copy(alpha = 0.65f), fontSize = 13.sp, textAlign = TextAlign.Center,
+                color = onViewer.copy(alpha = 0.65f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
             )
             onOpen?.let { PillButton("Open in the phone's player", it) }
         }

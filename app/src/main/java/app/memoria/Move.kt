@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,7 +73,7 @@ fun MoveToAlbumContent(
             }
             Column(Modifier.padding(start = 16.dp)) {
                 Text("Move to album", style = MaterialTheme.typography.titleLarge)
-                Text("Now in $currentAlbum", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Now in $currentAlbum", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (naming) {
@@ -155,7 +154,7 @@ fun PickRow(cover: Tile? = null, icon: Int? = null, label: String, note: String?
             }
         }
         Text(label, Modifier.weight(1f), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        note?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         // the check keeps its slot when off, so the count never shifts
         if (checked != null) Box(Modifier.size(24.dp)) {
             if (checked) Icon(painterResource(R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.primary)

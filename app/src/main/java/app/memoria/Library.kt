@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
@@ -208,7 +207,7 @@ fun LibraryContent(
         // the list scrolls under the status bar, like Photos
         Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility))
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Library", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text("Library", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
         }
         SearchBar(onOpenSearch)
@@ -242,7 +241,7 @@ fun SearchBar(onClick: () -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
-        Text("Search people, places, dates", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Search people, places, dates", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -254,16 +253,16 @@ fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? =
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // with a hint, the hint shrinks and ends with …, not the title
-        Text(title, if (hint == null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp)
+        Text(title, if (hint == null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleMedium)
         if (action != null) Row(
             Modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = onAction != null) { onAction?.invoke() }.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(action, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+            Text(action, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
             if (chevron) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         }
         if (hint != null) Text(
-            hint, Modifier.weight(1f).padding(start = 12.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            hint, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -276,8 +275,8 @@ fun PillButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modif
         text,
         modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = sides, vertical = 9.dp),
-        // 18 sp line + 9 dp padding = the mockup's 36 dp; the default 24 sp line made it 42
-        color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp,
+        // 18 sp line + 9 dp padding = the mockup's 36 dp
+        color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelMedium,
         textAlign = TextAlign.Center, // for a fixed [modifier] width
     )
 }
@@ -311,7 +310,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
             Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
                 Spacer(Modifier.height(6.dp))
-                Text("", fontSize = 13.sp, minLines = 1)
+                Text("", style = MaterialTheme.typography.labelMedium, minLines = 1)
             }
         }
         items(faces.orEmpty().take(12), key = { it.id }) { p ->
@@ -319,7 +318,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
                 FaceImage(p.cover, Modifier.size(72.dp).clip(CircleShape))
                 Spacer(Modifier.height(6.dp))
                 // empty line for unnamed people too: the row's height follows the visible items, so it jumped while scrolling
-                Text(p.name.orEmpty(), fontSize = 13.sp, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.name.orEmpty(), style = MaterialTheme.typography.labelMedium, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if ((faces?.size ?: 0) > 12) item {
@@ -328,7 +327,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
                     Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("See all", fontSize = 13.sp, maxLines = 1, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                Text("See all", style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
             }
         }
         if (faces?.isEmpty() == true) item {
@@ -342,7 +341,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
                     Icon(painterResource(R.drawable.ic_person), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(if (finding) "Finding faces…" else "No people yet", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (finding) "Finding faces…" else "No people yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -357,8 +356,9 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 36 dp faces, each 12 dp over the last; the ring sits outside the photo, so no photo edge shows around it.
-        // Always 3 faces wide, so the text does not shift left when fewer are left.
-        Row(Modifier.width(96.dp), horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+        // Always 3 faces wide and one face high, so the text does not shift left when fewer are left,
+        // and the empty loading card is as tall as a full one.
+        Row(Modifier.size(96.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
             unsure.take(3).forEach { f ->
                 FaceImage(f, Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape).padding(2.dp).clip(CircleShape))
             }
@@ -366,7 +366,7 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            Text(note ?: "${unsure.size} face${if (unsure.size == 1) "" else "s"} to check", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(note ?: "${unsure.size} face${if (unsure.size == 1) "" else "s"} to check", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         PillButton("Review", onReview)
     }
@@ -403,8 +403,8 @@ fun CoverTile(cover: Tile?, label: String, note: String, modifier: Modifier = Mo
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
         val shadow = with(LocalDensity.current) { TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1.dp.toPx()), 2.dp.toPx())) }
         Column(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
-            Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, style = shadow)
-            Text(note, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 1, style = shadow)
+            Text(label, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium.merge(shadow))
+            Text(note, color = Color.White.copy(alpha = 0.9f), maxLines = 1, style = MaterialTheme.typography.bodySmall.merge(shadow))
         }
     }
 }

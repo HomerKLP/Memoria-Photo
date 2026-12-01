@@ -67,7 +67,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -176,7 +175,7 @@ fun HelpRecognizeContent(
                         append("?")
                     },
                     Modifier.padding(start = 16.dp),
-                    style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 32.sp),
+                    style = MaterialTheme.typography.headlineMedium,
                     maxLines = 2, // two lines fit next to the 88 dp face, so a long name never moves the buttons
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -184,7 +183,7 @@ fun HelpRecognizeContent(
             Text(
                 if (person.name.isNullOrBlank()) "This person's faces" else "${person.name}'s faces",
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Row(Modifier.padding(start = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 person.shownFaces.filter { it.sure }.sortedByDescending { it.quality }.take(5).forEach { FaceImage(it, Modifier.size(40.dp).clip(CircleShape)) }
@@ -291,7 +290,7 @@ fun WhoIsThisContent(
                         now.name.isNullOrBlank() -> if (face.pet) "Now with an unnamed pet" else "Now with an unnamed person"
                         else -> "Now tagged as ${now.name}"
                     },
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -321,7 +320,7 @@ fun WhoIsThisContent(
             ) {
                 FaceImage(p.cover, Modifier.size(40.dp).clip(CircleShape))
                 Text(p.name.orEmpty(), Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.photos} photo${if (p.photos == 1) "" else "s"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${p.photos} photo${if (p.photos == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // rows hidden by the search keep their space here, where they were: a shorter list would
@@ -340,7 +339,7 @@ fun WhoIsThisContent(
                 Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
             }
             Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
-            Text(typed, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (onRemove != null) {
             HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)

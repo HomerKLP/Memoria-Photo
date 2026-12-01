@@ -72,7 +72,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -324,7 +323,7 @@ fun PhotosContent(
     val tilesById = remember(photos) { photos.associateBy { it.id } }
     if (selecting) BackHandler { onSelectBack?.invoke() ?: selection?.clear() }
     val density = LocalDensity.current
-    val barH = maxOf(48.dp, 36.dp + with(density) { MaterialTheme.typography.titleLarge.lineHeight.toDp() })
+    val barH = maxOf(48.dp, 36.dp + with(density) { MaterialTheme.typography.headlineSmall.lineHeight.toDp() })
     // The grid runs under the status bar and, on the tab, to the bottom edge behind the floating tabs
     // (mockup "Photos, scrolled"). The picker's grid starts under its title bar and ends at its footer.
     // Ignoring visibility: the viewer hides the system bars on a tap, and the grid must not move for it
@@ -346,7 +345,7 @@ fun PhotosContent(
             Text(buildAnnotatedString {
                 append("Memoria ")
                 withStyle(SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)) { append("Photo") }
-            }, Modifier.weight(1f).padding(start = 16.dp, top = 18.dp, bottom = 18.dp), style = MaterialTheme.typography.titleLarge)
+            }, Modifier.weight(1f).padding(start = 16.dp, top = 18.dp, bottom = 18.dp), style = MaterialTheme.typography.headlineSmall)
             IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), "Search") }
         }
     }
@@ -424,10 +423,10 @@ fun PhotosContent(
                 IconButton({ onSelectBack?.invoke() ?: selection?.clear() }) { Icon(painterResource(R.drawable.ic_close), "Cancel") }
                 Column(Modifier.weight(1f)) {
                     // The picker shows "Add to <name>" with the count under it; the tab shows "N selected"
-                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.titleLarge)
+                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall)
                     Text(
                         if (titleWhileSelecting != null) "${selectedIds.size} selected · ${formatBytes(pickedSize)}" else formatBytes(pickedSize),
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

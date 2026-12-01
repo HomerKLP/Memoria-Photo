@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.room.withTransaction
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -377,8 +376,8 @@ fun SettingRow(icon: Int, title: String, info: String, onClick: (() -> Unit)? = 
     ) {
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(info, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(info, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trailing()
     }
@@ -402,8 +401,8 @@ fun FaceModelsRow(status: Models.Status, done: Long, onDownload: () -> Unit, onC
         ) {
             Icon(painterResource(if (status == Models.Status.Ready) R.drawable.ic_check else R.drawable.ic_download), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
-                Text("Models", fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-                Text(info, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Models", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(info, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val button = Modifier.testTag("modelsAction").width(88.dp)
             when (status) {
@@ -452,8 +451,8 @@ fun UpdatesRow(
         ) {
             Icon(painterResource(if (known) R.drawable.ic_download else R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
-                Text("Updates", fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-                Text(info, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Updates", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(info, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val button = Modifier.testTag("updateAction").width(88.dp)
             when (state.status) {
@@ -500,9 +499,9 @@ fun FaceSearchRow(
         ) {
             Icon(painterResource(if (run) R.drawable.ic_search else R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
-                Text("Scan", fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                Text("Scan", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 // one line: a second line mid-run would push the rows below down
-                Text(info, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(info, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (run) PillButton(if (paused) "Resume" else "Pause", if (paused) onResume else onPause, modifier = Modifier.testTag("indexAction").width(88.dp))
         }

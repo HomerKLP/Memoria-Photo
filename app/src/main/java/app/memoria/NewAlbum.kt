@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,7 +64,7 @@ fun NewAlbumContent(name: String, onName: (String) -> Unit, taken: Boolean, onCa
             ) { Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
             Column(Modifier.padding(start = 16.dp)) {
                 Text("New album", style = MaterialTheme.typography.titleLarge)
-                Text("A folder in Pictures", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("A folder in Pictures", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))

@@ -48,7 +48,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -207,6 +206,6 @@ fun Chip(label: String, icon: Int, onClick: () -> Unit) {
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(label, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+        Text(label, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
     }
 }
