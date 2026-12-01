@@ -263,3 +263,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-11-30 Viewer details stalled on the first swipe up after app start: the panel parsed the 139k-town list to name the place. It reads the saved `photo.town` now; a photo not indexed yet shows no Place.
 - 2026-11-30 Albums showed a blank screen for ~125 ms on its first open (debug). Library's start-up load now fills its cache.
 - 2026-11-30 Merge with summed every person's vectors on the main thread: ~21 ms of the sheet's slide-up (debug). The sums run on IO now.
+- 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
