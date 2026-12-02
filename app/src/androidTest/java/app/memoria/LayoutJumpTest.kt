@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
@@ -268,6 +270,29 @@ class LayoutJumpTest {
         val before = rule.onNodeWithTag("peopleRow").height()
         rule.runOnIdle { data = library() }
         assertSame("People row height", before, rule.onNodeWithTag("peopleRow").height())
+    }
+
+    /** Every row loading to loaded (grey covers, tiles and circles to the real ones): nothing below the rows moves. */
+    @Test fun library_loadingToLoaded_shortcutsStayPut() {
+        var data by mutableStateOf<LibraryData?>(null)
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
+
+        val before = rule.onNodeWithText("Favorites").top()
+        rule.runOnIdle { data = library(places = listOf(Place(1, "Riverton", listOf(tile(1)))), categories = listOf(Category("pet", "Pets", emptyList(), tile(1), listOf(tile(1))))) }
+        assertSame("Favorites", before, rule.onNodeWithText("Favorites").top())
+    }
+
+    /** Rows scrolled to their end, where the shorter round arrow shows: no row changes height (mockup "Library, rows at their end"). */
+    @Test fun library_rowsAtTheirEnd_shortcutsStayPut() {
+        val tiles = listOf(tile(1))
+        val data = library(places = (1..4).map { Place(it, "Town $it", tiles) }, categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tile(1), tiles) })
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
+
+        val favorites = rule.onNodeWithText("Favorites").top()
+        val places = rule.onNodeWithText("Places").top()
+        for (row in listOf("albumRow", "placeRow", "categoryRow")) rule.onNodeWithTag(row).performScrollToNode(hasTestTag("rowEnd"))
+        assertSame("Places", places, rule.onNodeWithText("Places").top())
+        assertSame("Favorites", favorites, rule.onNodeWithText("Favorites").top())
     }
 
     @Test fun library_placesArriving_shortcutsStayPut() {

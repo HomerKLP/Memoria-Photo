@@ -230,6 +230,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 /* A row's end: a round arrow, no words, centered on the row's pictures; opens the whole list */
 .row-end { flex: none; align-self: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
 .albums-big .row-end { align-self: flex-start; margin-top: 32px; } /* on the 112 px cover, not the names */
+.row .row-end { align-self: flex-start; margin-top: 12px; } /* on the 72 px faces */
 .row-end svg.i { width: 24px; height: 24px; color: var(--accent); }
 .places-wide { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
 .places-wide .place { flex: none; box-sizing: border-box; width: 128px; aspect-ratio: 4 / 3; } /* not the album columns: each row cuts its last tile elsewhere */
@@ -617,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Library rows end with a round arrow, no words, instead of a tile in the row's shape (<a href="#library-end">rows at their end</a>).</p>
+  <p class="latest">People &amp; pets on Library ends like the other rows: after 12, a round arrow (<a href="#library-people-end">People &amp; pets at its end</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1241,6 +1242,10 @@ figure.land { width: calc(760px * var(--z)); }
     <figure id="library-end">
       <div class="phone" id="library-end-phone"></div>
       <figcaption>Library, rows at their end: a round arrow opens the whole list, like the head's arrow</figcaption>
+    </figure>
+    <figure id="library-people-end">
+      <div class="phone" id="library-people-end-phone"></div>
+      <figcaption>Library, People &amp; pets at its end: after 12, the same round arrow opens People</figcaption>
     </figure>
     <figure>
       <div class="phone has-slider">
@@ -3198,6 +3203,13 @@ const libEnd = document.getElementById("library-end-phone");
 libEnd.prepend(...[...document.querySelector("#library .phone").children].map(n => n.cloneNode(true)));
 libEnd.querySelectorAll(".albums-big, .places-wide").forEach(r => r.scrollLeft = r.scrollWidth);
 libEnd.querySelector(".scroll").scrollTop = 170; // Categories clear the bottom bar, the album row still shows
+// Library, People & pets at its end: 12 people and pets, then the round arrow
+const libPeople = document.getElementById("library-people-end-phone");
+libPeople.prepend(...[...document.querySelector("#library .phone").children].map(n => n.cloneNode(true)));
+const peopleRow = libPeople.querySelector(".row");
+peopleRow.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="person">${i === 9 ? pet(0) + "Murka" : face(i % 7) + (people[i % 7] ?? "&nbsp;")}</div>`).join("")
+  + `<a href="#" class="row-end" aria-label="All people and pets"><svg class="i"><use href="#i-chevron"/></svg></a>`;
+peopleRow.scrollLeft = peopleRow.scrollWidth;
 </script>
 
 </body>

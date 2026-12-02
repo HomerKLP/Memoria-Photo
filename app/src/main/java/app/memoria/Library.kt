@@ -5,24 +5,27 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,33 +39,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -212,18 +217,18 @@ fun LibraryContent(
             IconButton(onOpenSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
         }
         SearchBar(onOpenSearch)
-        SectionHead("People & pets", "See all", onOpenPeople)
+        SectionHead("People & pets", onAction = onOpenPeople)
         PeopleRow(data?.faces, onOpenPerson, onOpenPeople, finding = indexing)
         // still loading: an invisible card holds its space, so Albums does not jump down when it arrives
         if (data == null) Box(Modifier.alpha(0f)) { ReviewCard(emptyList(), {}) }
         else if (data.unsure.isNotEmpty()) ReviewCard(data.unsure, onHelpRecognize)
 
-        SectionHead("Albums", "See all", onOpenAlbums)
-        AlbumRows(data?.albums, onOpenAlbum)
-        SectionHead("Places", "See all", onOpenPlaces)
-        PlaceRow(data?.places, onOpenPlace)
-        SectionHead("Categories", "See all", onOpenCategories)
-        CategoryRow(data?.categories, onOpenCategory)
+        SectionHead("Albums", onAction = onOpenAlbums)
+        AlbumRow(data?.albums, onOpenAlbum, onOpenAlbums)
+        SectionHead("Places", onAction = onOpenPlaces)
+        PlaceRow(data?.places, onOpenPlace, onOpenPlaces)
+        SectionHead("Categories", onAction = onOpenCategories)
+        CategoryRow(data?.categories, onOpenCategory, onOpenCategories)
 
         Shortcuts(onOpenFavorites, onOpenVideos, onOpenTrash, onOpenLocked, data?.favorites ?: 0, data?.videos ?: 0, data?.trash ?: 0)
         // room for the floating tabs, so the last row can scroll above them
@@ -246,7 +251,7 @@ fun SearchBar(onClick: () -> Unit) {
     }
 }
 
-/** "People" / "See all" header row. */
+/** "People" / "See all" header row. With [onAction] and no [action], an arrow opens the whole list (mockup Library's heads). */
 @Composable
 fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, hint: String? = null, chevron: Boolean = true) {
     Row(
@@ -261,6 +266,13 @@ fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? =
         ) {
             Text(action, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
             if (chevron) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        // a 40 dp target that reaches past the end padding and keeps the head's height (mockup `.head a.go`)
+        if (action == null && onAction != null) Box(Modifier.size(28.dp, 20.dp)) {
+            Box(
+                Modifier.testTag("seeAll").offset(x = 6.dp).requiredSize(40.dp).clip(CircleShape).clickable(onClick = onAction).semantics { contentDescription = "See all" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
         }
         if (hint != null) Text(
             hint, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -283,12 +295,12 @@ fun PillButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modif
 }
 
 /** Takes what the row leaves over at its ends, so a drag on it never slides to the other tab (mockup "Tabs" swipe). */
-private val keepDrag = object : NestedScrollConnection {
+internal val keepDrag = object : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available.copy(y = 0f)
     override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available.copy(y = 0f)
 }
 
-/** Horizontal row of up to 12 people, 72 dp faces, then a See all tile. Tap opens the person; naming happens on the person screen. */
+/** Horizontal row of up to 12 people, 72 dp faces, then the round arrow. Tap opens the person; naming happens on the person screen. */
 @Composable
 fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, finding: Boolean = false) {
     // people a regroup adds fade in; the first load shows at once
@@ -322,15 +334,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
                 Text(p.name.orEmpty(), style = MaterialTheme.typography.labelMedium, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if ((faces?.size ?: 0) > 12) item {
-            Column(Modifier.width(72.dp).clickable(onClick = onSeeAll), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.primary)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("See all", style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-            }
-        }
+        if (!faces.isNullOrEmpty()) item { RowEnd(onSeeAll, Modifier.padding(top = 12.dp)) } // on the faces
         if (faces?.isEmpty() == true) item {
             // same 72 dp item as a face: the row keeps its height, so Albums below does not move when people arrive.
             // Width is free to grow for the one-line label; only the height has to match.
@@ -373,22 +377,37 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
     }
 }
 
-/** Up to 3 album covers in one row. null = still loading: grey covers hold the space. */
+/** A Library row's end (mockup `.row-end`): a round 48 dp arrow, no words, that opens the whole list. */
 @Composable
-fun AlbumRows(albums: List<Album>?, onOpen: (Long) -> Unit) {
-    val shown: List<Album?> = albums?.take(3) ?: List(3) { null }
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        shown.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { a ->
-                    Box(Modifier.weight(1f)) {
-                        if (a == null) CoverTile(null, "", "")
-                        else CoverTile(a.tiles.first(), a.name, "${a.tiles.size}", Modifier.clickable { onOpen(a.id) })
-                    }
+fun RowEnd(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.testTag("rowEnd").size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick).semantics { contentDescription = "See all" },
+        contentAlignment = Alignment.Center,
+    ) { Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
+}
+
+/** Library's Albums row (mockup `.albums-big`): up to 12 square 112 dp covers, name and count under them, then the round arrow. null or none: grey covers hold the space. */
+@Composable
+fun AlbumRow(albums: List<Album>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
+    val shown: List<Album?> = albums?.take(12)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
+    LazyRow(
+        Modifier.testTag("albumRow").nestedScroll(keepDrag).fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(shown) { a ->
+            Column(Modifier.width(112.dp).then(if (a == null) Modifier else Modifier.clickable { onOpen(a.id) }), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(112.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    if (a != null) Thumb(a.tiles.first().copy(duration = null), Modifier.fillMaxSize()) // no video badge on a cover
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                // 4 dp in: flush, the names looked off next to the cover's round corner
+                Column(Modifier.padding(horizontal = 4.dp)) {
+                    Text(a?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(a?.let { "${it.tiles.size}" }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1)
+                }
             }
         }
+        if (albums.orEmpty().isNotEmpty()) item { RowEnd(onSeeAll, Modifier.padding(top = 32.dp)) } // mid-cover, not mid-names
     }
 }
 
@@ -397,8 +416,8 @@ fun AlbumRows(albums: List<Album>?, onOpen: (Long) -> Unit) {
  * covers stay readable. One line each, a long name ends with …. Grey when [cover] is null.
  */
 @Composable
-fun CoverTile(cover: Tile?, label: String, note: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+fun CoverTile(cover: Tile?, label: String, note: String, modifier: Modifier = Modifier, ratio: Float = 1f) {
+    Box(modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (cover == null) return@Box
         Thumb(cover.copy(duration = null), Modifier.fillMaxSize()) // no video badge on a cover
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))

@@ -37,8 +37,9 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
@@ -1725,7 +1726,7 @@ class BehaviorTest {
     }
 
     // --- Library -------------------------------------------------------------------------------
-    // 3 people: PeopleRow then adds no "See all" tile, so the four section heads are the only ones.
+    // The heads' arrows are tagged "seeAll", the rows' end arrows "rowEnd".
 
     private val library = LibraryData(
         faces = (1L..3L).map { person(it, "Person $it") },
@@ -1762,15 +1763,36 @@ class BehaviorTest {
             } }
         }
 
-        // four "See all" heads, top to bottom: People, Albums, Places, Categories
-        rule.onAllNodesWithText("See all")[0].performClick()
+        // four head arrows, top to bottom: People, Albums, Places, Categories
+        rule.onAllNodesWithTag("seeAll")[0].performClick()
         assertTrue(people)
-        rule.onAllNodesWithText("See all")[1].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[1].performScrollTo().performClick()
         assertTrue(albums)
-        rule.onAllNodesWithText("See all")[2].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[2].performScrollTo().performClick()
         assertTrue(places)
-        rule.onAllNodesWithText("See all")[3].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[3].performScrollTo().performClick()
         assertTrue(categories)
+    }
+
+    // Each row ends with a round arrow that opens the whole list, like its head (mockup "Library, rows at their end")
+    @Test fun library_rowEnds_fire() {
+        val opened = mutableListOf<String>()
+        val tiles = (1L..4L).map { tile(it) }
+        val data = library.copy(
+            places = (1..4).map { Place(it, "Town $it", tiles) },
+            categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tiles[0], tiles) },
+        )
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(data, onOpenAlbums = { opened += "albums" }, onOpenPlaces = { opened += "places" }, onOpenCategories = { opened += "categories" })
+            } }
+        }
+
+        for (row in listOf("albumRow", "placeRow", "categoryRow")) {
+            rule.onNodeWithTag(row).performScrollTo().performScrollToNode(hasTestTag("rowEnd"))
+            rule.onNode(hasTestTag("rowEnd") and hasAnyAncestor(hasTestTag(row))).performClick()
+        }
+        assertEquals(listOf("albums", "places", "categories"), opened)
     }
 
     @Test fun library_personTile_opensThePerson() {
@@ -1789,8 +1811,8 @@ class BehaviorTest {
             } }
         }
 
-        rule.onNodeWithTag("peopleRow").performScrollToNode(hasText("See all"))
-        rule.onNodeWithText("See all").performClick()
+        rule.onNodeWithTag("peopleRow").performScrollToNode(hasTestTag("rowEnd"))
+        rule.onNodeWithTag("rowEnd").performClick()
         assertTrue(seeAll)
     }
 

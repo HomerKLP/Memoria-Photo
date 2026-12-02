@@ -1,7 +1,5 @@
 package app.memoria
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Alignment
 import android.content.Context
 import android.media.ExifInterface
 import android.net.Uri
@@ -13,18 +11,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,17 +33,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** GeoNames towns of 1000+ people, city districts left out (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
 class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val lon: FloatArray) {
@@ -105,16 +106,21 @@ fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = e
         .sortedByDescending { it.tiles.size }
 }
 
-/** Library's Places row: the 3 biggest towns. null (loading) or no places yet: grey tiles hold the space. */
+/** Library's Places row: up to 12 towns, most photos first, as 128 x 96 dp tiles (4:3), then the round arrow. null (loading) or no places yet: grey tiles hold the space. */
 @Composable
-fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit) {
-    val shown: List<Place?> = places?.take(3)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        shown.forEach { p ->
-            if (p == null) CoverTile(null, "", "", Modifier.weight(1f))
-            else CoverTile(p.cover, p.name, "${p.tiles.size}", Modifier.weight(1f).clickable { onOpen(p.id) })
+fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) {
+    val shown: List<Place?> = places?.take(12)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
+    LazyRow(
+        Modifier.testTag("placeRow").nestedScroll(keepDrag).fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(shown) { p ->
+            if (p == null) CoverTile(null, "", "", Modifier.width(128.dp), ratio = 4 / 3f)
+            else CoverTile(p.cover, p.name, "${p.tiles.size}", Modifier.width(128.dp).clickable { onOpen(p.id) }, ratio = 4 / 3f)
         }
-        repeat(3 - shown.size) { Spacer(Modifier.weight(1f)) }
+        if (places.orEmpty().isNotEmpty()) item { RowEnd(onSeeAll) }
     }
 }
 
