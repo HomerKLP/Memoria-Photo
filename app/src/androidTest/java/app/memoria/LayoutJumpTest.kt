@@ -973,6 +973,19 @@ class LayoutJumpTest {
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
     }
 
+    /** No access: once Android stops asking, the button turns into Open settings; the title and text must not move. */
+    @Test fun photos_noAccess_blocked_textStaysPut() {
+        var blocked by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(null, granted = false, blocked = blocked) } } }
+
+        val title = rule.onNodeWithText("Allow access to your photos").top()
+        val text = rule.onNodeWithText("Memoria shows and sorts them on this phone. Nothing leaves it").top()
+        rule.runOnIdle { blocked = true }
+        rule.onNodeWithText("Open settings").assertExists()
+        assertSame("title", title, rule.onNodeWithText("Allow access to your photos").top())
+        assertSame("text", text, rule.onNodeWithText("Memoria shows and sorts them on this phone. Nothing leaves it").top())
+    }
+
     /** Favorites: the month header is pinned, no day headings; loading must not move the screen's bar. */
     @Test fun favorites_loadingToLoaded_topBarStaysPut() {
         var favorites by mutableStateOf<Favorites?>(null)

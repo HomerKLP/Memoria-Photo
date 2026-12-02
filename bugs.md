@@ -136,17 +136,6 @@ Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%
 
 Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
 
-## "Allow access" does nothing after two no's
-
-Photos and Favorites without photo access show "Allow access", which asks Android again. After the user taps "Don't allow" twice, Android stops showing the request, so the button does nothing and the app is stuck.
-
-Steps:
-1. Fresh install of the debug app, tap "Don't allow" on the photos request.
-2. Tap "Allow access", tap "Don't allow" again.
-3. Tap "Allow access": nothing happens.
-
-Fix ideas: when Android will not ask (`shouldShowRequestPermissionRationale` is false after a denial), the button says "Open settings" and opens the app's settings page. Build it with the new screen, mockup `#photos-access`.
-
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -276,3 +265,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-11-30 Merge with summed every person's vectors on the main thread: ~21 ms of the sheet's slide-up (debug). The sums run on IO now.
 - 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
+- 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.

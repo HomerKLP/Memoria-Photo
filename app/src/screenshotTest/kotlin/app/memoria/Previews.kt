@@ -246,6 +246,18 @@ fun LockedSelect() = MemoriaTheme { Surface { LockedContent(lockedItems, selecte
 @Composable
 fun LockedEmpty() = MemoriaTheme { Surface { LockedContent(emptyList()) } }
 
+/** No photo access yet: the shared empty screen with Allow access. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosNoAccess() = MemoriaTheme { Surface { PhotosContent(null, granted = false) } }
+
+/** Android stopped asking: the same screen, the button opens settings. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun FavoritesNoAccessBlocked() = MemoriaTheme { Surface { FavoritesContent(null, granted = false, blocked = true) } }
+
 /** Behind the phone's unlock sheet: the bar keeps its two lines, the grid waits. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)

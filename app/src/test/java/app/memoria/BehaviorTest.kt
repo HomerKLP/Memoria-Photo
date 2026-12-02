@@ -235,6 +235,27 @@ class BehaviorTest {
         assertEquals(setOf(1L), selection.ids)
     }
 
+    // No access (mockup "Photos, no access yet"): the button asks again, or opens settings once Android stops asking
+    @Test fun photos_noAccess_buttonFires() {
+        var blocked by mutableStateOf(false)
+        var asks = 0
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(null, granted = false, blocked = blocked, onAsk = { asks++ }) } } }
+
+        rule.onNodeWithText("Allow access to your photos").assertIsDisplayed()
+        rule.onNodeWithText("Allow access").performClick()
+        rule.runOnIdle { blocked = true }
+        rule.onNodeWithText("Open settings").performClick()
+        assertEquals(2, asks)
+    }
+
+    @Test fun favorites_noAccess_buttonFires() {
+        var asks = 0
+        rule.setContent { MemoriaTheme { Surface { FavoritesContent(null, granted = false, blocked = true, onAsk = { asks++ }) } } }
+
+        rule.onNodeWithText("Open settings").performClick()
+        assertEquals(1, asks)
+    }
+
     // --- Favorites -----------------------------------------------------------------------------
 
     @Test fun favorites_tapTile_opensIt() {
