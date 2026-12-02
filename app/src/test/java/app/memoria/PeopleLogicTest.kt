@@ -246,9 +246,17 @@ class PeopleLogicTest {
         assertEquals("0 photos · 3 videos", photosAndVideos(0, 3))
     }
 
-    @Test fun facesMatch_readsRightForOneAndMany() {
-        assertEquals("96 faces match Dana", facesMatch(96, "Dana"))
-        assertEquals("1 face matches Dana", facesMatch(1, "Dana"))
+    /** After the last answer the cached person has no unsure face left, so Person shows no Review row that drops on reload. */
+    @Test fun answered_settlesTheCachedFaces() {
+        val dana = Person(listOf(face(1, 1), face(2, 2, 0.2f), face(3, 3, 0.2f), face(4, 4, 0.2f)), face(1, 1), 1, "Dana")
+        val data = PeopleData("1 person", listOf(dana), dana.faces.filter { !it.sure })
+        val faces = dana.faces.associateBy { it.id }
+        // Yes on 2, its twin 3 near sure, No on 4
+        val after = data.answered(mapOf(2L to faces.getValue(2).withYes(), 3L to faces.getValue(3).withNearSure(true), 4L to null))
+        val p = after.people.single()
+        assertEquals(listOf(1L, 2L, 3L), p.faces.map { it.id })
+        assertTrue(p.shownFaces.all { it.sure })
+        assertEquals(emptyList<FaceVec>(), after.unsure)
     }
 }
 
@@ -268,5 +276,4 @@ class MergeRootTest {
     }
 }
 
-private fun FaceVec.withYes() = FaceVec(id, photoId, box, vector, quality, kind, personId, yes = true, rejected = rejected)
 private fun FaceVec.withRejected() = FaceVec(id, photoId, box, vector, quality, kind, personId, yes = yes, rejected = true)

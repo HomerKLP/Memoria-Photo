@@ -15,6 +15,8 @@ class FaceVec(
     fun distanceTo(o: FaceVec) = 1 - dot(vector, o.vector)
 
     fun withNearSure(v: Boolean) = FaceVec(id, photoId, box, vector, quality, kind, personId, yes, rejected, v, pet)
+
+    fun withYes() = FaceVec(id, photoId, box, vector, quality, kind, personId, true, rejected, nearSure, pet)
 }
 
 /**
@@ -73,11 +75,19 @@ fun peopleAndPets(all: List<Person>): String {
 /** "224 photos · 6 videos": a person's title line, the videos part only when there are some (docs/design.html, Person & Pet). */
 fun photosAndVideos(photos: Int, videos: Int) = count(photos, "photo") + if (videos == 0) "" else " · ${count(videos, "video")}"
 
-/** "96 faces match Dana": the count moved off the title line, which the Filter icon needs (mockup "Filter"). */
-fun facesMatch(n: Int, who: String) = "${count(n, "face")} ${if (n == 1) "matches" else "match"} $who"
-
 /** Everything the People screen shows, loaded in one pass. */
 data class PeopleData(val summary: String, val people: List<Person>, val unsure: List<FaceVec>)
+
+/**
+ * The same data after Help recognize answers, for updating a cached list in place (see [updateCached]).
+ * [changed]: face id to its new copy, or null when it left the person. Person then shows no stale Review row that drops on reload.
+ */
+fun PeopleData.answered(changed: Map<Long, FaceVec?>) = copy(
+    people = people.map { p -> if (p.faces.none { it.id in changed }) p else Person(p.faces.answered(changed), p.main, p.id, p.name, p.hidden, p.coverFaceId, p.pos) },
+    unsure = unsure.answered(changed).filter { !it.sure },
+)
+
+fun List<FaceVec>.answered(changed: Map<Long, FaceVec?>) = mapNotNull { if (it.id in changed) changed[it.id] else it }
 
 /** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
 fun PeopleData.withCover(personId: Long, faceId: Long?) =

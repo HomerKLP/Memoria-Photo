@@ -354,10 +354,13 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
 
 /** "Help recognize" card: the first 3 unsure faces as a stack and a Review button. [note] defaults to the face count. */
 @Composable
-fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Help recognize", note: String? = null) {
+fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Help recognize", note: String? = null, plain: Boolean = false) {
+    // plain: Person's Review row (mockup `.facebar`), no card, the rings in the page color
+    val ring = if (plain) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.primaryContainer
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp),
+        if (plain) Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        else Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp)).background(ring).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 36 dp faces, each 12 dp over the last; the ring sits outside the photo, so no photo edge shows around it.
@@ -365,7 +368,7 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
         // and the empty loading card is as tall as a full one.
         Row(Modifier.size(96.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy((-12).dp, Alignment.CenterHorizontally)) {
             unsure.take(3).forEach { f ->
-                FaceImage(f, Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape).padding(2.dp).clip(CircleShape))
+                FaceImage(f, Modifier.size(40.dp).background(ring, CircleShape).padding(2.dp).clip(CircleShape))
             }
         }
         Spacer(Modifier.width(12.dp))

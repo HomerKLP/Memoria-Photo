@@ -106,28 +106,39 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val q = queue
     val at = q?.let { l -> (pos until l.size).firstOrNull { l[it].first.id !in done } ?: l.size } ?: 0 // a fast double tap must not jump over the next face
     val current = q?.getOrNull(at)
+    // The cached People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
+    val settle = { changed: Map<Long, FaceVec?> ->
+        updateCached("people", PeopleData::class.java) { it.answered(changed) }
+        updateCached("library", LibraryData::class.java) { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
+    }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land
-    val answer: (suspend () -> Unit) -> Unit = { write -> scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; pos = at + 1 }
+    val answer: (Map<Long, FaceVec?>, suspend () -> Unit) -> Unit = { changed, write ->
+        scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; settle(changed); pos = at + 1
+    }
     HelpRecognizeContent(
         current, at, q?.size, skipped, onBack,
         onSkip = { skipped++; pos = at + 1 },
-        onNo = { face, person -> answer { removeTag(db, face, person) } },
+        onNo = { face, person -> answer(mapOf(face.id to null)) { removeTag(db, face, person) } },
         onYes = { face, person ->
-            val twins = person.twinsOf(face).map { it.id }
+            val twinFaces = person.twinsOf(face)
+            val twins = twinFaces.map { it.id }
             done += twins
-            answer { dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins) }
+            answer(twinFaces.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) {
+                dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins)
+            }
         },
         onSomeoneElse = { picking = true },
-        onNotFace = { face -> answer { dao.notFace(face.id) } },
+        onNotFace = { face -> answer(mapOf(face.id to null)) { dao.notFace(face.id) } },
     )
     if (picking && current != null) {
         val (face, person) = current
         WhoIsThisSheet(
             face, person, people.orEmpty() + added,
             onDismiss = { picking = false },
-            onPick = { to -> picking = false; answer { moveFace(db, face, person, to) } },
+            onPick = { to -> picking = false; answer(mapOf(face.id to null)) { moveFace(db, face, person, to) } },
         ) { name ->
             picking = false
+            settle(mapOf(face.id to null))
             pos = at + 1
             scope.launch {
                 val id = withContext(Dispatchers.IO + NonCancellable) { newPerson(db, face, person, name) }

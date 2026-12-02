@@ -940,8 +940,8 @@ class BehaviorTest {
         assertEquals(setOf(2L, 4L), picked)
     }
 
-    /** Person: the filter narrows the photo grid only; the title, the faces and their count stay. */
-    @Test fun person_filterVideos_keepsTheFaces() {
+    /** Person: the filter narrows the photo grid only; the title keeps the totals. */
+    @Test fun person_filterVideos_narrowsTheGridOnly() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         val photos = listOf(tile(1), videoTile(2), tile(3))
         var filter by mutableStateOf(Filter.All)
@@ -951,14 +951,13 @@ class BehaviorTest {
             } }
         }
 
-        rule.onNodeWithText("9 · by date").performScrollTo().assertIsDisplayed() // the person's own counts
+        rule.onNodeWithTag("tile-1").assertExists()
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
         assertEquals(Filter.Videos, filter)
-        rule.onNodeWithText("1 · by date").performScrollTo().assertIsDisplayed() // now only what the filter shows
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed() // the totals, not the filter
-        rule.onNodeWithText("6 faces match Dana").assertIsDisplayed() // the faces stay
         rule.onNodeWithTag("tile-2").assertExists()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
 
     @Test fun skip_checkAsksFirst_uncheckDoesNot() {
@@ -1622,14 +1621,13 @@ class BehaviorTest {
 
     private fun videoFace(id: Long) = FaceVec(id, id, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(512), 0.9f, PhotoKind.video, null)
 
-    /** Person: the title reads "N photos · M videos" and the Photos hint counts photos and videos. */
-    @Test fun personTitle_countsVideos_andTheHintToo() {
+    /** Person: the title reads "N photos · M videos". */
+    @Test fun personTitle_countsVideos() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         rule.setContent {
             MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
-        rule.onNodeWithText("9 · by date").performScrollTo().assertIsDisplayed()
     }
 
     /** Without videos the videos part is hidden, as the mockup asks. */
@@ -1638,15 +1636,6 @@ class BehaviorTest {
             MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
         }
         rule.onNodeWithText("8 photos").assertIsDisplayed()
-        rule.onNodeWithText("8 · by date").performScrollTo().assertIsDisplayed()
-    }
-
-    /** The faces count moved off the title line (the Filter icon takes its room) into the Faces hint. */
-    @Test fun personTitle_facesCount_livesInTheHint() {
-        rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
-        }
-        rule.onNodeWithText("8 faces match Dana").assertIsDisplayed()
     }
 
     /** Pet: the title counts photos and videos and has no faces part. */
@@ -1693,13 +1682,22 @@ class BehaviorTest {
         (1L..8L).map { i -> FaceVec(id * 100 + i, i, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, id, pet = true) }
             .let { Person(it, it.first(), id, name) }
 
+    /** A pet never has the Review row, even with blurry pictures (mockup `#pet`). */
+    @Test fun pet_unsurePictures_noRow() {
+        val box = floatArrayOf(0f, 0f, 50f, 50f)
+        val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), if (it > 3) 0.1f else 0.8f, PhotoKind.camera, 1, pet = true) }
+        rule.setContent {
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+        }
+        rule.onNodeWithText("Review").assertDoesNotExist()
+    }
+
     @Test fun pet_menuSaysHidePet_andFires() {
         var hide = false
         rule.setContent {
             MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, loadPhotos = { emptyList() }) } }
         }
 
-        rule.onNodeWithText("Pictures").assertIsDisplayed()
         rule.onNodeWithText("8 photos").assertIsDisplayed() // photos only, no faces
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Hide person").assertDoesNotExist()

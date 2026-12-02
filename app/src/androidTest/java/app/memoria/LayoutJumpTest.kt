@@ -873,13 +873,13 @@ class LayoutJumpTest {
             }
         }
 
-        // scroll past the "Photos" heading (grid index 2); it is off-screen while the scroll holds
+        // scroll past the first tile; it is off-screen while the scroll holds
         rule.onNodeWithTag("personPhotos").performScrollToIndex(35)
-        rule.onNodeWithText("Photos").assertDoesNotExist()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
 
         rule.runOnIdle { viewing = true }  // the viewer takes over the tree
         rule.runOnIdle { viewing = false } // back to the person
-        rule.onNodeWithText("Photos").assertDoesNotExist()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
 
     /**
@@ -1137,20 +1137,20 @@ class LayoutJumpTest {
         rule.onAllNodesWithTag("topBar").assertCountEquals(1)
     }
 
-    /** Person, selecting: the bar loses the face and More, but keeps its height; the faces and grid above the photos stay put. */
-    @Test fun personDetail_selecting_keepsTopBarAndFaces() {
-        val faces = (1L..6L).map { face(it) }
+    /** Person, selecting: the bar loses the face and More, but keeps its height; the Review row and grid stay put. */
+    @Test fun personDetail_selecting_keepsTopBarAndReviewRow() {
+        val faces = (1L..5L).map { face(it) } + face(6, 0.2f)
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
         rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
-        val facesBefore = rule.onNodeWithText("Faces").top()
+        val rowBefore = rule.onNodeWithText("Unsure faces").top()
         rule.runOnIdle { ids = setOf(1001L) }
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
         assertSame("grid top", gridBefore, rule.onNodeWithTag("personPhotos").top())
-        assertSame("faces", facesBefore, rule.onNodeWithText("Faces").top())
+        assertSame("Review row", rowBefore, rule.onNodeWithText("Unsure faces").top())
     }
 
     /** Person: "Add name" and a name are one line each, so naming the person must not move the grid. */
@@ -1181,7 +1181,7 @@ class LayoutJumpTest {
         assertSame("grid top", gridTop, rule.onNodeWithTag("personPhotos").top())
     }
 
-    /** Pet More: the pet screen has no Unsure card, and its menu must not move the bar or the grid either. */
+    /** Pet More: the pet screen has no Review row, and its menu must not move the bar or the grid either. */
     @Test fun petMore_opening_keepsContentPut() {
         val pictures = (1L..6L).map { FaceVec(it, it, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, null, pet = true) }
         val pet = Person(pictures, pictures.first(), 1, "Murka")

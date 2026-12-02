@@ -65,6 +65,7 @@ fun PeopleList() = MemoriaTheme {
     }
 }
 
+/** Person (mockup `#person`): a Review row for the one unsure face, then the photos. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
@@ -81,7 +82,20 @@ fun PersonScreen() = MemoriaTheme {
     }
 }
 
-/** Pet (mockup): pictures instead of faces, photos only in the title line, no Unsure card. Pairs with petMore_opening_keepsContentPut. */
+/** Person, nothing to review (mockup `#person-none`): the photos start under the top bar. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 900)
+@Composable
+fun PersonNothingUnsure() = MemoriaTheme {
+    Surface {
+        PersonDetail(
+            (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }, onBack = {}, onName = {}, onOpen = { _, _ -> },
+            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+        )
+    }
+}
+
+/** Pet (mockup): photos only in the title line, never a Review row. Pairs with petMore_opening_keepsContentPut. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
@@ -160,7 +174,7 @@ fun PersonMore() = MemoriaTheme {
     }
 }
 
-/** Person, selecting (mockup): the bar swaps, the faces stay. Pairs with personDetail_selecting_keepsTopBarAndFaces. */
+/** Person, selecting (mockup): the bar swaps, the Review row stays. Pairs with personDetail_selecting_keepsTopBarAndReviewRow. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
