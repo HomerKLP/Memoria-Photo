@@ -183,7 +183,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .review-text span { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pill-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-weight: 500; font-size: 13px; }
 .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; padding: 0 16px; }
-.shortcut span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.shortcut span { color: var(--muted); font-size: 12px; }
 .place { aspect-ratio: 1; min-width: 0; border-radius: 12px; padding: 8px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .place b { font-weight: 500; font-size: 13px; }
 .place span { font-size: 12px; opacity: .9; }
@@ -200,7 +200,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .people-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; padding: 4px 16px 24px; }
 .pcard { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .pcard b { max-width: 100%; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcard span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pcard span { color: var(--muted); font-size: 12px; }
 
 /* People screen: named 3 a row, unnamed 5 a row with no text */
 .people-grid.named { grid-template-columns: repeat(3, 1fr); }
@@ -215,19 +215,27 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .pcard.lifted .face { box-shadow: 0 10px 20px -6px rgba(70, 45, 20, .55); }
 
 /* Person screen */
-.chips { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; scrollbar-width: none; }
-/* Proposals (2 Dec): Library blocks with their own shapes, Person with photos first */
-.albums-big { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
-.albums-big > div { flex: none; width: 148px; display: grid; gap: 8px; }
-.albums-big .cov { aspect-ratio: 1; border-radius: 16px; }
-.albums-big b { display: block; font-weight: 500; }
-.albums-big span { display: block; color: var(--muted); font-size: 12px; }
-.places-wide { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
-.places-wide .place { flex: none; width: 136px; aspect-ratio: 3 / 2; }
-.chips.wrap { flex-wrap: wrap; padding-top: 0; }
-.chip .n { color: var(--muted); font-weight: 400; }
+/* Person: a Review row only while some faces are unsure; the photos start under it */
 .facebar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
 .facebar .stack .face { border-color: var(--bg); }
+.chips { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; scrollbar-width: none; }
+/* Library rows: albums as big covers, places as smaller wide tiles */
+.albums-big { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.albums-big > div { flex: none; width: 112px; display: grid; grid-template-columns: 100%; gap: 8px; }
+.albums-big .cov { aspect-ratio: 1; border-radius: 16px; }
+.albums-big b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.albums-big span { display: block; color: var(--muted); font-size: 12px; }
+.albums-big > div > div { padding: 0 4px; } /* labels clear the cover's round corner */
+.places-wide.cats .place { width: 96px; aspect-ratio: 5 / 6; } /* a 20 px peek of the 4th tile, another cut than albums and places */
+/* A row's end: a round arrow, no words, centered on the row's pictures; opens the whole list */
+.row-end { flex: none; align-self: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+.albums-big .row-end { align-self: flex-start; margin-top: 32px; } /* on the 112 px cover, not the names */
+.row-end svg.i { width: 24px; height: 24px; color: var(--accent); }
+.places-wide { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.places-wide .place { flex: none; box-sizing: border-box; width: 128px; aspect-ratio: 4 / 3; } /* not the album columns: each row cuts its last tile elsewhere */
+/* Library heads: an arrow instead of See all, a 40 px target that keeps the head's height */
+.head a.go { width: 40px; height: 40px; margin: -10px -12px -10px 0; justify-content: center; }
+.head a.go svg.i { width: 24px; height: 24px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chip svg.i { width: 18px; height: 18px; color: var(--accent); }
@@ -356,53 +364,11 @@ figure.land { width: calc(760px * var(--z)); }
 .viewer .empty b { color: var(--on-viewer); }
 .viewer .empty svg.i { color: rgba(244, 236, 225, .3); }
 
-/* Editor: always dark (the dark tokens on the viewer's background), so the photo's colors read true.
-   Both tool panels are 112 px tall, so the photo never moves between Crop and Adjust */
-.chip.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-:is(.pill-btn, .text-btn):disabled { opacity: .38; cursor: default; }
-.ebar { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 0 12px 0 4px; }
-.ebar .text-btn { margin-left: auto; }
-.ebar .pill-btn { width: 104px; } /* Saving… keeps the width */
-.estage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 20px; overflow: hidden; }
-.estage .pic { position: relative; width: 100%; aspect-ratio: 3 / 4; }
-.estage .img { position: absolute; inset: 0; }
-.crop { position: absolute; inset: 0; outline: 1px solid rgba(244, 236, 225, .85); box-shadow: 0 0 0 999px rgba(18, 14, 10, .7); }
-.crop i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--on-viewer); }
-.crop .tl { top: -3px; left: -3px; border-width: 3px 0 0 3px; }
-.crop .tr { top: -3px; right: -3px; border-width: 3px 3px 0 0; }
-.crop .bl { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; }
-.crop .br { bottom: -3px; right: -3px; border-width: 0 3px 3px 0; }
-/* While a finger is down: thirds for a crop, a fine grid for straighten */
-.crop.thirds { background: linear-gradient(90deg, transparent 33.2%, rgba(244, 236, 225, .55) 0 33.5%, transparent 0 66.5%, rgba(244, 236, 225, .55) 0 66.8%, transparent 0), linear-gradient(transparent 33.2%, rgba(244, 236, 225, .55) 0 33.5%, transparent 0 66.5%, rgba(244, 236, 225, .55) 0 66.8%, transparent 0); }
-.crop.fine { background: linear-gradient(90deg, rgba(244, 236, 225, .35) 1px, transparent 0) 0 0 / 11.11% 11.11%, linear-gradient(rgba(244, 236, 225, .35) 1px, transparent 0) 0 0 / 11.11% 11.11%; }
-.etools { height: 112px; display: grid; align-content: center; }
-.drow { display: flex; align-items: center; padding: 0 8px; }
-/* Straighten dial: 1° per 8 px tick, a long tick every 5°, the accent line marks the angle */
-.dial { flex: 1; position: relative; height: 48px; text-align: center; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.dial .ticks { position: absolute; left: 50%; bottom: 4px; width: 241px; height: 16px; margin-left: -120px; background: linear-gradient(90deg, rgba(244, 236, 225, .85) 1px, transparent 0) calc(var(--a, 0) * -8px) 100% / 40px 16px repeat-x, linear-gradient(90deg, rgba(244, 236, 225, .4) 1px, transparent 0) calc(var(--a, 0) * -8px) 100% / 8px 8px repeat-x; mask: linear-gradient(90deg, transparent, #000 30% 70%, transparent); }
-.dial::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 2px; height: 22px; margin-left: -1px; border-radius: 1px; background: var(--accent); }
-.etools .chips { padding: 0 16px; justify-content: safe center; }
-.etools .chip { padding: 0 12px; }
-/* Adjust (v2): one slider for the picked tool, 0 in the middle */
-.aslide { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px 0 24px; }
-.atrack { flex: 1; position: relative; height: 4px; border-radius: 2px; background: rgba(244, 236, 225, .25); }
-.atrack::before { content: ""; position: absolute; left: 50%; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: rgba(244, 236, 225, .6); }
-.atrack div { position: absolute; top: 0; bottom: 0; background: var(--accent); }
-.atrack i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--on-viewer); box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
-.aslide b { width: 36px; text-align: right; font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
-.atools { display: flex; justify-content: space-around; padding: 4px 8px 0; }
-.atool { width: 64px; padding: 0; border: 0; background: transparent; display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
-.atool span { position: relative; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); color: var(--fg); display: grid; place-items: center; }
-.atool.on { color: var(--fg); }
-.atool.on span { background: var(--accent-soft); color: var(--accent); }
-.atool.changed span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--viewer); }
-.phone.editor .bottom { position: static; }
-
 /* Help recognize */
 .subbar { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 4px 8px 4px 4px; }
 .subbar .title { flex: 1; min-width: 0; display: grid; }
 .subbar .title b { font: 700 20px/1.2 var(--display); }
-.subbar .title span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.subbar .title span { color: var(--muted); font-size: 12px; }
 .subbar .title b, .subbar .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subbar .title b.add { color: var(--accent); }
 .text-btn { border: 0; background: transparent; color: var(--accent); font-weight: 500; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
@@ -435,7 +401,7 @@ figure.land { width: calc(760px * var(--z)); }
 .field { margin: 0 16px 6px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
 .pick { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 4px 16px; }
 .pick b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pick span { color: var(--muted); font-size: 12px; }
 .pick .round { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
 .pick.danger { margin-top: 4px; border-top: 1px solid var(--line); color: var(--danger); }
 .pick.danger .round { background: transparent; color: var(--danger); }
@@ -484,7 +450,7 @@ figure.land { width: calc(760px * var(--z)); }
 .set.models .pill-btn, .set.run .pill-btn, .set.update .pill-btn { flex: none; width: 88px; padding: 0; }
 .set div > span em { color: var(--accent); font-style: normal; font-weight: 500; }
 /* one line: a second line mid-run would push the rows below down */
-.set.run span { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Confirm dialog */
 .phone.modal { position: relative; }
@@ -500,8 +466,8 @@ figure.land { width: calc(760px * var(--z)); }
 /* Trash and select mode */
 .note { margin: 4px 16px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
 .left { position: absolute; left: 6px; bottom: 5px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, .35); display: grid; place-items: center; }
-.tile.on { padding: 8px; background-clip: content-box; border-radius: 20px; } /* the photo shrinks into 12px corners */
+.sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
+.tile.on { padding: 8px; background-clip: content-box !important; border-radius: 20px; } /* the photo shrinks into 12px corners; !important beats the inline background */
 .tile.on .sel, .day.on .sel, .pcard.on .sel { border-color: var(--accent); background: var(--accent); }
 .tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: var(--on-accent); }
 .day .sel { top: 50%; left: auto; right: 16px; margin-top: -11px; border-color: var(--muted); box-shadow: none; }
@@ -644,14 +610,6 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></symbol>
-  <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
-  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M7.34 6.41.86 12.9l6.49 6.48 6.49-6.48-6.5-6.49zM3.69 12.9l3.66-3.66L11 12.9l-3.66 3.66-3.65-3.66zm15.67-6.26A8.95 8.95 0 0 0 13 4V.76L8.76 5 13 9.24V6c1.79 0 3.58.68 4.95 2.05a7.007 7.007 0 0 1 0 9.9 6.973 6.973 0 0 1-7.79 1.44l-1.49 1.49C10.02 21.62 11.51 22 13 22c2.3 0 4.61-.88 6.36-2.64a8.98 8.98 0 0 0 0-12.72z"/></symbol>
-  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z"/></symbol>
-  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M7.5 5.6 10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a.996.996 0 0 0-1.41 0L1.29 18.96a.996.996 0 0 0 0 1.41l2.34 2.34c.39.39 1.02.39 1.41 0L16.7 11.05a.996.996 0 0 0 0-1.41l-2.33-2.35zm-1.03 5.49-2.12-2.12 2.44-2.44 2.12 2.12-2.44 2.44z"/></symbol>
-  <symbol id="i-brightness" viewBox="0 0 24 24"><path d="M20 15.31 23.31 12 20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></symbol>
-  <symbol id="i-contrast" viewBox="0 0 24 24"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></symbol>
-  <symbol id="i-warmth" viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-8c0-.55.45-1 1-1s1 .45 1 1h-1v1h1v2h-1v1h1v2h-2V5z"/></symbol>
-  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
 </svg>
 
@@ -659,7 +617,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest"><b>Latest, 2 Dec:</b> Empty screens: the icon in the grey text color, so it shows in dark; the title always keeps a line under it (<a href="#trash-empty">Trash</a>, <a href="#locked-empty">Locked folder</a>, new <a href="#favorites-empty">Favorites</a>). Proposals: <a href="#library-new">Library</a>, <a href="#person-new">Person</a>.</p>
+  <p class="latest">Library rows end with a round arrow, no words, instead of a tile in the row's shape (<a href="#library-end">rows at their end</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -668,7 +626,6 @@ figure.land { width: calc(760px * var(--z)); }
   <a href="#page-search">Search</a>
   <a href="#page-viewer">Viewer</a>
   <a href="#page-player">Player</a>
-  <a href="#page-editor">Editor</a>
   <a href="#page-library">Library</a>
   <div class="sub">
     <a href="#favorites">Favorites</a>
@@ -724,6 +681,26 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Photos tab, at the top: the top bar shows only here. The month slider hides until you scroll.</figcaption>
+    </figure>
+     <figure id="photos-access">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="empty"><svg class="i"><use href="#i-photo"/></svg><b>Allow access to your photos</b><p>Memoria shows and sorts them on this phone. Nothing leaves it</p><button class="pill-btn">Allow access</button></div>
+        </div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, no access yet: first launch, or access turned off. Once Android stops asking, the button says Open settings. Favorites shows the same</figcaption>
     </figure>
     <figure id="tabs-swipe">
       <div class="phone" style="--p:.4">
@@ -888,8 +865,7 @@ figure.land { width: calc(760px * var(--z)); }
     <figure id="viewer-more">
       <div class="phone dark viewer" id="viewer-more-phone">
         <div class="menu" role="menu">
-          <button class="mi" role="menuitem"><svg class="i"><use href="#i-edit"/></svg>Edit</button>
-          <button class="mi" role="menuitem"><svg class="i"><use href="#i-open"/></svg>Edit in…</button>
+          <button class="mi" role="menuitem"><svg class="i"><use href="#i-edit"/></svg>Edit in…</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-wallpaper"/></svg>Use as…</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-folder"/></svg>Show in album</button>
           <hr>
@@ -897,7 +873,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-lock"/></svg>Move to Locked folder</button>
         </div>
       </div>
-      <figcaption>Viewer, More: Edit opens the <a href="#page-editor">Editor</a>. Edit in… and Use as… hand the photo to another app.</figcaption>
+      <figcaption>Viewer, More: Edit in… and Use as… hand the photo to another app.</figcaption>
     </figure>
     <figure id="move-album">
       <div class="phone dark">
@@ -1187,7 +1163,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi off" role="menuitem" aria-disabled="true"><svg class="i"><use href="#i-video"/></svg>Compress video</button>
         </div>
       </div>
-      <figcaption>Video, More: the photo menu without Edit, Edit in… and Use as…, plus Loop and Open in the phone's player.</figcaption>
+      <figcaption>Video, More: the photo menu without Edit in… and Use as…, plus Loop and Open in the phone's player.</figcaption>
     </figure>
     <figure id="player-landscape" class="land">
       <div class="phone dark viewer video land">
@@ -1215,44 +1191,10 @@ figure.land { width: calc(760px * var(--z)); }
     </figure>
   </div>
 </section>
-<section class="group" id="page-editor">
-  <h2>Editor</h2>
-  <p class="lede">v1: crop and rotate. v2 adds Adjust in the same layout. Save always writes a copy.</p>
-  <div class="phones">
-    <figure id="editor">
-      <div class="phone dark force-dark editor" id="editor-phone"></div>
-      <figcaption>Editor, just opened: always dark, like the viewer. Reset and Save copy stay dim until something changes.</figcaption>
-    </figure>
-    <figure id="editor-crop">
-      <div class="phone dark force-dark editor" id="editor-crop-phone"></div>
-      <figcaption>Crop, a corner dragged: drag a corner or an edge to resize, the inside to move. Thirds lines show while dragging.</figcaption>
-    </figure>
-    <figure id="editor-ratio">
-      <div class="phone dark force-dark editor" id="editor-ratio-phone"></div>
-      <figcaption>Crop, 1:1: a ratio chip puts the biggest frame of that shape in the middle. A second tap turns it.</figcaption>
-    </figure>
-    <figure id="editor-straighten">
-      <div class="phone dark force-dark editor" id="editor-straighten-phone"></div>
-      <figcaption>Straighten: drag the dial, 1° per tick, up to ±45°. The photo grows, so no empty corner shows.</figcaption>
-    </figure>
-    <figure id="editor-adjust">
-      <div class="phone dark force-dark editor" id="editor-adjust-phone"></div>
-      <figcaption>Adjust (v2): pick a tool, then drag from -100 to +100. A dot marks each changed tool.</figcaption>
-    </figure>
-    <figure id="editor-discard">
-      <div class="phone dark force-dark editor" id="editor-discard-phone"></div>
-      <figcaption>Close or Back after a change asks first. Discard leaves the photo as it was.</figcaption>
-    </figure>
-    <figure id="editor-saving">
-      <div class="phone dark force-dark editor" id="editor-saving-phone"></div>
-      <figcaption>Save copy: a new file next to the original, with its date and GPS. Then the viewer opens the copy.</figcaption>
-    </figure>
-  </div>
-</section>
 <section class="group" id="page-library">
   <h2>Library</h2>
   <div class="phones">
-    <figure>
+    <figure id="library">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="appbar">
@@ -1262,7 +1204,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll">
           <div class="search"><svg class="i"><use href="#i-search"/></svg>Search people, places, dates</div>
   
-          <div class="head"><h3>People &amp; pets</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="head"><h3>People &amp; pets</h3><a href="#" class="go" aria-label="See all"><svg class="i"><use href="#i-chevron"/></svg></a></div>
           <div class="row">
             <div class="person wide">
               <div class="face empty-face"><svg class="i"><use href="#i-person"/></svg></div>
@@ -1270,14 +1212,14 @@ figure.land { width: calc(760px * var(--z)); }
             </div>
           </div>
   
-          <div class="head"><h3>Albums</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="places" id="albums"></div>
+          <div class="head"><h3>Albums</h3><a href="#" class="go" aria-label="See all"><svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="albums-big" id="albums"></div>
   
-          <div class="head"><h3>Places</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="places" id="places"></div>
+          <div class="head"><h3>Places</h3><a href="#" class="go" aria-label="See all"><svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="places-wide" id="places"></div>
   
-          <div class="head"><h3>Categories</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="places" id="library-categories"></div>
+          <div class="head"><h3>Categories</h3><a href="#" class="go" aria-label="See all"><svg class="i"><use href="#i-chevron"/></svg></a></div>
+          <div class="places-wide cats" id="library-categories"></div>
   
           <div class="shortcuts">
             <div class="shortcut"><svg class="i"><use href="#i-heart"/></svg><div><b>Favorites</b><span>38</span></div></div>
@@ -1294,51 +1236,11 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Library while indexing: grey tiles hold each row's space, so nothing below moves.</figcaption>
+      <figcaption>Library: big album covers lead, places are smaller wide tiles, categories smaller tall ones. The head's arrow opens the whole list</figcaption>
     </figure>
-    <figure id="library-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="appbar">
-          <h2>Library</h2>
-          <button class="icon-btn" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="search"><svg class="i"><use href="#i-search"/></svg>Search people, places, dates</div>
-  
-          <div class="head"><h3>People &amp; pets</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="row">
-            <div class="person wide">
-              <div class="face empty-face"><svg class="i"><use href="#i-person"/></svg></div>
-              <span class="unnamed">Finding faces…</span>
-            </div>
-          </div>
-  
-          <div class="head"><h3>Albums</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="albums-big" id="library-new-albums"></div>
-  
-          <div class="head"><h3>Places</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="places-wide" id="library-new-places"></div>
-  
-          <div class="head"><h3>Categories</h3><a href="#">See all<svg class="i"><use href="#i-chevron"/></svg></a></div>
-          <div class="chips wrap" id="library-new-categories"></div>
-  
-          <div class="shortcuts">
-            <div class="shortcut"><svg class="i"><use href="#i-heart"/></svg><div><b>Favorites</b><span>38</span></div></div>
-            <div class="shortcut"><svg class="i"><use href="#i-video"/></svg><div><b>Videos</b><span>211</span></div></div>
-            <div class="shortcut"><svg class="i"><use href="#i-lock"/></svg><div><b>Locked folder</b><span>Private</span></div></div>
-            <div class="shortcut"><svg class="i"><use href="#i-trash"/></svg><div><b>Trash</b><span>7</span></div></div>
-          </div>
-        </div>
-        <div class="bottom">
-          <nav>
-            <button class="tab"><span class="pill">Photos</span></button>
-            <button class="tab on"><span class="pill">Library</span></button>
-          </nav>
-          <div class="handle"></div>
-        </div>
-      </div>
-      <figcaption>Proposal, Library: big album covers lead, places are smaller, categories are chips. Each block has its own shape</figcaption>
+    <figure id="library-end">
+      <div class="phone" id="library-end-phone"></div>
+      <figcaption>Library, rows at their end: a round arrow opens the whole list, like the head's arrow</figcaption>
     </figure>
     <figure>
       <div class="phone has-slider">
@@ -1604,7 +1506,7 @@ figure.land { width: calc(760px * var(--z)); }
             <svg class="i calm"><use href="#i-lock"/></svg>
             <b id="locking-title">Locking 6 photos</b>
             <div class="track"><div style="width:25%"></div></div>
-            <p style="font-variant-numeric: tabular-nums">1.2 of 4.8 GB</p>
+            <p>1.2 of 4.8 GB</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button></div>
           </div>
         </div>
@@ -1659,7 +1561,7 @@ figure.land { width: calc(760px * var(--z)); }
             <svg class="i calm"><use href="#i-upload"/></svg>
             <b id="movingout-title">Moving 2 photos out</b>
             <div class="track"><div style="width:40%"></div></div>
-            <p style="font-variant-numeric: tabular-nums">0.8 of 2.1 GB</p>
+            <p>0.8 of 2.1 GB</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button></div>
           </div>
         </div>
@@ -1673,7 +1575,7 @@ figure.land { width: calc(760px * var(--z)); }
             <svg class="i calm"><use href="#i-share"/></svg>
             <b id="sharing-title">Preparing 2 items to share</b>
             <div class="track"><div style="width:62%"></div></div>
-            <p style="font-variant-numeric: tabular-nums">1.3 of 2.1 GB</p>
+            <p>1.3 of 2.1 GB</p>
             <div class="dialog-btns"><button class="text-btn">Cancel</button></div>
           </div>
         </div>
@@ -2069,43 +1971,16 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
         </div>
         <div class="scroll vids">
-          <div class="head"><h3>Faces</h3><span class="hint">96 faces match Dana</span></div>
-          <div class="row" id="person-faces"></div>
-  
-          <div class="review">
-            <div class="stack" id="person-unsure"></div>
+          <div class="facebar">
+            <div class="stack" id="person-faces"></div>
             <div class="review-text"><b>Unsure faces</b><span>12 may be Dana</span></div>
             <button class="pill-btn">Review</button>
           </div>
-  
-          <div class="head"><h3>Photos</h3><span class="hint">230 · by date</span></div>
           <div id="person-photos"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person: the matching faces, then their photos by month. Tap the name to rename; fixes are in More.</figcaption>
-    </figure>
-    <figure id="person-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <span id="person-new-avatar"></span>
-          <div class="title"><b>Dana</b><span>224 photos · 6 videos</span></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-          <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
-        </div>
-        <div class="scroll vids">
-          <div class="facebar">
-            <div class="stack" id="person-new-faces"></div>
-            <div class="review-text"><b>96 faces</b><span>12 unsure</span></div>
-            <button class="pill-btn">Review</button>
-          </div>
-          <div id="person-new-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Proposal, Person: the photos start at once. Faces and unsure ones share one row; tap it for all faces</figcaption>
+      <figcaption>Person: a Review row for the unsure faces, then the photos. Tap the name to rename; fixes are in More</figcaption>
     </figure>
     <figure id="person-videos">
       <div class="phone">
@@ -2120,7 +1995,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="person-videos-list"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person, Videos: only the videos in the grid. The faces row and the title line stay the same.</figcaption>
+      <figcaption>Person, Videos: only the videos in the grid. The Review row and the title line stay the same.</figcaption>
     </figure>
     <figure id="person-more">
       <div class="phone" id="person-more-phone">
@@ -2134,6 +2009,10 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Person, More: the person's fixes. Unmerge shows only when the person holds a merge.</figcaption>
+    </figure>
+    <figure id="person-none">
+      <div class="phone" id="person-none-phone"></div>
+      <figcaption>Person, nothing to review: no row, the photos start under the top bar. After the last review the row is gone before Person shows again</figcaption>
     </figure>
     <figure id="person-unnamed">
       <div class="phone" id="person-unnamed-phone"></div>
@@ -2150,14 +2029,11 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
         </div>
         <div class="scroll vids">
-          <div class="head"><h3>Pictures</h3><span class="hint">These match Murka</span></div>
-          <div class="row" id="pet-pictures"></div>
-          <div class="head"><h3>Photos</h3><span class="hint">84 · by date</span></div>
           <div id="pet-photos"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Pet: works like a person, with cat or dog pictures in the row. No Unsure faces card.</figcaption>
+      <figcaption>Pet: works like a person with nothing to review. The photos start under the top bar</figcaption>
     </figure>
     <figure id="pet-more">
       <div class="phone" id="pet-more-phone">
@@ -2202,7 +2078,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Person, scrolled: the faces and the card scroll away, then the month pins. The slider covers the photos only.</figcaption>
+      <figcaption>Person, scrolled: the Review row scrolls away, then the month pins. The slider covers the photos only.</figcaption>
     </figure>
     <figure id="person-select">
       <div class="phone">
@@ -2223,7 +2099,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Person, selecting: same as an album, without Move. The faces and the card above the photos stay put.</figcaption>
+      <figcaption>Person, selecting: same as an album, without Move. The Review row above the photos stays put.</figcaption>
     </figure>
     <figure id="recognize">
       <div class="phone">
@@ -2777,7 +2653,7 @@ Photos: …/files/test</div>
       <div class="tile" data-photo><span class="fav"><svg class="i"><use href="#i-heart"/></svg></span><span class="dur">2:31<svg class="i"><use href="#i-play"/></svg></span></div>
       <div class="tile" data-photo id="tile-motion"><span class="dur"><svg class="i"><use href="#i-motion"/></svg></span></div>
     </div>
-    <p>Square, cropped to fill. Corners: select circle, video length or motion icon, days left, favorite heart. Selecting adds the accent outline.</p>
+    <p>Square, cropped to fill. Corners: select circle, video length or motion icon, days left, favorite heart. A picked photo shrinks into round corners; the tile keeps its size.</p>
   </article>
 
   <article class="part">
@@ -2823,7 +2699,7 @@ Photos: …/files/test</div>
       <li>Faces: 72 in a row of people, 68 in a grid, 48 in a sheet head, 40 in a list row. The People screen is the exception: 96 named, 56 unnamed.</li>
       <li>Rows and sheets keep 16 dp from the screen edge, and 16 dp between a row's icon or picture and its text.</li>
       <li>A subtitle under a title is 12 sp, in a top bar and in a sheet. Sheets have 28 dp top corners. A search field is 48 dp tall.</li>
-      <li>A picked item shows the accent ring or outline and a check.</li>
+      <li>A picked photo shrinks into round corners, a picked face gets the accent ring; both show a check.</li>
     </ul>
   </article>
 
@@ -3018,8 +2894,7 @@ const tiles = (n, vids = [], favs = []) => Array.from({ length: n }, (_, i) =>
   }${vids.includes(i) ? `<span class="dur">${durs[i % durs.length]}<svg class="i"><use href="#i-play"/></svg></span>` : ""}</div>`).join("");
 
 fill("person-avatar", face(2, 40));
-fill("person-faces", [2, 2, 2, 2, 2, 2].map(i => face(i, 44)).join(""));
-fill("person-unsure", [6, 4].map(i => face(i, 36)).join(""));
+fill("person-faces", [6, 4, 1].map(i => face(i, 36)).join(""));
 // Months below the fold, so a scrolled Album and Person can pin their second month. They put the seed back, so no later photo changes color.
 const keepSeed = fn => { const s = seed; const r = fn(); seed = s; return r; };
 fill("person-photos", [["October 2026", 5, [3], [1]], ["August 2026", 4, [2], []], ["March 2026", 3, [], []]]
@@ -3043,9 +2918,13 @@ fill("videos", [["October 2026", 5], ["September 2026", 7], ["August 2026", 6]]
   .map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [...Array(n).keys()], [1])}</div></section>`).join("")
   + keepSeed(() => [["July 2026", 6]]
   .map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [...Array(n).keys()], [1])}</div></section>`).join("")));
+// Library rows: each ends with a round arrow that opens the whole list
 fill("albums", [["Camera", "1,412"], ["Screenshots", "214"], ["Telegram", "96"], ["WhatsApp Images", "58"], ["Downloads", "33"], ["Instagram", "21"]]
-  .map(([n, c]) => cover(n, c)).slice(0, 3).join("")); // all 6 drawn, so the photos further down keep their colors
-fill("places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"]].map(([n, c]) => cover(n, c)).join(""));
+  .map(([n, c]) => `<div><div class="cov" style="background:${photo()}"></div><div><b>${n}</b><span>${c}</span></div></div>`).join("")
+  + `<a href="#" class="row-end" aria-label="All albums"><svg class="i"><use href="#i-chevron"/></svg></a>`);
+fill("places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"]].map(([n, c]) => cover(n, c)).join("")
+  + keepSeed(() => cover("Lakeside", "40"))
+  + `<a href="#" class="row-end" aria-label="All places"><svg class="i"><use href="#i-chevron"/></svg></a>`);
 
 fill("viewer-people", [[0, "Me"], [4, null]]
   .map(([i, n]) => `<div class="person">${face(i, 72)}${n ?? '<span class="unnamed">Add name</span>'}</div>`).join("")
@@ -3093,34 +2972,6 @@ fill("cover-grid", Array.from({ length: 16 }, (_, i) => `<div class="pcard${i ==
 const shot = photo();
 document.querySelectorAll("[data-shot]").forEach(el => el.style.background = shot);
 document.querySelectorAll("[data-photo]").forEach(el => el.style.background = photo());
-// Editor: every figure is one state of the same screen
-const editor = (id, { tab = "crop", crop = "", grid = "", a = 0, ratio = "Free", img = "", edited = true, saving = false, dialog = "" }) => fill(id + "-phone", `
-  <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-  <div class="ebar">
-    <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-    <button class="text-btn"${edited && !saving ? "" : " disabled"}>Reset</button>
-    <button class="pill-btn"${edited ? "" : " disabled"}>${saving ? "Saving…" : "Save copy"}</button>
-  </div>
-  <div class="estage"><div class="pic"><div class="img" style="background:${shot};${img}"></div>${tab == "crop" ? `<div class="crop ${grid}" style="${crop}"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>` : ""}</div></div>
-  <div class="etools">${tab == "crop" ? `
-    <div class="drow">
-      <button class="icon-btn" aria-label="Flip"><svg class="i"><use href="#i-flip"/></svg></button>
-      <div class="dial">${a}°<div class="ticks" style="--a:${a}"></div></div>
-      <button class="icon-btn" aria-label="Rotate 90° left"><svg class="i"><use href="#i-rotate"/></svg></button>
-    </div>
-    <div class="chips">${["Free", "Original", "1:1", "3:4", "9:16"].map(r => `<button class="chip${r == ratio ? " on" : ""}">${r}</button>`).join("")}</div>` : `
-    <div class="aslide"><div class="atrack"><div style="left:50%; width:12%"></div><i style="left:62%"></i></div><b>+24</b></div>
-    <div class="atools">${[["auto", "Auto"], ["brightness", "Brightness", " on changed"], ["contrast", "Contrast"], ["warmth", "Warmth", " changed"], ["drop", "Saturation"]]
-      .map(([i, t, c = ""]) => `<button class="atool${c}"><span><svg class="i"><use href="#i-${i}"/></svg></span>${t}</button>`).join("")}</div>`}
-  </div>
-  <div class="bottom"><nav>${["Crop", "Adjust"].map(t => `<button class="tab${t.toLowerCase() == tab ? " on" : ""}"><span class="pill">${t}</span></button>`).join("")}</nav><div class="handle"></div></div>${dialog}`);
-editor("editor", { edited: false });
-editor("editor-crop", { crop: "inset:16% 0 0 14%", grid: "thirds" });
-editor("editor-ratio", { crop: "inset:12.5% 0", ratio: "1:1" });
-editor("editor-straighten", { grid: "fine", a: 12, img: "transform:rotate(12deg) scale(1.26)" });
-editor("editor-adjust", { tab: "adjust", img: "filter:brightness(1.12) sepia(.08)" });
-editor("editor-discard", { crop: "inset:16% 0 0 14%", dialog: `<div class="scrim"><div class="dialog"><b>Discard your edits?</b><p>The photo stays as it was.</p><div class="dialog-btns"><button class="text-btn">Keep editing</button><button class="text-btn danger">Discard</button></div></div></div>` });
-editor("editor-saving", { crop: "inset:12.5% 0", ratio: "1:1", saving: true });
 document.getElementById("dim").style.background = `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), ${shot}`;
 document.getElementById("move-dim").style.background = document.getElementById("dim").style.background;
 document.getElementById("pet-dim").style.background = document.getElementById("dim").style.background;
@@ -3194,16 +3045,16 @@ searchDone.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-c
 const rescan = document.getElementById("rescan-phone");
 rescan.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 document.getElementById("person-more-phone").prepend(...[...document.querySelector("#person .phone").children].map(n => n.cloneNode(true)));
+const personNone = document.getElementById("person-none-phone");
+personNone.prepend(...[...document.querySelector("#person .phone").children].map(n => n.cloneNode(true)));
+personNone.querySelector(".facebar").remove();
 const unnamed = document.getElementById("person-unnamed-phone");
 unnamed.prepend(...[...document.querySelector("#person .phone").children].map(n => n.cloneNode(true)));
 unnamed.querySelector(".subbar .title b").outerHTML = `<b class="add">Add name</b>`;
-unnamed.querySelector(".head .hint").textContent = "96 faces match this person";
-unnamed.querySelector(".review-text span").textContent = "12 to check";
 document.getElementById("hide-many-phone").prepend(...[...document.querySelector("#people-select-mixed .phone").children].map(n => n.cloneNode(true)));
 document.getElementById("hide-phone").prepend(...[...document.querySelector("#person .phone").children].map(n => n.cloneNode(true)));
-// Pet: like a person, a row of matching pet pictures and no Unsure card. Its More and Hide sit on it.
+// Pet: like a person, nothing to review, so no row. Its More and Hide sit on it.
 fill("pet-avatar", pet(0, 40));
-fill("pet-pictures", [0, 0, 0, 0, 0, 0].map(i => pet(i, 44)).join(""));
 fill("pet-photos", keepSeed(() => [["October 2026", 4, [], [0]], ["September 2026", 6, [2], []], ["July 2026", 5, [], []]]
   .map(([m, n, v, f]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, v, f)}</div></section>`).join("")));
 document.getElementById("pet-more-phone").prepend(...[...document.querySelector("#pet .phone").children].map(n => n.cloneNode(true)));
@@ -3282,7 +3133,9 @@ fill("person-scrolled-list", document.querySelector("#person .scroll").innerHTML
 // Categories and Category: filled last so the photos above keep their colors.
 const categories = [["Pets", "412"], ["Food", "174"], ["Selfies", "96"], ["Group photos", "71"], ["Documents", "58"], ["Night", "44"],
   ["Sunsets", "41"], ["Memes", "33"], ["Beach", "27"], ["Snow", "19"], ["Flowers", "12"], ["Cars", "6"]];
-fill("library-categories", categories.slice(0, 3).map(([n, c]) => cover(n, c)).join(""));
+fill("library-categories", categories.slice(0, 3).map(([n, c]) => cover(n, c)).join("")
+  + keepSeed(() => categories.slice(3, 6).map(([n, c]) => cover(n, c)).join(""))
+  + `<a href="#" class="row-end" aria-label="All categories"><svg class="i"><use href="#i-chevron"/></svg></a>`);
 fill("category-grid", categories.map(([n, c]) => cover(n, c)).join(""));
 document.getElementById("hit-category").style.background = photo();
 fill("category-photos", [["October 2026", 6], ["September 2026", 4], ["July 2026", 7]]
@@ -3293,7 +3146,6 @@ fill("album-videos-list", onlyVideos([["October 2026", 4], ["September 2026", 5]
 fill("person-videos-avatar", face(2, 40));
 fill("person-videos-list", document.querySelector("#person .scroll").innerHTML);
 const pv = document.getElementById("person-videos-list");
-pv.querySelectorAll(".head")[1].querySelector(".hint").textContent = "6 · by date";
 pv.querySelector("#person-photos").innerHTML = onlyVideos([["October 2026", 4], ["March 2026", 2]]);
 for (const id of ["album-photos", "person-scrolled-list", "videos", "favorites-grid"]) {
   const list = document.getElementById(id), secs = list.querySelectorAll(".month-sec");
@@ -3341,16 +3193,11 @@ function markRail() {
 addEventListener("scroll", markRail, { passive: true });
 addEventListener("resize", markRail);
 markRail();
-// Proposals (2 Dec): the same photos as the current screens where they exist
-keepSeed(() => {
-  fill("library-new-albums", [["Camera", "1,412"], ["Screenshots", "214"], ["Telegram", "96"], ["WhatsApp Images", "58"]]
-    .map(([n, c]) => `<div><div class="cov" style="background:${photo()}"></div><div><b>${n}</b><span>${c}</span></div></div>`).join(""));
-  fill("library-new-places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"], ["Lakeside", "40"]].map(([n, c]) => cover(n, c)).join(""));
-  fill("library-new-categories", categories.slice(0, 6).map(([n, c]) => `<span class="chip">${n} <span class="n">${c}</span></span>`).join(""));
-});
-fill("person-new-avatar", face(2, 40));
-fill("person-new-faces", [2, 2, 2].map(i => face(i, 36)).join(""));
-fill("person-new-photos", document.getElementById("person-photos").innerHTML);
+// Library, rows at their end: a copy of Library with the album and place rows scrolled all the way
+const libEnd = document.getElementById("library-end-phone");
+libEnd.prepend(...[...document.querySelector("#library .phone").children].map(n => n.cloneNode(true)));
+libEnd.querySelectorAll(".albums-big, .places-wide").forEach(r => r.scrollLeft = r.scrollWidth);
+libEnd.querySelector(".scroll").scrollTop = 170; // Categories clear the bottom bar, the album row still shows
 </script>
 
 </body>

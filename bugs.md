@@ -136,6 +136,17 @@ Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%
 
 Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
 
+## "Allow access" does nothing after two no's
+
+Photos and Favorites without photo access show "Allow access", which asks Android again. After the user taps "Don't allow" twice, Android stops showing the request, so the button does nothing and the app is stuck.
+
+Steps:
+1. Fresh install of the debug app, tap "Don't allow" on the photos request.
+2. Tap "Allow access", tap "Don't allow" again.
+3. Tap "Allow access": nothing happens.
+
+Fix ideas: when Android will not ask (`shouldShowRequestPermissionRationale` is false after a denial), the button says "Open settings" and opens the app's settings page. Build it with the new screen, mockup `#photos-access`.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
