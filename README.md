@@ -17,7 +17,8 @@ No cloud. No account. No trackers.
 
 [Download](#install) · [Features](#features) · [All screens](https://homerklp.github.io/Memoria-Photo/design.html) · [Privacy](#privacy) · [Build](#build-from-source)
 
-<img src="docs/img/library.png" width="360" alt="The Library screen: people, Help recognize, albums and places">
+<img src="docs/img/library-top.png" width="300" alt="The Library screen, top: people and pets, Help recognize, albums and places">
+<img src="docs/img/library-bottom.png" width="300" alt="The Library screen, bottom: places, categories and shortcuts">
 
 </div>
 

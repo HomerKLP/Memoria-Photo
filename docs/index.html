@@ -13,7 +13,7 @@
 <meta property="og:title" content="Memoria Photo">
 <meta property="og:description" content="The gallery that knows your people, and tells no one. On-device face recognition for Android.">
 <meta property="og:url" content="https://homerklp.github.io/Memoria-Photo/">
-<meta property="og:image" content="https://homerklp.github.io/Memoria-Photo/img/library.png">
+<meta property="og:image" content="https://homerklp.github.io/Memoria-Photo/img/library-top.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -60,6 +60,8 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .get { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 10px 20px; border-radius: 22px; margin-right: 8px; }
 
 figure { float: right; width: 230px; margin: 6px 0 16px 28px; }
+figure.pair { float: none; width: auto; margin: 24px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 230px)); justify-content: center; gap: 16px; }
+figure.pair figcaption { grid-column: 1 / -1; }
 figure img { display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--line); }
 figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; text-align: center; }
 
@@ -93,9 +95,10 @@ footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 20px;
 <p><a class="get" href="https://github.com/HomerKLP/Memoria-Photo/releases/latest">Download the APK</a> or read the <a href="https://github.com/HomerKLP/Memoria-Photo">source on GitHub</a>.</p>
 
 <h2>What it does</h2>
-<figure>
-  <img src="img/library.png" width="720" height="1600" alt="The Library screen: people, Help recognize, albums and places">
-  <figcaption>The Library tab. The photos are AI-generated.</figcaption>
+<figure class="pair">
+  <img src="img/library-top.png" width="720" height="1600" alt="The Library screen, top: people and pets, Help recognize, albums and places">
+  <img src="img/library-bottom.png" width="720" height="1600" alt="The Library screen, bottom: places, categories and shortcuts">
+  <figcaption>The Library tab, top and bottom. The photos are AI-generated.</figcaption>
 </figure>
 <ul>
   <li>Shows the photos already on your phone by day and month, with a slider to jump through the years.</li>
