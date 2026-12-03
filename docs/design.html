@@ -188,7 +188,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .place b { font-weight: 500; font-size: 13px; }
 .place span { font-size: 12px; opacity: .9; }
 .places.all { gap: 8px; padding: 8px 16px 24px; }
-.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 28px 16px 24px; }
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 40px 16px 24px; }
 .shortcut { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); }
 .shortcut svg.i { fill: var(--accent); }
 .shortcut b { display: block; font-weight: 500; }
@@ -233,7 +233,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .row .row-end { align-self: flex-start; margin-top: 12px; } /* on the 72 px faces */
 .row-end svg.i { width: 24px; height: 24px; color: var(--accent); }
 .places-wide { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
-.places-wide .place { flex: none; box-sizing: border-box; width: 128px; aspect-ratio: 4 / 3; } /* not the album columns: each row cuts its last tile elsewhere */
+.places-wide .place { flex: none; box-sizing: border-box; width: 153px; aspect-ratio: 4 / 3; } /* not the album columns: each row cuts its last tile elsewhere */
 /* Library heads: an arrow instead of See all, a 40 px target that keeps the head's height */
 .head a.go { width: 40px; height: 40px; margin: -10px -12px -10px 0; justify-content: center; }
 .head a.go svg.i { width: 24px; height: 24px; }
@@ -618,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">People &amp; pets on Library ends like the other rows: after 12, a round arrow (<a href="#library-people-end">People &amp; pets at its end</a>).</p>
+  <p class="latest">Library Places tiles are 153 × 115, as tall as the Categories tiles, and the shortcuts sit 40 px below the last row (<a href="#library">Library</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1237,7 +1237,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Library: big album covers lead, places are smaller wide tiles, categories smaller tall ones. The head's arrow opens the whole list</figcaption>
+      <figcaption>Library: big album covers lead, places are wide tiles as tall as the categories, which are narrower. The head's arrow opens the whole list</figcaption>
     </figure>
     <figure id="library-end">
       <div class="phone" id="library-end-phone"></div>

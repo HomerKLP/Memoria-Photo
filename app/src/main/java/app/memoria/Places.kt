@@ -106,7 +106,7 @@ fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = e
         .sortedByDescending { it.tiles.size }
 }
 
-/** Library's Places row: up to 12 towns, most photos first, as 128 x 96 dp tiles (4:3), then the round arrow. null (loading) or no places yet: grey tiles hold the space. */
+/** Library's Places row: up to 12 towns, most photos first, as 153 x 115 dp tiles (4:3, the height of the Categories tiles), then the round arrow. null (loading) or no places yet: grey tiles hold the space. */
 @Composable
 fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) {
     val shown: List<Place?> = places?.take(12)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
@@ -117,8 +117,8 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(shown) { p ->
-            if (p == null) CoverTile(null, "", "", Modifier.width(128.dp), ratio = 4 / 3f)
-            else CoverTile(p.cover, p.name, "${p.tiles.size}", Modifier.width(128.dp).clickable { onOpen(p.id) }, ratio = 4 / 3f)
+            if (p == null) CoverTile(null, "", "", Modifier.width(153.dp), ratio = 4 / 3f)
+            else CoverTile(p.cover, p.name, "${p.tiles.size}", Modifier.width(153.dp).clickable { onOpen(p.id) }, ratio = 4 / 3f)
         }
         if (places.orEmpty().isNotEmpty()) item { RowEnd(onSeeAll) }
     }
