@@ -1,11 +1,5 @@
 # Roadmap
 
-Open-source Android gallery. All photo processing and AI runs on the phone: photos and face data never leave it, the face models download once on first run, no accounts, ads, trackers or analytics. The internet is used only for optional comfort features — map tiles for the photo map, update checks, and that one-time model download — never to upload or analyze photos. Face data stays in a local DB, with export and import for backup.
-
-Released (0.15.0). This file lists open work only, most important first. What is done and why each call was made: `decisions.md` and git.
-
-**Index upgrades:** a new index step (search labels, OCR, video towns) fills in only what an existing index is missing (the catch-up pass in `IndexWorker`). Never re-index from scratch, so names, merges, hidden people, covers and answers stay.
-
 ## Open, most important first
 
 1. **Photos grid: pinch to resize.** Levels: days (never fewer than 3 photos a row), pinch out to months, then to years (the top level), with an animation between levels. Month and year views are not in the mockup yet: design first. Pinch must take two-finger moves, or the tab pager slides to Library.
@@ -20,11 +14,10 @@ Released (0.15.0). This file lists open work only, most important first. What is
 10. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 11. **Sheets, menus and dialogs: smooth in and out.** The `Menu` part (`Ui.kt`) has no motion yet.
 12. **Search: two people at once, and a results grid** instead of one list of hits.
-13. **Check the session updater on the phone:** it ships in 0.12.0, so only an update from 0.12.0 or later tests it. Install shows no chooser and no screen, the app closes and updates, data kept. Built 2026-11-23, see `decisions.md`. With it: a Settings open an hour after installing finds a release newer than the installed one.
-14. **Play Protect warning:** the app is not registered with Google's developer verification, so installs and updates warn. No permission of ours is on Play Protect's list, so code can't fix it. From 2027 (global), an unregistered app can't be installed or updated on certified phones without Android's "advanced flow" or adb, so the in-app updater stops working. Fixes: full Android Developer Console account ($25, government ID and proof of address), then register `app.memoria` with the release key's SHA-256 (50+ installs: an `assets/adi-registration.properties` snippet in a release). Free limited account: 20 named devices only. A false "Harmful app blocked" can be appealed (support.google.com/googleplay/android-developer/contact/protectappeals). README warns about it (2026-11-26); registering stays the user's call before 2027.
-15. **A file that breaks on a real phone gets a made-up copy of the same kind in the test files first,** then the fix. The real file is personal, so it never goes in the repo.
-16. **Place covers: small towns can still pick a portrait or a dull shot.** A selfie / group demotion is the next step if it bothers.
-17. **Drag and drop: a manual order.** Long-press and drag a photo to a new spot inside an album, so a manual sort works next to the date sort. Later the same drag could order the albums themselves. The order is saved on the phone (folders are MediaStore buckets, so it needs its own table). Design first: the drag, the drop target, auto-scroll at the edge. Open: does it work in Library too (see Open questions).
+13. **Play Protect warning:** the app is not registered with Google's developer verification, so installs and updates warn. No permission of ours is on Play Protect's list, so code can't fix it. From 2027 (global), an unregistered app can't be installed or updated on certified phones without Android's "advanced flow" or adb, so the in-app updater stops working. Fixes: full Android Developer Console account ($25, government ID and proof of address), then register `app.memoria` with the release key's SHA-256 (50+ installs: an `assets/adi-registration.properties` snippet in a release). Free limited account: 20 named devices only. A false "Harmful app blocked" can be appealed (support.google.com/googleplay/android-developer/contact/protectappeals). README warns about it (2026-11-26); registering stays the user's call before 2027.
+14. **A file that breaks on a real phone gets a made-up copy of the same kind in the test files first,** then the fix. The real file is personal, so it never goes in the repo.
+15. **Place covers: small towns can still pick a portrait or a dull shot.** A selfie / group demotion is the next step if it bothers.
+16. **Drag and drop: a manual order.** Long-press and drag a photo to a new spot inside an album, so a manual sort works next to the date sort. Later the same drag could order the albums themselves. The order is saved on the phone (folders are MediaStore buckets, so it needs its own table). Design first: the drag, the drop target, auto-scroll at the edge. Open: does it work in Library too (see Open questions).
 
 ## Later
 
