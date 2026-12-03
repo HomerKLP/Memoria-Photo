@@ -1,7 +1,13 @@
 package app.memoria
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -349,6 +355,20 @@ fun SelectBar(
         if (onMove != null) SelectAction(R.drawable.ic_move, "Move", four, onMove)
         if (onLock != null) SelectAction(R.drawable.ic_lock, "Lock", four, onLock)
         SelectAction(R.drawable.ic_trash_line, "Delete", four, onDelete, danger = true)
+    }
+}
+
+/** The tabs or the Select bar at the bottom of a tab screen. They fade into each other. */
+@Composable
+fun BottomBar(selecting: Boolean, selectBar: @Composable () -> Unit, tabs: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        selecting, modifier.fillMaxWidth(),
+        // The box snaps to the new bar's height and both sit on its bottom edge, so the shorter bar never moves.
+        transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) using SizeTransform(clip = false) { _, _ -> snap() } },
+        contentAlignment = Alignment.BottomCenter,
+        label = "bottomBar",
+    ) { on ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (on) selectBar() else tabs() }
     }
 }
 

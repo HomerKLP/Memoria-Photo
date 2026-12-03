@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
@@ -61,6 +62,18 @@ class LayoutJumpTest {
     private fun SemanticsNodeInteraction.top(): Dp = getUnclippedBoundsInRoot().top
     private fun SemanticsNodeInteraction.width(): Dp = getUnclippedBoundsInRoot().let { it.right - it.left }
     private fun SemanticsNodeInteraction.height(): Dp = getUnclippedBoundsInRoot().let { it.bottom - it.top }
+    private fun SemanticsNodeInteraction.bottom(): Dp = getUnclippedBoundsInRoot().bottom
+
+    /** The tab screen's bottom bar as MainActivity builds it: four actions in the Select bar. */
+    @androidx.compose.runtime.Composable
+    private fun bottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
+        BottomBar(
+            selecting,
+            selectBar = { SelectBar(favorite = false, onShare = {}, onFavorite = {}, onDelete = {}, onLock = {}, modifier = Modifier.testTag("selectBar")) },
+            tabs = { Tabs({ 0f }, {}, {}, Modifier.testTag("tabs")) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
 
     private fun assertSame(name: String, before: Dp, after: Dp) =
         assertEquals("$name moved", before.value, after.value, 0.5f)
@@ -742,6 +755,35 @@ class LayoutJumpTest {
         assertSame("grid top", gridBefore, rule.onNodeWithTag("photosGrid").top())
         assertSame("tile", tileBefore, rule.onNodeWithTag("tile-$id").top())
         rule.onNodeWithText("1 selected").assertIsDisplayed()
+    }
+
+    /** The tabs fade out under the taller Select bar: while both show, the tabs must not move up. */
+    @Test fun bottomBar_startSelecting_tabsStayPut() {
+        var selecting by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+
+        val before = rule.onNodeWithTag("tabs").bottom()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { selecting = true }
+        rule.mainClock.advanceTimeBy(60)
+        assertSame("tabs bottom while fading out", before, rule.onNodeWithTag("tabs").bottom())
+        rule.mainClock.autoAdvance = true
+    }
+
+    /** Select mode ends: the tabs fade in while the taller Select bar fades out, and must not drop when it is gone. */
+    @Test fun bottomBar_cancelSelecting_tabsStayPut() {
+        var selecting by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+
+        val before = rule.onNodeWithTag("tabs").bottom()
+        rule.runOnUiThread { selecting = true }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { selecting = false }
+        rule.mainClock.advanceTimeBy(60)
+        assertSame("tabs bottom while fading in", before, rule.onNodeWithTag("tabs").bottom())
+        rule.mainClock.autoAdvance = true
+        assertSame("tabs bottom after the fade", before, rule.onNodeWithTag("tabs").bottom())
     }
 
     /** New photos arrive while the user is scrolled down: they land above, and the tile on screen stays put. */
