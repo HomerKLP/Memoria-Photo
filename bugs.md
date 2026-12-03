@@ -14,7 +14,7 @@ Fix ideas: fail `make layout` when the result XML has `tests="0"` or the log has
 
 ## Some People covers still look soft at 96 dp
 
-Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). `recutNarrowThumbs` cuts them again once, at the first index run of 0.14.0 (delete it in 0.16.0); on the debug app it fixed 2185 faces in 213 s. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).
+Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). 0.14.0 and 0.15.0 cut them again once (`recutNarrowThumbs`, deleted in 0.16.0); on the debug app it fixed 2185 faces in 213 s. A phone that skips both keeps them. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).
 
 Steps:
 1. Open Library > People & pets > See all.
@@ -263,3 +263,6 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-11-30 Viewer details stalled on the first swipe up after app start: the panel parsed the 139k-town list to name the place. It reads the saved `photo.town` now; a photo not indexed yet shows no Place.
 - 2026-11-30 Albums showed a blank screen for ~125 ms on its first open (debug). Library's start-up load now fills its cache.
 - 2026-11-30 Merge with summed every person's vectors on the main thread: ~21 ms of the sheet's slide-up (debug). The sums run on IO now.
+- 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
+- 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
+- 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.

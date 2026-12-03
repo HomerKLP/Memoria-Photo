@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
@@ -59,6 +62,18 @@ class LayoutJumpTest {
     private fun SemanticsNodeInteraction.top(): Dp = getUnclippedBoundsInRoot().top
     private fun SemanticsNodeInteraction.width(): Dp = getUnclippedBoundsInRoot().let { it.right - it.left }
     private fun SemanticsNodeInteraction.height(): Dp = getUnclippedBoundsInRoot().let { it.bottom - it.top }
+    private fun SemanticsNodeInteraction.bottom(): Dp = getUnclippedBoundsInRoot().bottom
+
+    /** The tab screen's bottom bar as MainActivity builds it: four actions in the Select bar. */
+    @androidx.compose.runtime.Composable
+    private fun bottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
+        BottomBar(
+            selecting,
+            selectBar = { SelectBar(favorite = false, onShare = {}, onFavorite = {}, onDelete = {}, onLock = {}, modifier = Modifier.testTag("selectBar")) },
+            tabs = { Tabs({ 0f }, {}, {}, Modifier.testTag("tabs")) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
 
     private fun assertSame(name: String, before: Dp, after: Dp) =
         assertEquals("$name moved", before.value, after.value, 0.5f)
@@ -268,6 +283,29 @@ class LayoutJumpTest {
         val before = rule.onNodeWithTag("peopleRow").height()
         rule.runOnIdle { data = library() }
         assertSame("People row height", before, rule.onNodeWithTag("peopleRow").height())
+    }
+
+    /** Every row loading to loaded (grey covers, tiles and circles to the real ones): nothing below the rows moves. */
+    @Test fun library_loadingToLoaded_shortcutsStayPut() {
+        var data by mutableStateOf<LibraryData?>(null)
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
+
+        val before = rule.onNodeWithText("Favorites").top()
+        rule.runOnIdle { data = library(places = listOf(Place(1, "Riverton", listOf(tile(1)))), categories = listOf(Category("pet", "Pets", emptyList(), tile(1), listOf(tile(1))))) }
+        assertSame("Favorites", before, rule.onNodeWithText("Favorites").top())
+    }
+
+    /** Rows scrolled to their end, where the shorter round arrow shows: no row changes height (mockup "Library, rows at their end"). */
+    @Test fun library_rowsAtTheirEnd_shortcutsStayPut() {
+        val tiles = listOf(tile(1))
+        val data = library(places = (1..4).map { Place(it, "Town $it", tiles) }, categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tile(1), tiles) })
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
+
+        val favorites = rule.onNodeWithText("Favorites").top()
+        val places = rule.onNodeWithText("Places").top()
+        for (row in listOf("albumRow", "placeRow", "categoryRow")) rule.onNodeWithTag(row).performScrollToNode(hasTestTag("rowEnd"))
+        assertSame("Places", places, rule.onNodeWithText("Places").top())
+        assertSame("Favorites", favorites, rule.onNodeWithText("Favorites").top())
     }
 
     @Test fun library_placesArriving_shortcutsStayPut() {
@@ -719,6 +757,35 @@ class LayoutJumpTest {
         rule.onNodeWithText("1 selected").assertIsDisplayed()
     }
 
+    /** The tabs fade out under the taller Select bar: while both show, the tabs must not move up. */
+    @Test fun bottomBar_startSelecting_tabsStayPut() {
+        var selecting by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+
+        val before = rule.onNodeWithTag("tabs").bottom()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { selecting = true }
+        rule.mainClock.advanceTimeBy(60)
+        assertSame("tabs bottom while fading out", before, rule.onNodeWithTag("tabs").bottom())
+        rule.mainClock.autoAdvance = true
+    }
+
+    /** Select mode ends: the tabs fade in while the taller Select bar fades out, and must not drop when it is gone. */
+    @Test fun bottomBar_cancelSelecting_tabsStayPut() {
+        var selecting by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+
+        val before = rule.onNodeWithTag("tabs").bottom()
+        rule.runOnUiThread { selecting = true }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { selecting = false }
+        rule.mainClock.advanceTimeBy(60)
+        assertSame("tabs bottom while fading in", before, rule.onNodeWithTag("tabs").bottom())
+        rule.mainClock.autoAdvance = true
+        assertSame("tabs bottom after the fade", before, rule.onNodeWithTag("tabs").bottom())
+    }
+
     /** New photos arrive while the user is scrolled down: they land above, and the tile on screen stays put. */
     @Test fun photos_newPhotosArriving_scrolledDown_keepsTilePut() {
         val old = (1L..80L).map { tile(it) }
@@ -848,13 +915,13 @@ class LayoutJumpTest {
             }
         }
 
-        // scroll past the "Photos" heading (grid index 2); it is off-screen while the scroll holds
+        // scroll past the first tile; it is off-screen while the scroll holds
         rule.onNodeWithTag("personPhotos").performScrollToIndex(35)
-        rule.onNodeWithText("Photos").assertDoesNotExist()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
 
         rule.runOnIdle { viewing = true }  // the viewer takes over the tree
         rule.runOnIdle { viewing = false } // back to the person
-        rule.onNodeWithText("Photos").assertDoesNotExist()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
 
     /**
@@ -971,6 +1038,19 @@ class LayoutJumpTest {
         val barBefore = rule.onNodeWithTag("topBar").height()
         rule.runOnIdle { videos = Videos(linkedMapOf("October 2026" to albumTiles(1, 4)), albumTiles(1, 4), 2_500_000_000L) }
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
+    }
+
+    /** No access: once Android stops asking, the button turns into Open settings; the title and text must not move. */
+    @Test fun photos_noAccess_blocked_textStaysPut() {
+        var blocked by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(null, granted = false, blocked = blocked) } } }
+
+        val title = rule.onNodeWithText("Allow access to your photos").top()
+        val text = rule.onNodeWithText("Memoria shows and sorts them on this phone. Nothing leaves it").top()
+        rule.runOnIdle { blocked = true }
+        rule.onNodeWithText("Open settings").assertExists()
+        assertSame("title", title, rule.onNodeWithText("Allow access to your photos").top())
+        assertSame("text", text, rule.onNodeWithText("Memoria shows and sorts them on this phone. Nothing leaves it").top())
     }
 
     /** Favorites: the month header is pinned, no day headings; loading must not move the screen's bar. */
@@ -1099,20 +1179,20 @@ class LayoutJumpTest {
         rule.onAllNodesWithTag("topBar").assertCountEquals(1)
     }
 
-    /** Person, selecting: the bar loses the face and More, but keeps its height; the faces and grid above the photos stay put. */
-    @Test fun personDetail_selecting_keepsTopBarAndFaces() {
-        val faces = (1L..6L).map { face(it) }
+    /** Person, selecting: the bar loses the face and More, but keeps its height; the Review row and grid stay put. */
+    @Test fun personDetail_selecting_keepsTopBarAndReviewRow() {
+        val faces = (1L..5L).map { face(it) } + face(6, 0.2f)
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
         rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
-        val facesBefore = rule.onNodeWithText("Faces").top()
+        val rowBefore = rule.onNodeWithText("Unsure faces").top()
         rule.runOnIdle { ids = setOf(1001L) }
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
         assertSame("grid top", gridBefore, rule.onNodeWithTag("personPhotos").top())
-        assertSame("faces", facesBefore, rule.onNodeWithText("Faces").top())
+        assertSame("Review row", rowBefore, rule.onNodeWithText("Unsure faces").top())
     }
 
     /** Person: "Add name" and a name are one line each, so naming the person must not move the grid. */
@@ -1143,7 +1223,7 @@ class LayoutJumpTest {
         assertSame("grid top", gridTop, rule.onNodeWithTag("personPhotos").top())
     }
 
-    /** Pet More: the pet screen has no Unsure card, and its menu must not move the bar or the grid either. */
+    /** Pet More: the pet screen has no Review row, and its menu must not move the bar or the grid either. */
     @Test fun petMore_opening_keepsContentPut() {
         val pictures = (1L..6L).map { FaceVec(it, it, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, null, pet = true) }
         val pet = Person(pictures, pictures.first(), 1, "Murka")
@@ -1321,7 +1401,7 @@ class LayoutJumpTest {
         assertSame("title after the tag", title, rule.onNodeWithText("Sat, 11 Oct").top())
     }
 
-    /** Another app's file: the empty More slot and the blank time line keep Back, the title and the action row where they are. */
+    /** Another app's file: the empty More slot keeps Back, the title's centre and the action row where they are; "No date" alone sits centred in the bar. */
     @Test fun viewer_foreign_keepsTheBarsPut() {
         var foreign by mutableStateOf(false)
         rule.setContent {
@@ -1339,7 +1419,8 @@ class LayoutJumpTest {
         rule.runOnIdle { foreign = true }
         assertSame("Back", back, rule.onNodeWithContentDescription("Back").top())
         val noDate = rule.onNodeWithText("No date").getUnclippedBoundsInRoot()
-        assertSame("title top", title.top, noDate.top)
+        val backBox = rule.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        assertEquals("title centred on Back", ((backBox.top + backBox.bottom) / 2).value, ((noDate.top + noDate.bottom) / 2).value, 0.5f)
         assertEquals("title centre", ((title.left + title.right) / 2).value, ((noDate.left + noDate.right) / 2).value, 0.5f)
         assertSame("action row", share, rule.onNodeWithContentDescription("Share").top())
     }

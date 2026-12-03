@@ -42,7 +42,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -145,7 +144,7 @@ fun MergeContent(
             FaceImage(person.cover, Modifier.size(48.dp).clip(CircleShape))
             Column(Modifier.padding(start = 16.dp)) {
                 Text("Merge with ${person.name?.takeIf { it.isNotBlank() } ?: if (person.pet) "this pet" else "this person"}", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Pick the same ${if (person.pet) "pet" else "person"}, most alike first", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Pick the same ${if (person.pet) "pet" else "person"}, most alike first", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))

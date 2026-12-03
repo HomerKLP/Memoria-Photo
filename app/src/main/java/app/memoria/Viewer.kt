@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +46,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -203,7 +205,7 @@ fun Viewer(
     }
     // Tap the photo: the bars and the system bars hide, so only the photo is left. Tap again brings them back.
     var barsVisible by remember { mutableStateOf(true) }
-    // Light bar icons on the dark viewer, dark again when it closes
+    // Light bar icons on the dark viewer; on close they follow the app's theme
     val activity = LocalView.current.context as Activity
     val window = activity.window
     // The viewer turns with the phone, the rest of the app stays portrait (manifest, ROADMAP).
@@ -213,6 +215,7 @@ fun Viewer(
         onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     }
     val barIcons = APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS
+    val appDark by rememberUpdatedState(ThemeMode.current.dark(isSystemInDarkTheme()))
     // 0: the photo sits in its grid tile, 1: full screen. It grows on open and shrinks back on close.
     val shown = remember { Animatable(0f) }
     // A spring from rest: the old front-loaded 300 ms curve did half the motion in one frame, so it looked skipped
@@ -250,12 +253,12 @@ fun Viewer(
     LaunchedEffect(details) { if (!details) listY.snapTo(0f) }
     val coast = rememberSplineBasedDecay<Float>()
     // Sideways the system bars stay hidden for good: the screen is short, and the controls take that room
-    LaunchedEffect(details, barsVisible, dark, closing, land) {
+    LaunchedEffect(details, barsVisible, dark, closing, land, appDark) {
         val controller = window.insetsController ?: return@LaunchedEffect
         // Immersive: the bars slide out in 340 ms. The default behavior fades them over 1.5 s, so the status
         // bar stayed long after the viewer's own bars were gone (Android's InsetsController durations)
         controller.systemBarsBehavior = BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.setSystemBarsAppearance(if (!dark) barIcons else 0, barIcons)
+        controller.setSystemBarsAppearance(if (!dark && !appDark) barIcons else 0, barIcons)
         // the details keep the top bar, so the system bars show too
         if (!land && (details || barsVisible || closing)) controller.show(WindowInsets.Type.systemBars())
         else controller.hide(WindowInsets.Type.systemBars())
@@ -264,7 +267,7 @@ fun Viewer(
     var editedIn by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         onDispose {
-            window.insetsController?.setSystemBarsAppearance(barIcons, barIcons)
+            window.insetsController?.setSystemBarsAppearance(if (appDark) 0 else barIcons, barIcons)
             window.insetsController?.show(WindowInsets.Type.systemBars())
             window.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
             viewerTile = null

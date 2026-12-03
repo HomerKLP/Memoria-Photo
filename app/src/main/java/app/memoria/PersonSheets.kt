@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
 /**
@@ -78,7 +77,7 @@ fun ChangeCoverContent(person: Person, picked: Long?, onPick: (Long) -> Unit, on
             FaceImage(cover, Modifier.size(48.dp).clip(CircleShape))
             Column(Modifier.padding(start = 16.dp)) {
                 Text("Change cover", style = MaterialTheme.typography.titleLarge)
-                Text("${faces.size} ${if (person.pet) "picture" else "face"}${if (faces.size == 1) "" else "s"}, clearest first", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${faces.size} ${if (person.pet) "picture" else "face"}${if (faces.size == 1) "" else "s"}, clearest first", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -131,7 +130,7 @@ fun UnmergeContent(person: Person, parts: List<FaceVec>, picked: Set<Long>, onPi
             FaceImage(person.cover, Modifier.size(48.dp).clip(CircleShape))
             Column(Modifier.padding(start = 16.dp)) {
                 Text("Unmerge ${person.name?.takeIf { it.isNotBlank() } ?: if (person.pet) "this pet" else "this person"}", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Pick what to split off", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Pick what to split off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -174,7 +173,7 @@ fun NamePersonContent(person: Person, text: String, onText: (String) -> Unit, on
             FaceImage(person.cover, Modifier.size(48.dp).clip(CircleShape))
             Column(Modifier.padding(start = 16.dp)) {
                 Text(if (person.pet) "Name this pet" else "Name this person", style = MaterialTheme.typography.titleLarge)
-                Text("${person.photos} photo${if (person.photos == 1) "" else "s"}" + if (person.pet) "" else " · ${person.faces.size} face${if (person.faces.size == 1) "" else "s"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${person.photos} photo${if (person.photos == 1) "" else "s"}" + if (person.pet) "" else " · ${person.faces.size} face${if (person.faces.size == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))

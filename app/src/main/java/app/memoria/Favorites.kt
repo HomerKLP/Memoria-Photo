@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ fun groupFavorites(items: List<TimelineItem>): Favorites {
 fun FavoritesContent(
     favorites: Favorites?,
     granted: Boolean = true,
+    blocked: Boolean = false,
     onAsk: () -> Unit = {},
     onBack: () -> Unit = {},
     onOpen: (List<Tile>, Tile) -> Unit = { _, _ -> },
@@ -72,17 +72,14 @@ fun FavoritesContent(
             ) {
                 if (f != null && sel.orEmpty().size < f.all.size) TextButton({ pick.set(f.all.map { it.id }.toSet()) }) { Text("Select all") }
             }
-            else TopBar("Favorites", f?.let(::favoritesSubtitle), onBack = onBack)
+            else TopBar("Favorites", f?.let { favoritesSubtitle(it).ifEmpty { "0 photos" } }, onBack = onBack)
         }
         if (!granted) {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Text("Memoria needs access to your photos and videos.")
-                Button(onAsk, Modifier.padding(top = 12.dp)) { Text("Allow access") }
-            }
+            NoAccess(blocked, onAsk)
             return@Column
         }
         if (f != null && f.all.isEmpty()) {
-            Text("No favorites yet. Open a photo and tap the heart.", Modifier.padding(horizontal = 20.dp))
+            EmptyState(R.drawable.ic_favorite, "No favorites yet", "Open a photo and tap the heart")
             return@Column
         }
         val grid = rememberLazyGridState()

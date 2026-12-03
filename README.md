@@ -15,9 +15,10 @@ No cloud. No account. No trackers.
 ![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 
-[Download](#install) · [Features](#features) · [Privacy](#privacy) · [Build](#build-from-source)
+[Download](#install) · [Features](#features) · [All screens](https://homerklp.github.io/Memoria-Photo/design.html) · [Privacy](#privacy) · [Build](#build-from-source)
 
-<img src="docs/img/library.png" width="360" alt="The Library screen: people, Help recognize, albums and places">
+<img src="docs/img/library-top.png" width="300" alt="The Library screen, top: people and pets, Help recognize, albums and places">
+<img src="docs/img/library-bottom.png" width="300" alt="The Library screen, bottom: places, categories and shortcuts">
 
 </div>
 
@@ -76,6 +77,8 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Folders to skip:** keep some folders out of the index (faces, pets, search, places).
 - **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
 
+See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
+
 ## Supported formats
 
 Memoria plays and shows files with the phone's own decoders, so a codec works where your phone has one. These are tested on an emulator and on a real phone ([`media.tsv`](app/src/androidTest/assets/media.tsv)):
@@ -128,7 +131,6 @@ bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 - **Smart search:** type any words, like "the blue bike" or "cake with candles".
 - **Video compression** with no visible loss.
 - **Google Takeout import:** bring your old Google Photos home.
-- **Dark theme.**
 
 Full plan in [ROADMAP.md](ROADMAP.md).
 

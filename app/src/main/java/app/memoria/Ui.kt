@@ -1,7 +1,13 @@
 package app.memoria
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +79,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -206,9 +211,9 @@ fun TopBar(
         if (onBack != null) IconButton(onBack) { Icon(painterResource(backIcon), backLabel) }
         leading()
         Column(Modifier.weight(1f).then(if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontSize = 20.sp, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // "\u00A0" and not "": an empty string may measure to nothing and the line would collapse
-            if (subtitle != "") Text(subtitle ?: "\u00A0", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }
@@ -224,7 +229,7 @@ fun Note(icon: Int, text: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -259,14 +264,14 @@ fun ActionBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
             dangerIcon?.let { Icon(painterResource(it), null, Modifier.size(20.dp), tint = content) }
-            Text(dangerLabel, color = content, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(dangerLabel, color = content, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyLarge)
         }
         Row(
             Modifier.weight(1f).height(52.dp).clip(CircleShape).background(primaryBg).clickable(enabled = primaryEnabled, onClick = onPrimary),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(painterResource(primaryIcon), null, Modifier.size(20.dp), tint = primaryContent)
-            Text(primaryLabel, color = primaryContent, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(primaryLabel, color = primaryContent, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -321,7 +326,7 @@ private fun TabButton(label: String, on: Float, selected: Boolean, onClick: () -
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            label, style = MaterialTheme.typography.bodyMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = lerp(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface, on),
         )
     }
@@ -353,18 +358,31 @@ fun SelectBar(
     }
 }
 
+/** The tabs or the Select bar at the bottom of a tab screen. They fade into each other. */
+@Composable
+fun BottomBar(selecting: Boolean, selectBar: @Composable () -> Unit, tabs: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        selecting, modifier.fillMaxWidth(),
+        // The box snaps to the new bar's height and both sit on its bottom edge, so the shorter bar never moves.
+        transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) using SizeTransform(clip = false) { _, _ -> snap() } },
+        contentAlignment = Alignment.BottomCenter,
+        label = "bottomBar",
+    ) { on ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (on) selectBar() else tabs() }
+    }
+}
+
 @Composable
 internal fun SelectAction(icon: Int, label: String, four: Boolean, onClick: () -> Unit, danger: Boolean = false) {
     val color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val button = Modifier.width(if (four) 76.dp else 104.dp).height(if (four) 52.dp else 40.dp).clip(CircleShape).clickable(onClick = onClick)
-    // lineHeight set: the default 24 sp line pushes the icon and label up in the 52 dp button (mockup: gap 2px)
     if (four) Column(button, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint = color)
-        Text(label, color = color, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = color, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 1)
     }
     else Row(button, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint = color)
-        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -374,9 +392,9 @@ fun EmptyState(icon: Int, title: String, text: String, modifier: Modifier = Modi
         modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.surfaceVariant)
-        Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium, fontSize = 20.sp)
-        Text(text, Modifier.padding(top = 10.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Icon(painterResource(icon), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
+        Text(text, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (button != null) PillButton(button, onButton, modifier = Modifier.padding(top = 10.dp))
     }
 }
@@ -432,7 +450,7 @@ fun MonthHeading(text: String, key: Any, grid: LazyGridState, below: Dp) {
                 .shadow(6.dp, CircleShape, spotColor = pillShadow)
                 .background(MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.94f), CircleShape)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
         )
         else Text(text, Modifier.padding(start = 16.dp, bottom = below), style = MaterialTheme.typography.titleLarge)
     }
@@ -517,7 +535,7 @@ fun MonthSlider(
                         .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(months.getOrNull(i).orEmpty(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                    Text(months.getOrNull(i).orEmpty(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -658,7 +676,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifi
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Icon(painterResource(item.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(item.label, Modifier.weight(1f), fontSize = 15.sp, maxLines = 1)
+                    Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     if (item.checked) Icon(painterResource(R.drawable.ic_check), "On", Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -712,7 +730,7 @@ fun FilterEmpty(filter: Filter, noun: String, modifier: Modifier = Modifier) {
     EmptyState(
         if (videos) R.drawable.ic_video else R.drawable.ic_photo,
         if (videos) "No videos here" else "No photos here",
-        "$noun has only ${if (videos) "photos" else "videos"}. Pick All or ${if (videos) "Photos" else "Videos"} to see them",
+        "$noun has only ${if (videos) "photos" else "videos"}",
         modifier,
     )
 }

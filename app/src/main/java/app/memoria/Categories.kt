@@ -5,19 +5,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -123,16 +125,21 @@ private suspend fun loadCategory(context: Context, id: String): Category? = with
     categories(listOf(tag), rows, photosByIds(context, ids), pets).firstOrNull()
 }
 
-/** Library's Categories row: the 3 with the most photos. null (loading) or none yet: grey tiles hold the space, like [PlaceRow]. */
+/** Library's Categories row: up to 12, most photos first, as 96 x 115 dp tiles (5:6), then the round arrow. null (loading) or none yet: grey tiles hold the space, like [PlaceRow]. */
 @Composable
-fun CategoryRow(categories: List<Category>?, onOpen: (String) -> Unit) {
-    val shown: List<Category?> = categories?.take(3)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        shown.forEach { c ->
-            if (c == null) CoverTile(null, "", "", Modifier.weight(1f))
-            else CoverTile(c.cover, c.name, "${c.tiles.size}", Modifier.weight(1f).clickable { onOpen(c.id) })
+fun CategoryRow(categories: List<Category>?, onOpen: (String) -> Unit, onSeeAll: () -> Unit) {
+    val shown: List<Category?> = categories?.take(12)?.takeIf { it.isNotEmpty() } ?: List(3) { null }
+    LazyRow(
+        Modifier.testTag("categoryRow").nestedScroll(keepDrag).fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(shown) { c ->
+            if (c == null) CoverTile(null, "", "", Modifier.width(96.dp), ratio = 5 / 6f)
+            else CoverTile(c.cover, c.name, "${c.tiles.size}", Modifier.width(96.dp).clickable { onOpen(c.id) }, ratio = 5 / 6f)
         }
-        repeat(3 - shown.size) { Spacer(Modifier.weight(1f)) }
+        if (categories.orEmpty().isNotEmpty()) item { RowEnd(onSeeAll) }
     }
 }
 

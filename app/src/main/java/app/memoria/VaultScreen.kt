@@ -235,7 +235,7 @@ fun NoScreenLockDialog(onCancel: () -> Unit, onSettings: () -> Unit) = AlertDial
     onDismissRequest = onCancel,
     icon = { Icon(painterResource(R.drawable.ic_lock), null) },
     title = { Text("Set a screen lock first") },
-    text = { Text("Locked photos open with this phone's own fingerprint or PIN, and it has none now.") },
+    text = { Text("Locked photos open with the phone's fingerprint or PIN.") },
     confirmButton = { TextButton(onSettings) { Text("Open settings") } },
     dismissButton = { TextButton(onCancel) { Text("Cancel") } },
 )
@@ -249,19 +249,19 @@ fun VaultKeyLostDialog(onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     icon = { Icon(painterResource(R.drawable.ic_lock), null) },
     title = { Text("The locked folder can't open") },
-    text = { Text("The key that opens it is gone from this phone. Locked photos cannot be opened again. They stay encrypted until the app's data is cleared.") },
+    text = { Text("Its key is gone from this phone, so locked photos are lost. Clearing the app's data frees their space.") },
     confirmButton = { TextButton(onClose) { Text("Close") } },
 )
 
 /** Move out, every time (mockup): the files show in the gallery and other apps again. Not red: nothing is lost. */
 @Composable
 fun MoveOutDialog(n: Int, videos: Int, onCancel: () -> Unit, onMove: () -> Unit) {
-    val (go, came, them) = if (n == 1) Triple("It goes", "the folder it", "it") else Triple("They go", "the folders they", "them")
+    val (go, folders, them) = if (n == 1) Triple("It goes", "its gallery folder", "it") else Triple("They go", "their gallery folders", "them")
     AlertDialog(
         onDismissRequest = onCancel,
         icon = { Icon(painterResource(R.drawable.ic_upload), null) },
         title = { Text("Move ${countWord(n, videos)} out?") },
-        text = { Text("$go back to the phone's gallery, in $came came from. Any app that can see your photos can open $them again.") },
+        text = { Text("$go back to $folders, where other apps can open $them.") },
         confirmButton = { TextButton(onMove) { Text("Move out") } },
         dismissButton = { TextButton(onCancel) { Text("Cancel") } },
     )
@@ -275,7 +275,7 @@ fun LockDialog(tiles: List<Tile>, onCancel: () -> Unit, onLock: () -> Unit) {
         onDismissRequest = onCancel,
         icon = { Icon(painterResource(R.drawable.ic_lock), null) },
         title = { Text("Lock ${countWord(tiles.size, tiles.count { it.duration != null })}?") },
-        text = { Text("$they the phone's gallery, so no other app can open $them. Clearing the app's data or uninstalling Memoria deletes $them completely.") },
+        text = { Text("$they the gallery, so no other app can open $them. Clearing the app's data or uninstalling Memoria deletes $them.") },
         confirmButton = { TextButton(onLock) { Text("Lock", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onCancel) { Text("Cancel") } },
     )
@@ -405,8 +405,9 @@ fun LockedContent(
             title = if (selecting) "${selected.size} selected" else "Locked folder",
             subtitle = when {
                 selecting -> "${count(items.size, "item")} · ${formatBytes(items.filter { it.id in selected }.sumOf { i -> i.size })}"
+                noLock -> "No screen lock"
                 !ready -> null // behind the unlock sheet: the count is not known yet
-                items.isEmpty() -> "Empty"
+                items.isEmpty() -> "0 items"
                 else -> "${count(items.size, "item")} · ${formatBytes(items.sumOf { it.size })}"
             },
             onBack = if (selecting) ({ onCancelSelect() }) else onBack,
@@ -419,13 +420,13 @@ fun LockedContent(
         when {
             noLock -> EmptyState(
                 R.drawable.ic_lock, "Set a screen lock first",
-                "The folder opens with this phone's own fingerprint or PIN, and it has none now. Anything already locked stays safe",
+                "The folder opens with the phone's fingerprint or PIN. Locked items stay safe",
                 button = "Open settings", onButton = onOpenSettings,
             )
             !ready -> Box(Modifier.weight(1f).fillMaxWidth())
             items.isEmpty() -> EmptyState(
                 R.drawable.ic_lock, "Nothing locked yet",
-                "Pick photos or videos and tap Lock, or lock one from the viewer's More. They leave your gallery and only open here",
+                "Select photos and tap Lock, or lock one from the viewer's More",
             )
             // the Select bar floats over the grid, so nothing moves when it comes in
             else -> Box(Modifier.weight(1f)) {
@@ -461,8 +462,8 @@ fun LockedContent(
         title = { Text("Locked folder") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Locked photos and videos are kept encrypted inside the app. They are not in the phone's gallery, its trash or any backup.")
-                Text("Clearing Memoria's data or uninstalling it deletes them completely.")
+                Text("Locked photos and videos are encrypted inside the app, with no backup.")
+                Text("Clearing Memoria's data or uninstalling it deletes them.")
             }
         },
         confirmButton = { TextButton({ info = false }) { Text("Got it") } },

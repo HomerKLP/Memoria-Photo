@@ -6,17 +6,15 @@ import android.provider.MediaStore
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,12 +23,15 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,25 +58,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.room.withTransaction
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * Help recognize, per docs/design.html: one unsure face at a time, "Is this X?". Yes keeps it with X, No rules X out
@@ -110,28 +106,39 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val q = queue
     val at = q?.let { l -> (pos until l.size).firstOrNull { l[it].first.id !in done } ?: l.size } ?: 0 // a fast double tap must not jump over the next face
     val current = q?.getOrNull(at)
+    // The cached People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
+    val settle = { changed: Map<Long, FaceVec?> ->
+        updateCached("people", PeopleData::class.java) { it.answered(changed) }
+        updateCached("library", LibraryData::class.java) { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
+    }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land
-    val answer: (suspend () -> Unit) -> Unit = { write -> scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; pos = at + 1 }
+    val answer: (Map<Long, FaceVec?>, suspend () -> Unit) -> Unit = { changed, write ->
+        scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; settle(changed); pos = at + 1
+    }
     HelpRecognizeContent(
         current, at, q?.size, skipped, onBack,
         onSkip = { skipped++; pos = at + 1 },
-        onNo = { face, person -> answer { removeTag(db, face, person) } },
+        onNo = { face, person -> answer(mapOf(face.id to null)) { removeTag(db, face, person) } },
         onYes = { face, person ->
-            val twins = person.twinsOf(face).map { it.id }
+            val twinFaces = person.twinsOf(face)
+            val twins = twinFaces.map { it.id }
             done += twins
-            answer { dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins) }
+            answer(twinFaces.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) {
+                dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins)
+            }
         },
         onSomeoneElse = { picking = true },
-        onNotFace = { face -> answer { dao.notFace(face.id) } },
+        onNotFace = { face -> answer(mapOf(face.id to null)) { dao.notFace(face.id) } },
     )
     if (picking && current != null) {
         val (face, person) = current
         WhoIsThisSheet(
             face, person, people.orEmpty() + added,
             onDismiss = { picking = false },
-            onPick = { to -> picking = false; answer { moveFace(db, face, person, to) } },
+            onPick = { to -> picking = false; answer(mapOf(face.id to null)) { moveFace(db, face, person, to) } },
         ) { name ->
             picking = false
+            settle(mapOf(face.id to null))
             pos = at + 1
             scope.launch {
                 val id = withContext(Dispatchers.IO + NonCancellable) { newPerson(db, face, person, name) }
@@ -157,56 +164,55 @@ fun HelpRecognizeContent(
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Help recognize", total?.let { "${min(at + 1, it)} of $it" }, onBack = onBack) {
-            if (current != null) TextButton(onSkip) { Text("Skip") }
+            if (current != null) TextButton(onSkip, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Skip") }
         }
         if (total != null && current == null) EmptyState(
             R.drawable.ic_check, "All done",
             if (skipped > 0) "$skipped skipped faces come back next time" else "New unsure faces show up after the next index run",
         )
-        if (current != null) Column(Modifier.verticalScroll(rememberScrollState())) {
+        if (current != null) {
             val (face, person) = current
-            FacePhoto(face)
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                FaceImage(face, Modifier.size(88.dp).clip(CircleShape))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                FacePhoto(face)
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FaceImage(face, Modifier.size(88.dp).clip(CircleShape))
+                    Text(
+                        if (person.name.isNullOrBlank()) "Is this the same person?" else "Is this ${person.name}?",
+                        Modifier.padding(start = 16.dp),
+                        style = MaterialTheme.typography.headlineMedium,
+                        maxLines = 2, // two lines fit next to the 88 dp face
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    if (person.name.isNullOrBlank()) AnnotatedString("Is this the same person?")
-                    else buildAnnotatedString {
-                        append("Is this ")
-                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(person.name) }
-                        append("?")
-                    },
-                    Modifier.padding(start = 16.dp),
-                    style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 32.sp),
-                    maxLines = 2, // two lines fit next to the 88 dp face, so a long name never moves the buttons
-                    overflow = TextOverflow.Ellipsis,
+                    "Known faces",
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    person.shownFaces.filter { it.sure }.sortedByDescending { it.quality }.take(5).forEach { FaceImage(it, Modifier.size(40.dp).clip(CircleShape)) }
+                }
             }
-            Text(
-                if (person.name.isNullOrBlank()) "This person's faces" else "${person.name}'s faces",
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Row(Modifier.padding(start = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                person.shownFaces.filter { it.sure }.sortedByDescending { it.quality }.take(5).forEach { FaceImage(it, Modifier.size(40.dp).clip(CircleShape)) }
-            }
-            ActionBar(
-                "No", R.drawable.ic_close, { onNo(face, person) },
-                "Yes", R.drawable.ic_check, { onYes(face, person) },
-                Modifier.padding(top = 8.dp),
-                danger = false,
-            )
-            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-                TextButton(onSomeoneElse) {
-                    Icon(painterResource(R.drawable.ic_person), null, Modifier.size(20.dp))
+            // the answers stay at the bottom, in thumb reach; only Yes takes the accent (mockup "Help recognize")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val plain = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                TextButton(onSomeoneElse, colors = plain) {
+                    Icon(painterResource(R.drawable.ic_person), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))
                     Text("Someone else")
                 }
-                TextButton({ onNotFace(face) }) {
-                    Icon(painterResource(R.drawable.ic_block), null, Modifier.size(20.dp))
+                TextButton({ onNotFace(face) }, colors = plain) {
+                    Icon(painterResource(R.drawable.ic_block), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))
                     Text("Not a face")
                 }
             }
+            ActionBar(
+                "No", R.drawable.ic_close, { onNo(face, person) },
+                "Yes", R.drawable.ic_check, { onYes(face, person) },
+                danger = false,
+            )
         }
     }
 }
@@ -291,7 +297,7 @@ fun WhoIsThisContent(
                         now.name.isNullOrBlank() -> if (face.pet) "Now with an unnamed pet" else "Now with an unnamed person"
                         else -> "Now tagged as ${now.name}"
                     },
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -321,7 +327,7 @@ fun WhoIsThisContent(
             ) {
                 FaceImage(p.cover, Modifier.size(40.dp).clip(CircleShape))
                 Text(p.name.orEmpty(), Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.photos} photo${if (p.photos == 1) "" else "s"}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${p.photos} photo${if (p.photos == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // rows hidden by the search keep their space here, where they were: a shorter list would
@@ -340,7 +346,7 @@ fun WhoIsThisContent(
                 Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
             }
             Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
-            Text(typed, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (onRemove != null) {
             HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)

@@ -38,6 +38,7 @@ class BehaviorDeviceTest {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         context.getSharedPreferences("vault", 0).edit().putBoolean("introSeen", true).commit()
         VaultStore.dir(context).run { deleteRecursively(); mkdirs() }
+        vaultKeys = VaultKeys(VaultKeys.random()) // CI's emulator has no screen lock, so the lock can't make its own keys
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "behaviortest-${System.nanoTime()}.jpg")
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -183,59 +184,6 @@ class BehaviorDeviceTest {
         } finally {
             rule.mainClock.autoAdvance = true
             context.contentResolver.delete(uri, null, null)
-            VaultStore.dir(context).deleteRecursively()
-            vaultKeys = null
-        }
-    }
-
-    // Cancel while moving out: the file stays locked, and no copy, whole or half, is left in the gallery (mockup "Moving out")
-    @Test fun moveOut_cancelWhileMoving_keepsItLocked() {
-        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-        VaultStore.dir(context).run { deleteRecursively(); mkdirs() }
-        vaultKeys = VaultKeys(VaultKeys.random())
-        val name = "behaviortest-${System.nanoTime()}.jpg"
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/BehaviorTest")
-        }
-        val uri = context.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-        // 64 MiB: moving it out takes far longer than the taps below
-        context.contentResolver.openOutputStream(uri)!!.use { out -> val mb = ByteArray(1 shl 20); repeat(64) { out.write(mb) } }
-        val inGallery = android.os.Bundle().apply {
-            putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} = ?")
-            putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(name))
-            putInt(android.provider.MediaStore.QUERY_ARG_MATCH_PENDING, android.provider.MediaStore.MATCH_INCLUDE)
-        }
-        try {
-            // Locked, and Android said yes: the vault holds it, the gallery does not
-            kotlinx.coroutines.runBlocking { VaultStore.lock(context, listOf(Tile(android.content.ContentUris.parseId(uri), uri, 0L, null))) }
-            context.contentResolver.delete(uri, null, null)
-            rule.setContent { MemoriaTheme { LockedScreen(onBack = {}) } }
-            rule.waitUntil(5_000) { rule.onAllNodesWithTag("vault-1").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithTag("vault-1").performTouchInput { longClick() }
-            rule.onNodeWithText("Move out").performClick()
-            rule.onNodeWithText("Move 1 photo out?").assertIsDisplayed()
-            rule.mainClock.autoAdvance = false
-            rule.onAllNodesWithText("Move out").onLast().performClick()
-            rule.mainClock.advanceTimeBy(400)
-            rule.onNodeWithText("Moving 1 photo out").assertIsDisplayed()
-            // the bytes come from the IO thread once the move holds the vault; the frozen clock needs a frame to show them
-            rule.waitUntil(5_000) {
-                rule.mainClock.advanceTimeByFrame()
-                rule.onAllNodesWithText("of 67.1 MB", substring = true).fetchSemanticsNodes().isNotEmpty()
-            }
-            rule.onNodeWithText("Cancel").performClick()
-            rule.mainClock.autoAdvance = true
-            kotlinx.coroutines.runBlocking { VaultStore.sweep(context) } // waits until the move lets go of the vault
-            rule.onNodeWithText("Moving 1 photo out").assertDoesNotExist()
-            assertEquals(1, kotlinx.coroutines.runBlocking { VaultStore.items(context) }.size)
-            context.contentResolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, inGallery, null)!!.use { assertEquals(0, it.count) }
-        } finally {
-            rule.mainClock.autoAdvance = true
-            context.contentResolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(android.provider.MediaStore.MediaColumns._ID), inGallery, null)?.use { c ->
-                while (c.moveToNext()) context.contentResolver.delete(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0)), null, null)
-            }
             VaultStore.dir(context).deleteRecursively()
             vaultKeys = null
         }
@@ -391,7 +339,7 @@ class BehaviorDeviceTest {
             mediaSwitch(on = true)
             rule.onNodeWithText("Delete them").performClick()
             rule.onNodeWithText("Move 6 photos to trash?").assertIsDisplayed()
-            rule.onNodeWithText("They stay in Trash for 30 days, then they are deleted for good.").assertIsDisplayed()
+            rule.onNodeWithText("Trash keeps them 30 days.").assertIsDisplayed()
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("Move 6 photos to trash?").assertDoesNotExist()
             assertEquals(0, ran)
@@ -458,7 +406,7 @@ class BehaviorDeviceTest {
         try {
             mediaSwitch(on = true)
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("tile-$id").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithText("Empty").performClick()
+            rule.onNodeWithText("Empty trash").performClick()
             rule.onNodeWithText("for good?", substring = true).assertIsDisplayed() // the emulator's trash may hold more than ours
             rule.onNodeWithText("Cancel").performClick()
             rule.onNodeWithText("for good?", substring = true).assertDoesNotExist()

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -198,24 +199,27 @@ enum class ThemeMode(val label: String, val icon: Int) {
 // The mockup's one font, Onest, bundled because some OEMs swap the system font. Screens pick a style below, never a fontFamily.
 private val onest = FontFamily(Font(R.font.onest_regular), Font(R.font.onest_medium, FontWeight.Medium), Font(R.font.onest_bold, FontWeight.Bold))
 
-// letterSpacing 0: the mockup has none, Material's 0.1-0.5 sp spread the text out
+// The mockup's type scale, the only text sizes in the app (ThemeTypeTest). Screens pick a role and may add a fontWeight.
+// Body lines are 1.4x the size like the mockup's `font: 14px/1.4`, titles 1.2x. letterSpacing 0: the mockup has none.
 private val type = Typography().run {
+    fun TextStyle.at(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
+        copy(fontFamily = onest, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp, fontWeight = weight)
     copy(
         displayLarge = displayLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
         displayMedium = displayMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
         displaySmall = displaySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
         headlineLarge = headlineLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineMedium = headlineMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = onest, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
-        titleSmall = titleSmall.copy(fontFamily = onest, letterSpacing = 0.sp), // the timeline's day headers, body text in the mockup
-        bodyLarge = bodyLarge.copy(fontFamily = onest, letterSpacing = 0.sp), // also the default for a Text with no style
-        bodyMedium = bodyMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(fontFamily = onest, letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontFamily = onest, letterSpacing = 0.sp),
-        labelMedium = labelMedium.copy(fontFamily = onest, letterSpacing = 0.sp),
-        labelSmall = labelSmall.copy(fontFamily = onest, letterSpacing = 0.sp),
+        headlineMedium = headlineMedium.at(28, 32, FontWeight.Bold), // Help recognize's question
+        headlineSmall = headlineSmall.at(22, 28, FontWeight.Bold), // the tabs' titles, dialog titles
+        titleLarge = titleLarge.at(20, 24, FontWeight.Bold), // screen, sheet and empty-screen titles, month headings
+        titleMedium = titleMedium.at(18, 22, FontWeight.Bold), // section headings
+        titleSmall = titleSmall.at(14, 20, FontWeight.Medium), // the timeline's day headers
+        bodyLarge = bodyLarge.at(16, 22), // the default for a Text with no style: menus, fields, big buttons
+        bodyMedium = bodyMedium.at(14, 20), // body text and row titles
+        labelLarge = labelLarge.at(14, 20, FontWeight.Medium), // Material's buttons
+        labelMedium = labelMedium.at(13, 18), // notes, names, links, chips
+        bodySmall = bodySmall.at(12, 17), // the grey second line
+        labelSmall = labelSmall.at(11, 15, FontWeight.Medium), // labels on photos
     )
 }
 

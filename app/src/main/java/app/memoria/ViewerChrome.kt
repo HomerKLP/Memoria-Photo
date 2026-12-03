@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // Bars fade fast: the tap must feel immediate. Material's default fade is a spring (~400 ms).
 private const val barsFadeMillis = 120
@@ -131,8 +130,9 @@ fun ViewerChrome(
                 IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), "Back", tint = onViewer) }
                 // As the mockup: the date sits between the two buttons, so the camera's side margin shifts it a little
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(title, color = onViewer, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text(subtitle, color = onViewer.copy(alpha = 0.7f), fontSize = 12.sp)
+                    Text(title, color = onViewer, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                    // no time ("No date"): the one line sits centred, not above a blank line
+                    if (subtitle.isNotEmpty()) Text(subtitle, color = onViewer.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
                 }
                 // a trashed, locked or other app's file has no More menu: its slot stays empty, so the date does not move
                 if (trashed || vault || foreign) Box(Modifier.size(48.dp))
@@ -199,7 +199,7 @@ private fun MotionTag() {
     ) {
         Icon(painterResource(R.drawable.ic_motion), null, Modifier.size(14.dp), tint = onViewer)
         Spacer(Modifier.width(4.dp))
-        Text("Motion photo", color = onViewer, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text("Motion photo", color = onViewer, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
     }
 }
 

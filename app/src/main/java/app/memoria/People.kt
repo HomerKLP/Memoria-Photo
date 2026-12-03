@@ -204,8 +204,8 @@ fun PeopleScreen(
             title = { Text("Hide ${name ?: if (p.pet) "this pet" else "this person"}?") },
             text = {
                 Text(
-                    if (p.pet) "${name ?: "This pet"} leaves People & pets, Library and search. Its pictures stay with it, so they never join another pet. Show it again from Settings, Hidden people & pets."
-                    else "${name ?: "This person"} leaves People, Library and search. Their faces stay with them, so they never join someone else. Show them again from Settings, Hidden people & pets.",
+                    if (p.pet) "${name ?: "This pet"} leaves People & pets, Library and search. Show it again in Settings, Hidden people & pets."
+                    else "${name ?: "This person"} leaves People & pets, Library and search. Show them again in Settings, Hidden people & pets.",
                 )
             },
             confirmButton = {
@@ -234,7 +234,7 @@ fun PeopleScreen(
             onDismissRequest = { hidingAll = null },
             icon = { Icon(painterResource(R.drawable.ic_block), null) },
             title = { Text("Hide $what?") },
-            text = { Text("They leave People & pets, Library and search. Show them again from Settings, Hidden people & pets.") },
+            text = { Text("They leave People & pets, Library and search. Show them again in Settings, Hidden people & pets.") },
             confirmButton = {
                 TextButton({
                     hidingAll = null
@@ -333,7 +333,7 @@ fun PeopleContent(
                 TopBar("Hidden people & pets", data?.let { if (hidden.isEmpty()) "None" else "${hidden.size} hidden" }, onBack = onBack)
                 LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
                     if (hidden.isNotEmpty()) item {
-                        Note(R.drawable.ic_info, "Not in People & pets, Library or search. Tap one, then Show person or Show pet", Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp))
+                        Note(R.drawable.ic_info, "Tap one, then Show person or Show pet in More", Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp))
                     }
                     items(hidden.chunked(4), key = { it.first().id }) { row ->
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -342,7 +342,7 @@ fun PeopleContent(
                         }
                     }
                     if (data != null && hidden.isEmpty()) item {
-                        EmptyState(R.drawable.ic_eye, "Nothing hidden", "Hide a person or a pet from their screen, they show up here")
+                        EmptyState(R.drawable.ic_eye, "Nothing hidden", "Hide a person or pet from their screen's More")
                     }
                 }
             } else {
@@ -359,7 +359,7 @@ fun PeopleContent(
                             people.takeIf { it > 0 }?.let { "$it ${if (it == 1) "person" else "people"}" },
                             pets.takeIf { it > 0 }?.let { "$it pet${if (it == 1) "" else "s"}" },
                         ).joinToString(" · ")
-                        TopBar("${picked.size} selected", kinds.ifEmpty { null }, onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel")
+                        TopBar("${picked.size} selected", kinds.ifEmpty { "0 people" }, onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel")
                     } else TopBar("People & pets", data?.summary, onBack = onBack) {
                         IconButton({ onSelect(emptyList()) }) { Icon(painterResource(R.drawable.ic_select), "Select") }
                     }

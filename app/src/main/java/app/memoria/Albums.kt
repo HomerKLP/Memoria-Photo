@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,9 +182,8 @@ fun NewAlbumTile(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            // lineHeight 1.4 like the mockup's body: a plain Text would take the ambient 24 sp line and push the two lines apart
-            Text("New album", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Pick photos", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("New album", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Pick photos", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -310,7 +308,7 @@ fun IgnoreFacesDialog(name: String?, onDismiss: () -> Unit, onConfirm: () -> Uni
     onDismissRequest = onDismiss,
     icon = { Icon(painterResource(R.drawable.ic_block), null) },
     title = { Text("Don't index $name?") },
-    text = { Text("Its photos leave the index: no faces, pets, search or places for them. People seen only here go away, names too. The photos stay.") },
+    text = { Text("Its photos get no faces, pets, search or places. People seen only here go away, names too. The photos stay.") },
     confirmButton = {
         TextButton(onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Don't index") }
     },

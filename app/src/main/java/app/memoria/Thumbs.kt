@@ -6,6 +6,7 @@ import android.graphics.ImageDecoder
 import android.os.CancellationSignal
 import android.util.LruCache
 import android.util.Size
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,20 +37,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.min
 
 // Bitmap pixels live outside the Java heap, so half its limit (128 MB here, ~15 screens of tiles) is safe.
 val thumbs = object : LruCache<Long, Bitmap>((Runtime.getRuntime().maxMemory() / 2).toInt()) {
@@ -64,13 +65,22 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
         if (top) spot[0]?.let { tileSpots[tile.id] = it }
         onDispose { spot[0]?.let { tileSpots.remove(tile.id, it) } }
     }
+    // selected: the photo shrinks to 86% with 12 dp corners, the tile keeps its size (mockup "Tile")
+    val shrink by animateFloatAsState(if (selected) 1f else 0f, label = "selected")
     Box(
         modifier.aspectRatio(1f)
             .onPlaced { spot[0] = it; if (top) tileSpots[tile.id] = it }
-            .drawWithContent { if (viewerTile != tile.id) drawContent() }
-            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary) else Modifier),
+            .drawWithContent { if (viewerTile != tile.id) drawContent() },
     ) {
-        Thumb(tile, Modifier.fillMaxSize())
+        Thumb(
+            tile,
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = 1 - 0.14f * shrink
+                scaleY = scaleX
+                shape = RoundedCornerShape((14 * shrink).dp)
+                clip = shrink > 0f
+            },
+        )
         if (selecting) {
             // the circle covers the heart while selecting (mockup "Tile")
             Box(
@@ -143,7 +153,7 @@ fun Thumb(tile: Tile, modifier: Modifier) {
         image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         tile.duration?.let { ms ->
             val s = ms / 1000
-            val shadow = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
+            val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
             Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("%d:%02d".format(s / 60, s % 60), style = shadow)
                 Icon(painterResource(R.drawable.ic_play), null, Modifier.size(14.dp), tint = Color.White)

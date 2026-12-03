@@ -67,7 +67,6 @@ internal fun decodeVault(text: String): List<VaultItem> = text.lines().filter { 
 
 object VaultStore {
     private const val manifestName = "manifest"
-    private const val thumbPx = 384
     private const val maxPhoto = 128L * 1024 * 1024 // a photo bigger than this is not decoded into memory
     // One change at a time: a sweep or a second lock mid-lock would drop files the manifest does not list yet
     private val busy = Mutex()
@@ -231,13 +230,32 @@ object VaultStore {
         val f = thumbFile(context, -id)
         if (!f.exists()) return null
         val bytes = bytes(keys, f) ?: return null
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val saved = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        // Older locks saved the camera's small preview: a sharp one is made from the photo, once
+        val short = minOf(saved.width, saved.height)
+        val tile = context.resources.displayMetrics.widthPixels / 3
+        if (short >= tile / 1.2f) return saved
+        val item = item(context, id)?.takeIf { it.duration == null } ?: return saved
+        // MediaStore's width can be 0, so the decode itself says whether the photo is bigger
+        val sharp = runCatching { decode(context, keys, item, tile) }.getOrNull()?.takeIf { minOf(it.width, it.height) > short } ?: return saved
+        runCatching {
+            val jpeg = ByteArrayOutputStream().also { sharp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+            val tmp = File(f.path + ".new") // a kill mid-write keeps the old thumbnail
+            Vault.encrypt(jpeg.inputStream(), tmp, keys)
+            tmp.renameTo(f)
+        }
+        return sharp
     }
 
     /** The photo itself, for the viewer: EXIF turn included, as MediaStore's own decode would. */
     fun photo(context: Context, id: Long): Bitmap? {
         val keys = vaultKeys ?: return null
         val item = item(context, id) ?: return null
+        return decode(context, keys, item, context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) })
+    }
+
+    /** Halves the photo while its short side stays [target] px or more. */
+    private fun decode(context: Context, keys: VaultKeys, item: VaultItem, target: Int): Bitmap? {
         if (item.size > maxPhoto) return null
         val bytes = bytes(keys, file(context, item.n)) ?: return null
         // The turn `plainSource` reads for a gallery photo: Android skips a DNG's and mishandles a HEIC's
@@ -247,8 +265,7 @@ object VaultStore {
             else -> 1
         }
         return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
-            val screen = context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
-            decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, screen))
+            decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, target))
         }.turnedBy(turn)
     }
 
@@ -265,7 +282,10 @@ object VaultStore {
                 ?: throw IOException("cannot read ${t.uri}")
             // A stale MediaStore row whose file is gone reads as an empty stream: never a 0-byte locked photo
             if (written == 0L) throw IOException("empty file ${t.uri}")
-            runCatching { context.contentResolver.loadThumbnail(t.uri, Size(thumbPx, thumbPx), null) }.getOrNull()?.let { bmp ->
+            // A photo's MediaStore thumbnail is often the camera's small preview (bugs.md), so the photo itself is decoded
+            val tile = context.resources.displayMetrics.widthPixels / 3
+            ((if (t.duration == null) runCatching { tileBitmap(context, t) }.getOrNull() else null)
+                ?: runCatching { context.contentResolver.loadThumbnail(t.uri, Size(tile, tile), null) }.getOrNull())?.let { bmp ->
                 val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
                 Vault.encrypt(jpeg.inputStream(), thumbFile(context, n), keys)
             }

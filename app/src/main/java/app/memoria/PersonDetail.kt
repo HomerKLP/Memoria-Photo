@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -48,14 +46,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** One person: name (tap to rename), the faces that match, their photos; fixes are in More. Layout per docs/design.html. */
+/** One person: name (tap to rename), a Review row while some faces are unsure, their photos; fixes are in More. Layout per docs/design.html. */
 @Composable
 fun PersonDetail(
     p: Person,
@@ -83,20 +80,18 @@ fun PersonDetail(
         val load = loadPhotos ?: { ids: List<Long> -> photosByIds(context, ids) }
         runCatching { withContext(Dispatchers.IO) { load(photoIds) } }.getOrDefault(emptyList())
     }
-    val (sure, unsure) = p.shownFaces.partition { it.sure }
+    // a pet never has the row (mockup `#pet`)
+    val unsure = if (p.pet) emptyList() else p.shownFaces.filter { !it.sure }
     val name = p.name ?: "No name"
-    // an unnamed person reads badly in a sentence ("11 may be No name"), so use "this person" there
-    val who = p.name ?: if (p.pet) "this pet" else "this person"
-    // the filter narrows the photo grid only: the faces row and the Unsure card stay as they are
+    // the filter narrows the photo grid only: the Review row stays as it is
     val shownPhotos = remember(photos, filter) { photos.orEmpty().filter { filter.keeps(it) } }
     val month = DateTimeFormatter.ofPattern("LLLL yyyy")
     val zone = ZoneId.systemDefault()
     val groups = remember(shownPhotos) {
         shownPhotos.groupBy { month.format(Instant.ofEpochMilli(it.date).atZone(zone)) }.entries.toList()
     }
-    // one (grid item index, month name) per month heading, so the slider can jump to it; the items
-    // before the first month are the Faces head and row, the Unsure card (if any), the Photos head
-    val lead = if (unsure.isNotEmpty()) 4 else 3
+    // one (grid item index, month name) per month heading, so the slider can jump to it; the Review row, if any, comes first
+    val lead = if (unsure.isNotEmpty()) 1 else 0
     val months = remember(groups, lead) {
         var i = lead
         groups.map { (m, tiles) -> (i to m).also { i += 1 + tiles.size } }
@@ -138,23 +133,9 @@ fun PersonDetail(
                         contentPadding = PaddingValues(bottom = if (sel != null) 72.dp else 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { SectionHead(if (p.pet) "Pictures" else "Faces", hint = if (p.pet) "These match $who" else facesMatch(p.shownFaces.size, who)) }
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                sure.take(30).forEach { FaceImage(it, Modifier.size(44.dp).clip(CircleShape)) }
-                            }
-                        }
-                        if (unsure.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                            // "may be this person" wraps next to the face stack
-                            ReviewCard(unsure, onReview, title = "Unsure faces", note = if (p.name.isNullOrBlank()) "${unsure.size} to check" else "${unsure.size} may be ${p.name}")
-                        }
-                        // the hint follows the filter, unlike the title line (mockup "Person, Videos");
-                        // on All it is the person's own counts, which are there before the tiles load
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            SectionHead("Photos", hint = "${if (filter == Filter.All) p.photos + p.videos else shownPhotos.size} · by date")
+                        // all faces are in Change cover, so no faces row; with nothing to review the photos start under the top bar
+                        if (unsure.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, contentType = "review") {
+                            ReviewCard(unsure, onReview, title = "Unsure faces", note = if (p.name.isNullOrBlank()) "${unsure.size} to check" else "${unsure.size} may be ${p.name}", plain = true)
                         }
                         if (filter != Filter.All && shownPhotos.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                             FilterEmpty(filter, if (p.name.isNullOrBlank()) if (p.pet) "This pet" else "This person" else p.name)
@@ -207,6 +188,6 @@ fun Chip(label: String, icon: Int, onClick: () -> Unit) {
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(label, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+        Text(label, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
     }
 }

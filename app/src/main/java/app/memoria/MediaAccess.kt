@@ -44,8 +44,8 @@ fun rememberMediaAsk(
         title = { Text("Use Memoria's own questions?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Android asks its own question before every delete, restore, move or lock.")
-                Text("Turn on Media management for Memoria, and Memoria asks you instead. Android then lets it change photos without its check.")
+                Text("Android asks before every delete, restore, move or lock.")
+                Text("Turn on Media management, and Memoria asks instead.")
             }
         },
         confirmButton = { TextButton({ close(); openSettings() }) { Text("Open settings") } },
@@ -61,7 +61,7 @@ private fun kinds(tiles: List<Tile>) = countWord(tiles.size, tiles.count { it.du
 
 fun trashQuestion(tiles: List<Tile>) = MediaQuestion(
     R.drawable.ic_trash_line, "Move ${kinds(tiles)} to trash?",
-    if (tiles.size == 1) "It stays in Trash for 30 days, then it is deleted for good." else "They stay in Trash for 30 days, then they are deleted for good.",
+    if (tiles.size == 1) "Trash keeps it 30 days." else "Trash keeps them 30 days.",
     "Move to trash", red = true,
 )
 
@@ -80,7 +80,7 @@ fun restoreQuestion(tiles: List<Tile>) = MediaQuestion(
 
 fun moveQuestion(tiles: List<Tile>, from: String, to: String) = MediaQuestion(
     R.drawable.ic_move, "Move ${kinds(tiles)} to $to?",
-    if (tiles.size == 1) "It leaves $from and shows in $to." else "They leave $from and show in $to.",
+    if (tiles.size == 1) "It leaves $from." else "They leave $from.",
     "Move", red = false,
 )
 

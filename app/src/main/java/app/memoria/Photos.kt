@@ -3,11 +3,14 @@ package app.memoria
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,7 +44,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +74,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -188,6 +189,8 @@ fun PhotosScreen(
     val perms = media + Manifest.permission.ACCESS_MEDIA_LOCATION // photo GPS, optional
     fun has(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
     var granted by remember { mutableStateOf(media.all(::has)) }
+    // After two no's Android stops asking, so the button opens the app's settings page instead
+    var blocked by remember { mutableStateOf(false) }
     // Media management, last of the first-open questions; with no photos allowed there is nothing to change yet
     val mediaAsk = rememberMediaAsk()
     val askMedia = { if (!favoritesOnly && granted) mediaAsk() }
@@ -195,9 +198,15 @@ fun PhotosScreen(
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askMedia() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = media.all(::has)
+        // ponytail: a first dialog closed with Back reads as blocked too; Open settings still lets the user allow
+        blocked = !granted && context.findActivity()?.let { a -> media.none(a::shouldShowRequestPermissionRationale) } == true
         if (!has(Manifest.permission.POST_NOTIFICATIONS)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else askMedia()
     }
     LaunchedEffect(Unit) { if (!perms.all(::has)) ask.launch(perms) else askMedia() }
+    val onAsk = {
+        if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        else ask.launch(perms)
+    }
     val pick = rememberPick() // Favorites only, the timeline has its own select mode
     // New photos while the tab is open: reload once the burst of changes has been quiet.
     // In the background only note it, and reload once on return.
@@ -222,6 +231,7 @@ fun PhotosScreen(
         }
     }
     LifecycleStartEffect(Unit) {
+        granted = media.all(::has) // back from the settings page
         if (missed) { missed = false; mediaChanges++ }
         onStopOrDispose {}
     }
@@ -234,7 +244,8 @@ fun PhotosScreen(
         FavoritesContent(
             favorites = items?.let(::groupFavorites),
             granted = granted,
-            onAsk = { ask.launch(perms) },
+            blocked = blocked,
+            onAsk = onAsk,
             onBack = onBack ?: {},
             onOpen = onOpen,
             pick = pick,
@@ -248,7 +259,8 @@ fun PhotosScreen(
     PhotosContent(
         items = items,
         granted = granted,
-        onAsk = { ask.launch(perms) },
+        blocked = blocked,
+        onAsk = onAsk,
         onOpen = onOpen,
         grid = grid,
         selection = selection,
@@ -265,6 +277,7 @@ fun PhotosScreen(
 fun PhotosContent(
     items: List<TimelineItem>?,
     granted: Boolean = true,
+    blocked: Boolean = false,
     onAsk: () -> Unit = {},
     onOpen: (List<Tile>, Tile) -> Unit = { _, _ -> },
     grid: LazyGridState = rememberLazyGridState(),
@@ -324,7 +337,7 @@ fun PhotosContent(
     val tilesById = remember(photos) { photos.associateBy { it.id } }
     if (selecting) BackHandler { onSelectBack?.invoke() ?: selection?.clear() }
     val density = LocalDensity.current
-    val barH = maxOf(48.dp, 36.dp + with(density) { MaterialTheme.typography.titleLarge.lineHeight.toDp() })
+    val barH = maxOf(48.dp, 36.dp + with(density) { MaterialTheme.typography.headlineSmall.lineHeight.toDp() })
     // The grid runs under the status bar and, on the tab, to the bottom edge behind the floating tabs
     // (mockup "Photos, scrolled"). The picker's grid starts under its title bar and ends at its footer.
     // Ignoring visibility: the viewer hides the system bars on a tap, and the grid must not move for it
@@ -346,7 +359,7 @@ fun PhotosContent(
             Text(buildAnnotatedString {
                 append("Memoria ")
                 withStyle(SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)) { append("Photo") }
-            }, Modifier.weight(1f).padding(start = 16.dp, top = 18.dp, bottom = 18.dp), style = MaterialTheme.typography.titleLarge)
+            }, Modifier.weight(1f).padding(start = 16.dp, top = 18.dp, bottom = 18.dp), style = MaterialTheme.typography.headlineSmall)
             IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), "Search") }
         }
     }
@@ -355,8 +368,7 @@ fun PhotosContent(
             if (!granted) {
                 Column(Modifier.padding(top = status)) {
                     wordmark()
-                    Text("Memoria needs access to your photos and videos.", Modifier.padding(horizontal = 20.dp))
-                    Button(onAsk, Modifier.padding(start = 20.dp, top = 12.dp)) { Text("Allow access") }
+                    NoAccess(blocked, onAsk)
                 }
                 return@Column
             }
@@ -424,10 +436,10 @@ fun PhotosContent(
                 IconButton({ onSelectBack?.invoke() ?: selection?.clear() }) { Icon(painterResource(R.drawable.ic_close), "Cancel") }
                 Column(Modifier.weight(1f)) {
                     // The picker shows "Add to <name>" with the count under it; the tab shows "N selected"
-                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.titleLarge)
+                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall)
                     Text(
                         if (titleWhileSelecting != null) "${selectedIds.size} selected · ${formatBytes(pickedSize)}" else formatBytes(pickedSize),
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -448,3 +460,10 @@ private fun DayCircle(on: Boolean, modifier: Modifier = Modifier, onClick: () ->
         contentAlignment = Alignment.Center,
     ) { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
 }
+
+/** No photo access (mockup "Photos, no access yet"), on Photos and Favorites. */
+@Composable
+fun NoAccess(blocked: Boolean, onAsk: () -> Unit) = EmptyState(
+    R.drawable.ic_photo, "Allow access to your photos", "Memoria shows and sorts them on this phone. Nothing leaves it",
+    button = if (blocked) "Open settings" else "Allow access", onButton = onAsk,
+)

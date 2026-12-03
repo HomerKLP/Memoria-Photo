@@ -49,7 +49,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import java.time.Instant
 import java.time.YearMonth
@@ -180,7 +179,7 @@ fun SearchContent(
             ) {
                 Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.padding(start = 12.dp).weight(1f)) {
-                    if (query.isEmpty()) Text("Search people, places, dates", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    if (query.isEmpty()) Text("Search people, places, dates", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     BasicTextField(
                         query, onQuery, Modifier.fillMaxWidth().focusRequester(focus).testTag("searchField"), singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium),
@@ -244,7 +243,7 @@ private fun HitRow(hit: Hit, at: Int, length: Int, note: String, onClick: () -> 
         val lead = Modifier.size(40.dp)
         when {
             hit.face != null -> FaceImage(hit.face, lead.clip(CircleShape))
-            hit.cover != null -> Thumb(hit.cover.copy(duration = null), lead.clip(RoundedCornerShape(10.dp))) // no video badge on a cover
+            hit.cover != null -> Thumb(hit.cover.copy(duration = null, motion = false), lead.clip(RoundedCornerShape(10.dp))) // no badge on a cover
             else -> Box(lead.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_calendar), null, tint = MaterialTheme.colorScheme.primary)
             }
@@ -253,6 +252,6 @@ private fun HitRow(hit: Hit, at: Int, length: Int, note: String, onClick: () -> 
             buildAnnotatedString { append(hit.name); if (at >= 0) addStyle(SpanStyle(MaterialTheme.colorScheme.primary), at, at + length) },
             Modifier.weight(1f).padding(start = 16.dp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(note, Modifier.padding(start = 12.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(note, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -34,10 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -107,7 +105,7 @@ fun TrashContent(
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(
             title = if (selecting) "${selected.size} selected" else "Trash",
-            subtitle = if (items.isEmpty() && !loading) "Empty" else "${items.size} items",
+            subtitle = if (items.isEmpty() && loading) null else count(items.size, "item"),
             onBack = if (selecting) onCancelSelect else onBack,
             backIcon = if (selecting) R.drawable.ic_close else R.drawable.ic_back,
             backLabel = if (selecting) "Cancel" else "Back",
@@ -115,7 +113,7 @@ fun TrashContent(
             when {
                 selecting && selected.size < items.size -> TextButton(onSelectAll) { Text("Select all") }
                 !selecting && items.isNotEmpty() -> TextButton(onEmpty) {
-                    Text("Empty", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                    Text("Empty trash", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
                 }
                 else -> {}
             }
@@ -128,7 +126,7 @@ fun TrashContent(
         when {
             items.isEmpty() -> if (!loading) EmptyState(
                 R.drawable.ic_trash, "Trash is empty",
-                "Deleted photos and videos stay here 30 days, then they are gone for good",
+                "Deleted items stay here 30 days",
             )
             else -> LazyVerticalGrid(
                 GridCells.Fixed(3), Modifier.weight(1f), state = grid,
@@ -163,7 +161,7 @@ fun TrashTile(
     Box(modifier.aspectRatio(1f).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         // TileImage, not Thumb: it records the tile's spot, so the viewer grows out of it and shrinks back
         TileImage(t.tile, Modifier.fillMaxSize(), selecting = selecting, selected = on, heart = false)
-        val shadow = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
+        val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
         Text("${t.daysLeft} days", Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 5.dp), style = shadow)
     }
 }

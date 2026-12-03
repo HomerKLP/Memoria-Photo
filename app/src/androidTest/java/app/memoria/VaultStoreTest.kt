@@ -1,12 +1,15 @@
 package app.memoria
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -76,6 +79,24 @@ class VaultStoreTest {
         assertTrue(VaultStore.shareDir(context).walk().none { it.isFile })
     }
 
+    // Cancel while moving out: the file stays locked, and no copy, whole or half, is left in the gallery
+    @Test fun moveOut_cancelled_keepsItLocked() = runBlocking {
+        val name = "vaultstore-${System.nanoTime()}.jpg"
+        val item = lockedPhoto(name, ByteArray(1 shl 20) { it.toByte() })
+        resolver.delete(added.last(), null, null) // Android said yes: only the vault holds it
+        var reports = 0
+
+        val result = runCatching { VaultStore.moveOut(context, listOf(item), progress = { _, _ -> reports++ }, cancelled = { reports > 3 }) }
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(1, VaultStore.items(context).size)
+        val byName = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.DISPLAY_NAME} = ?")
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(name))
+            putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+        }
+        resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, byName, null)!!.use { assertEquals(0, it.count) }
+    }
+
     // A browser download sits in Download/, a folder the gallery's photo table refuses for a new file
     @Test fun moveOut_photoFromDownload_landsInPictures() = runBlocking {
         val name = "vaultstore-${System.nanoTime()}.jpg"
@@ -121,5 +142,30 @@ class VaultStoreTest {
         added += back.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
         // The date the grid shows, by the timeline's own rules
         assertEquals(listOf(taken), photosByIds(context, back).map { it.date })
+    }
+
+    // MediaStore's thumbnail is the camera's 320x240 preview: a locked tile showed it stretched and blurry
+    @Test fun lock_photoWithSmallPreview_savesSharpThumb() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open("fixtures/jpg_o1_prev.jpg").use { it.readBytes() }
+        val item = lockedPhoto("vaultstore-${System.nanoTime()}.jpg", bytes)
+
+        val thumb = VaultStore.thumb(context, item.id)!!
+        val tile = context.resources.displayMetrics.widthPixels / 3
+        assertTrue("${thumb.width}x${thumb.height} for a $tile px tile", minOf(thumb.width, thumb.height) >= tile / 1.2f)
+    }
+
+    // Locked before the fix: the small stored thumbnail is made again from the locked photo and saved
+    @Test fun thumb_smallStoredThumb_isMadeAgainFromThePhoto() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open("fixtures/jpg_o1_prev.jpg").use { it.readBytes() }
+        val item = lockedPhoto("vaultstore-${System.nanoTime()}.jpg", bytes)
+        val small = ByteArrayOutputStream().also { Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        val file = VaultStore.thumbFile(context, item.n)
+        Vault.encrypt(small.toByteArray().inputStream(), file, vaultKeys!!)
+        val before = file.length()
+
+        val thumb = VaultStore.thumb(context, item.id)!!
+        val tile = context.resources.displayMetrics.widthPixels / 3
+        assertTrue("${thumb.width}x${thumb.height} for a $tile px tile", minOf(thumb.width, thumb.height) >= tile / 1.2f)
+        assertTrue("the new thumbnail is saved", file.length() > before)
     }
 }

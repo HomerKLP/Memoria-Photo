@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -107,7 +108,7 @@ class NavigationTest {
     // the "See all" on the same line as a Library section title; the rows are no semantics nodes, so siblings can't tell them apart
     private fun seeAll(section: String) {
         val y = rule.onNodeWithText(section).fetchSemanticsNode().boundsInRoot.center.y
-        val links = rule.onAllNodesWithText("See all")
+        val links = rule.onAllNodesWithContentDescription("See all")
         links[links.fetchSemanticsNodes().indexOfFirst { abs(it.boundsInRoot.center.y - y) < 20f }].performScrollTo().performClick()
     }
 
@@ -248,7 +249,7 @@ class NavigationTest {
         openLibrary()
         waitFor("Navtest")
         rule.onNodeWithText("Navtest").performClick()
-        rule.onNodeWithText("1 face matches Navtest").assertIsDisplayed()
+        rule.onNodeWithTag("personPhotos").assertExists()
         back()
         assertOnLibrary()
     }
@@ -289,9 +290,9 @@ class NavigationTest {
         seeAll("People & pets")
         waitFor("Navtest")
         rule.onAllNodesWithText("Navtest").onFirst().performClick()
-        rule.onNodeWithText("1 face matches Navtest").assertIsDisplayed()
+        rule.onNodeWithTag("personPhotos").assertExists()
         back()
-        rule.onNodeWithText("1 face matches Navtest").assertDoesNotExist()
+        rule.onNodeWithTag("personPhotos").assertDoesNotExist()
         rule.onNodeWithText("People & pets").assertIsDisplayed()
         back()
         assertOnLibrary()
@@ -303,7 +304,7 @@ class NavigationTest {
         rule.onNode(hasSetTextAction()).performTextInput("Navt")
         waitFor("Navtest")
         rule.onAllNodesWithText("Navtest").onFirst().performClick()
-        rule.onNodeWithText("1 face matches Navtest").assertIsDisplayed()
+        rule.onNodeWithTag("personPhotos").assertExists()
         back()
         rule.onNodeWithText("Navt").assertIsDisplayed()
         back()

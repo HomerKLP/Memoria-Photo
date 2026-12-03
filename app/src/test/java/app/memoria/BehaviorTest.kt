@@ -37,13 +37,15 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -235,6 +237,27 @@ class BehaviorTest {
         assertEquals(setOf(1L), selection.ids)
     }
 
+    // No access (mockup "Photos, no access yet"): the button asks again, or opens settings once Android stops asking
+    @Test fun photos_noAccess_buttonFires() {
+        var blocked by mutableStateOf(false)
+        var asks = 0
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(null, granted = false, blocked = blocked, onAsk = { asks++ }) } } }
+
+        rule.onNodeWithText("Allow access to your photos").assertIsDisplayed()
+        rule.onNodeWithText("Allow access").performClick()
+        rule.runOnIdle { blocked = true }
+        rule.onNodeWithText("Open settings").performClick()
+        assertEquals(2, asks)
+    }
+
+    @Test fun favorites_noAccess_buttonFires() {
+        var asks = 0
+        rule.setContent { MemoriaTheme { Surface { FavoritesContent(null, granted = false, blocked = true, onAsk = { asks++ }) } } }
+
+        rule.onNodeWithText("Open settings").performClick()
+        assertEquals(1, asks)
+    }
+
     // --- Favorites -----------------------------------------------------------------------------
 
     @Test fun favorites_tapTile_opensIt() {
@@ -278,7 +301,7 @@ class BehaviorTest {
         var emptied = false
         rule.setContent { MemoriaTheme { Surface { TrashContent(trashed, onEmpty = { emptied = true }) } } }
 
-        rule.onNodeWithText("Empty").performClick()
+        rule.onNodeWithText("Empty trash").performClick()
         assertTrue(emptied)
     }
 
@@ -408,7 +431,7 @@ class BehaviorTest {
         rule.setContent { MemoriaTheme { Surface { LockedContent(vaultItems) } } }
 
         rule.onNodeWithContentDescription("About the locked folder").performClick()
-        rule.onNodeWithText("Clearing Memoria's data or uninstalling it deletes them completely.").assertIsDisplayed()
+        rule.onNodeWithText("Clearing Memoria's data or uninstalling it deletes them.").assertIsDisplayed()
     }
 
     // Every lock stops to say what locking means (mockup "Lock"), not only the first; Cancel locks nothing
@@ -575,11 +598,11 @@ class BehaviorTest {
         }
 
         rule.onNodeWithText("3 of 5").assertIsDisplayed()
-        rule.onNodeWithText("Yes").performScrollTo().performClick()
-        rule.onNodeWithText("No").performScrollTo().performClick()
+        rule.onNodeWithText("Yes").performClick()
+        rule.onNodeWithText("No").performClick()
         rule.onNodeWithText("Skip").performClick()
-        rule.onNodeWithText("Someone else").performScrollTo().performClick()
-        rule.onNodeWithText("Not a face").performScrollTo().performClick()
+        rule.onNodeWithText("Someone else").performClick()
+        rule.onNodeWithText("Not a face").performClick()
         assertEquals(listOf("yes 9 1", "no 9 1", "skip", "else", "not a face 9"), fired)
     }
 
@@ -879,7 +902,7 @@ class BehaviorTest {
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
         rule.onNodeWithText("No videos here").assertIsDisplayed()
-        rule.onNodeWithText("This album has only photos. Pick All or Photos to see them").assertIsDisplayed()
+        rule.onNodeWithText("This album has only photos").assertIsDisplayed()
         rule.onNodeWithContentDescription("Filter").assertIsDisplayed() // the way back
         rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
@@ -893,7 +916,7 @@ class BehaviorTest {
 
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
-        rule.onNodeWithText("This place has only photos. Pick All or Photos to see them").assertIsDisplayed()
+        rule.onNodeWithText("This place has only photos").assertIsDisplayed()
     }
 
     /** A category page has no filter icon: Videos would always be empty, Photos is the whole list. */
@@ -918,8 +941,8 @@ class BehaviorTest {
         assertEquals(setOf(2L, 4L), picked)
     }
 
-    /** Person: the filter narrows the photo grid only; the title, the faces and their count stay. */
-    @Test fun person_filterVideos_keepsTheFaces() {
+    /** Person: the filter narrows the photo grid only; the title keeps the totals. */
+    @Test fun person_filterVideos_narrowsTheGridOnly() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         val photos = listOf(tile(1), videoTile(2), tile(3))
         var filter by mutableStateOf(Filter.All)
@@ -929,14 +952,13 @@ class BehaviorTest {
             } }
         }
 
-        rule.onNodeWithText("9 · by date").performScrollTo().assertIsDisplayed() // the person's own counts
+        rule.onNodeWithTag("tile-1").assertExists()
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
         assertEquals(Filter.Videos, filter)
-        rule.onNodeWithText("1 · by date").performScrollTo().assertIsDisplayed() // now only what the filter shows
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed() // the totals, not the filter
-        rule.onNodeWithText("6 faces match Dana").assertIsDisplayed() // the faces stay
         rule.onNodeWithTag("tile-2").assertExists()
+        rule.onNodeWithTag("tile-1").assertDoesNotExist()
     }
 
     @Test fun skip_checkAsksFirst_uncheckDoesNot() {
@@ -1600,14 +1622,13 @@ class BehaviorTest {
 
     private fun videoFace(id: Long) = FaceVec(id, id, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(512), 0.9f, PhotoKind.video, null)
 
-    /** Person: the title reads "N photos · M videos" and the Photos hint counts photos and videos. */
-    @Test fun personTitle_countsVideos_andTheHintToo() {
+    /** Person: the title reads "N photos · M videos". */
+    @Test fun personTitle_countsVideos() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         rule.setContent {
             MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
-        rule.onNodeWithText("9 · by date").performScrollTo().assertIsDisplayed()
     }
 
     /** Without videos the videos part is hidden, as the mockup asks. */
@@ -1616,15 +1637,6 @@ class BehaviorTest {
             MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
         }
         rule.onNodeWithText("8 photos").assertIsDisplayed()
-        rule.onNodeWithText("8 · by date").performScrollTo().assertIsDisplayed()
-    }
-
-    /** The faces count moved off the title line (the Filter icon takes its room) into the Faces hint. */
-    @Test fun personTitle_facesCount_livesInTheHint() {
-        rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
-        }
-        rule.onNodeWithText("8 faces match Dana").assertIsDisplayed()
     }
 
     /** Pet: the title counts photos and videos and has no faces part. */
@@ -1671,13 +1683,22 @@ class BehaviorTest {
         (1L..8L).map { i -> FaceVec(id * 100 + i, i, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, id, pet = true) }
             .let { Person(it, it.first(), id, name) }
 
+    /** A pet never has the Review row, even with blurry pictures (mockup `#pet`). */
+    @Test fun pet_unsurePictures_noRow() {
+        val box = floatArrayOf(0f, 0f, 50f, 50f)
+        val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), if (it > 3) 0.1f else 0.8f, PhotoKind.camera, 1, pet = true) }
+        rule.setContent {
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+        }
+        rule.onNodeWithText("Review").assertDoesNotExist()
+    }
+
     @Test fun pet_menuSaysHidePet_andFires() {
         var hide = false
         rule.setContent {
             MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, loadPhotos = { emptyList() }) } }
         }
 
-        rule.onNodeWithText("Pictures").assertIsDisplayed()
         rule.onNodeWithText("8 photos").assertIsDisplayed() // photos only, no faces
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Hide person").assertDoesNotExist()
@@ -1704,7 +1725,7 @@ class BehaviorTest {
     }
 
     // --- Library -------------------------------------------------------------------------------
-    // 3 people: PeopleRow then adds no "See all" tile, so the four section heads are the only ones.
+    // The heads' arrows are tagged "seeAll", the rows' end arrows "rowEnd".
 
     private val library = LibraryData(
         faces = (1L..3L).map { person(it, "Person $it") },
@@ -1741,15 +1762,36 @@ class BehaviorTest {
             } }
         }
 
-        // four "See all" heads, top to bottom: People, Albums, Places, Categories
-        rule.onAllNodesWithText("See all")[0].performClick()
+        // four head arrows, top to bottom: People, Albums, Places, Categories
+        rule.onAllNodesWithTag("seeAll")[0].performClick()
         assertTrue(people)
-        rule.onAllNodesWithText("See all")[1].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[1].performScrollTo().performClick()
         assertTrue(albums)
-        rule.onAllNodesWithText("See all")[2].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[2].performScrollTo().performClick()
         assertTrue(places)
-        rule.onAllNodesWithText("See all")[3].performScrollTo().performClick()
+        rule.onAllNodesWithTag("seeAll")[3].performScrollTo().performClick()
         assertTrue(categories)
+    }
+
+    // Each row ends with a round arrow that opens the whole list, like its head (mockup "Library, rows at their end")
+    @Test fun library_rowEnds_fire() {
+        val opened = mutableListOf<String>()
+        val tiles = (1L..4L).map { tile(it) }
+        val data = library.copy(
+            places = (1..4).map { Place(it, "Town $it", tiles) },
+            categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tiles[0], tiles) },
+        )
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(data, onOpenAlbums = { opened += "albums" }, onOpenPlaces = { opened += "places" }, onOpenCategories = { opened += "categories" })
+            } }
+        }
+
+        for (row in listOf("albumRow", "placeRow", "categoryRow")) {
+            rule.onNodeWithTag(row).performScrollTo().performScrollToNode(hasTestTag("rowEnd"))
+            rule.onNode(hasTestTag("rowEnd") and hasAnyAncestor(hasTestTag(row))).performClick()
+        }
+        assertEquals(listOf("albums", "places", "categories"), opened)
     }
 
     @Test fun library_personTile_opensThePerson() {
@@ -1768,8 +1810,8 @@ class BehaviorTest {
             } }
         }
 
-        rule.onNodeWithTag("peopleRow").performScrollToNode(hasText("See all"))
-        rule.onNodeWithText("See all").performClick()
+        rule.onNodeWithTag("peopleRow").performScrollToNode(hasTestTag("rowEnd"))
+        rule.onNodeWithTag("rowEnd").performClick()
         assertTrue(seeAll)
     }
 
@@ -2216,5 +2258,21 @@ class BehaviorTest {
         rule.onNodeWithTag("grid").performScrollToIndex(60)
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("monthRail").assertDoesNotExist()
+    }
+
+    // --- Covers: no tag over the picture ---------------------------------------------------------
+
+    @Test fun coverTile_motionPhoto_showsNoMotionIcon() {
+        val motion = tile(1).copy(motion = true)
+        rule.setContent { MemoriaTheme { Surface { CoverTile(motion, "Paris", "12") } } }
+
+        rule.onAllNodesWithContentDescription("Motion photo").assertCountEquals(0)
+    }
+
+    @Test fun thumb_motionPhoto_showsMotionIcon() {
+        val motion = tile(1).copy(motion = true)
+        rule.setContent { MemoriaTheme { Surface { Thumb(motion, Modifier) } } }
+
+        rule.onAllNodesWithContentDescription("Motion photo").assertCountEquals(1)
     }
 }

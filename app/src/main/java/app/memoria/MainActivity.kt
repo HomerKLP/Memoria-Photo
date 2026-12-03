@@ -19,7 +19,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -349,22 +348,26 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                             }
                         }
                         // The tabs and the Select bar float over the tab, so swapping them never moves the grid
-                        Crossfade(selection.active && tabPager.currentPage == 0, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), label = "bottomBar") { selecting ->
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                if (selecting) SelectBar(
+                        BottomBar(
+                            selecting = selection.active && tabPager.currentPage == 0,
+                            selectBar = {
+                                SelectBar(
                                     favorite = selection.allFavorite,
                                     onShare = shareSelected,
                                     onFavorite = { favoriteSelected(!selection.allFavorite) },
                                     onDelete = deleteSelected,
                                     onLock = { lockSelected(selectedTiles()) },
                                 )
-                                else Tabs(
+                            },
+                            tabs = {
+                                Tabs(
                                     position = { tabPager.currentPage + tabPager.currentPageOffsetFraction },
                                     onPhotos = { if (tabPager.currentPage == 0) photosScrollTop++ else scope.launch { tabPager.animateScrollToPage(0) } },
                                     onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
                                 )
-                            }
-                        }
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
                     }
                 }
             }

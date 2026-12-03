@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -408,7 +407,7 @@ fun DetailsContent(
         )
         if (tile.date != 0L) Text(
             "${DateTimeFormatter.ofPattern("HH:mm").format(time)} · ${zoneLabel(time.offset)}",
-            color = detailsMuted, fontSize = 13.sp,
+            color = detailsMuted, style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
         )
         if (faces.isNotEmpty()) {
@@ -421,7 +420,7 @@ fun DetailsContent(
                     val name = f.personId?.let { names[it] }?.takeIf { it.isNotBlank() }
                     Column(Modifier.width(72.dp).clickable { onFixFace(f) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         FaceImage(f, Modifier.size(72.dp).clip(CircleShape))
-                        Text(name ?: "Add name", Modifier.padding(top = 6.dp), fontSize = 13.sp, color = if (name == null) detailsMuted else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name ?: "Add name", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = if (name == null) detailsMuted else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -461,7 +460,7 @@ private val detailsMuted = onViewer.copy(alpha = 0.62f)
 private fun Section(title: String, hint: String? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        if (hint != null) Text(hint, fontSize = 12.sp, color = detailsMuted)
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = detailsMuted)
     }
 }
 
@@ -475,7 +474,7 @@ private fun Line(icon: Int, title: String, subtitle: String? = null) {
         Icon(painterResource(icon), null, Modifier.padding(top = 2.dp), tint = detailsMuted)
         Column {
             Text(title)
-            subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, color = detailsMuted, fontSize = 13.sp) }
+            subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, color = detailsMuted, style = MaterialTheme.typography.labelMedium) }
         }
     }
 }

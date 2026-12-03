@@ -65,6 +65,7 @@ fun PeopleList() = MemoriaTheme {
     }
 }
 
+/** Person (mockup `#person`): a Review row for the one unsure face, then the photos. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
@@ -81,7 +82,20 @@ fun PersonScreen() = MemoriaTheme {
     }
 }
 
-/** Pet (mockup): pictures instead of faces, photos only in the title line, no Unsure card. Pairs with petMore_opening_keepsContentPut. */
+/** Person, nothing to review (mockup `#person-none`): the photos start under the top bar. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 900)
+@Composable
+fun PersonNothingUnsure() = MemoriaTheme {
+    Surface {
+        PersonDetail(
+            (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }, onBack = {}, onName = {}, onOpen = { _, _ -> },
+            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+        )
+    }
+}
+
+/** Pet (mockup): photos only in the title line, never a Review row. Pairs with petMore_opening_keepsContentPut. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
@@ -160,7 +174,7 @@ fun PersonMore() = MemoriaTheme {
     }
 }
 
-/** Person, selecting (mockup): the bar swaps, the faces stay. Pairs with personDetail_selecting_keepsTopBarAndFaces. */
+/** Person, selecting (mockup): the bar swaps, the Review row stays. Pairs with personDetail_selecting_keepsTopBarAndReviewRow. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
@@ -246,6 +260,18 @@ fun LockedSelect() = MemoriaTheme { Surface { LockedContent(lockedItems, selecte
 @Composable
 fun LockedEmpty() = MemoriaTheme { Surface { LockedContent(emptyList()) } }
 
+/** No photo access yet: the shared empty screen with Allow access. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosNoAccess() = MemoriaTheme { Surface { PhotosContent(null, granted = false) } }
+
+/** Android stopped asking: the same screen, the button opens settings. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun FavoritesNoAccessBlocked() = MemoriaTheme { Surface { FavoritesContent(null, granted = false, blocked = true) } }
+
 /** Behind the phone's unlock sheet: the bar keeps its two lines, the grid waits. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)
@@ -266,7 +292,7 @@ fun SharedParts() = MemoriaTheme {
     Surface {
         Column {
             TopBar("Trash", "7 items", onBack = {}) {
-                Text("Empty", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                Text("Empty trash", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
             }
             TopBar("2 selected", "7 items", onBack = {}, backIcon = R.drawable.ic_close, backLabel = "Cancel") {
                 Text("Select all", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
@@ -274,7 +300,7 @@ fun SharedParts() = MemoriaTheme {
             Note(R.drawable.ic_info, "Items are deleted for good after 30 days", Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             ActionBar("Delete", R.drawable.ic_trash_line, {}, "Restore", R.drawable.ic_restore, {})
             PeopleRow(emptyList(), {}, {})
-            EmptyState(R.drawable.ic_trash, "Trash is empty", "Deleted photos and videos stay here 30 days, then they are gone for good")
+            EmptyState(R.drawable.ic_trash, "Trash is empty", "Deleted items stay here 30 days")
         }
     }
 }
