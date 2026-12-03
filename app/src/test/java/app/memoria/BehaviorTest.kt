@@ -45,6 +45,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -2257,5 +2258,21 @@ class BehaviorTest {
         rule.onNodeWithTag("grid").performScrollToIndex(60)
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("monthRail").assertDoesNotExist()
+    }
+
+    // --- Covers: no tag over the picture ---------------------------------------------------------
+
+    @Test fun coverTile_motionPhoto_showsNoMotionIcon() {
+        val motion = tile(1).copy(motion = true)
+        rule.setContent { MemoriaTheme { Surface { CoverTile(motion, "Paris", "12") } } }
+
+        rule.onAllNodesWithContentDescription("Motion photo").assertCountEquals(0)
+    }
+
+    @Test fun thumb_motionPhoto_showsMotionIcon() {
+        val motion = tile(1).copy(motion = true)
+        rule.setContent { MemoriaTheme { Surface { Thumb(motion, Modifier) } } }
+
+        rule.onAllNodesWithContentDescription("Motion photo").assertCountEquals(1)
     }
 }

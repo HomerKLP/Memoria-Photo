@@ -243,7 +243,7 @@ private fun HitRow(hit: Hit, at: Int, length: Int, note: String, onClick: () -> 
         val lead = Modifier.size(40.dp)
         when {
             hit.face != null -> FaceImage(hit.face, lead.clip(CircleShape))
-            hit.cover != null -> Thumb(hit.cover.copy(duration = null), lead.clip(RoundedCornerShape(10.dp))) // no video badge on a cover
+            hit.cover != null -> Thumb(hit.cover.copy(duration = null, motion = false), lead.clip(RoundedCornerShape(10.dp))) // no badge on a cover
             else -> Box(lead.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_calendar), null, tint = MaterialTheme.colorScheme.primary)
             }

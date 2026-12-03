@@ -401,7 +401,7 @@ fun AlbumRow(albums: List<Album>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit)
         items(shown) { a ->
             Column(Modifier.width(112.dp).then(if (a == null) Modifier else Modifier.clickable { onOpen(a.id) }), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(112.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    if (a != null) Thumb(a.tiles.first().copy(duration = null), Modifier.fillMaxSize()) // no video badge on a cover
+                    if (a != null) Thumb(a.tiles.first().copy(duration = null, motion = false), Modifier.fillMaxSize()) // no badge on a cover
                 }
                 // 4 dp in: flush, the names looked off next to the cover's round corner
                 Column(Modifier.padding(horizontal = 4.dp)) {
@@ -422,7 +422,7 @@ fun AlbumRow(albums: List<Album>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit)
 fun CoverTile(cover: Tile?, label: String, note: String, modifier: Modifier = Modifier, ratio: Float = 1f) {
     Box(modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (cover == null) return@Box
-        Thumb(cover.copy(duration = null), Modifier.fillMaxSize()) // no video badge on a cover
+        Thumb(cover.copy(duration = null, motion = false), Modifier.fillMaxSize()) // no badge on a cover
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
         val shadow = with(LocalDensity.current) { TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1.dp.toPx()), 2.dp.toPx())) }
         Column(Modifier.align(Alignment.BottomStart).padding(8.dp)) {

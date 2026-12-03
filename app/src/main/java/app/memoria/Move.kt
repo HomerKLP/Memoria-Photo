@@ -150,7 +150,7 @@ fun PickRow(cover: Tile? = null, icon: Int? = null, label: String, note: String?
                 contentAlignment = Alignment.Center,
             ) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
             else -> Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                cover?.let { Thumb(it.copy(duration = null), Modifier.fillMaxSize()) }
+                cover?.let { Thumb(it.copy(duration = null, motion = false), Modifier.fillMaxSize()) }
             }
         }
         Text(label, Modifier.weight(1f), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
