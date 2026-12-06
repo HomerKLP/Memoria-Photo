@@ -766,6 +766,24 @@ class BehaviorTest {
         assertEquals(-1, skipped)
     }
 
+    @Test fun videoPage_pinchOut_zoomsWhileHeld_andSpringsBackOnLift() {
+        val zoomed = mutableListOf<Boolean>()
+        rule.setContent {
+            MemoriaTheme { Surface { Box(Modifier.fillMaxSize().testTag("page")) {
+                ViewerPage(videoTile(1), onZoomed = { zoomed += it }, player = null, current = true)
+            } } }
+        }
+        rule.onNodeWithTag("page").performTouchInput {
+            down(0, center - Offset(20f, 0f)); down(1, center + Offset(20f, 0f))
+            moveTo(0, center - Offset(150f, 0f)); moveTo(1, center + Offset(150f, 0f))
+        }
+        rule.waitForIdle()
+        assertEquals(true, zoomed.last())
+        rule.onNodeWithTag("page").performTouchInput { up(0); up(1) }
+        rule.waitForIdle()
+        assertEquals(false, zoomed.last())
+    }
+
     @Test fun videoPage_hold_runs2xUntilRelease() {
         val held = mutableListOf<Boolean>()
         videoPage(onHold = { held += it })
