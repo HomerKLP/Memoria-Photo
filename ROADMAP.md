@@ -12,9 +12,7 @@
 8. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
 9. **Regenerate the baseline profile** on the emulator (the file is from 2026-10-23 and the code changed a lot), then check cold start with `make perf`. Cold start is ~30 ms up since 2026-11-04, cause unknown (`bugs.md`).
 10. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
-11. **Sheets, menus and dialogs: smooth in and out.** The `Menu` part (`Ui.kt`) has no motion yet.
-12. **Search: two people at once, and a results grid** instead of one list of hits.
-13. **Play Protect warning:** the app is not registered with Google's developer verification, so installs and updates warn. No permission of ours is on Play Protect's list, so code can't fix it. From 2027 (global), an unregistered app can't be installed or updated on certified phones without Android's "advanced flow" or adb, so the in-app updater stops working. Fixes: full Android Developer Console account ($25, government ID and proof of address), then register `app.memoria` with the release key's SHA-256 (50+ installs: an `assets/adi-registration.properties` snippet in a release). Free limited account: 20 named devices only. A false "Harmful app blocked" can be appealed (support.google.com/googleplay/android-developer/contact/protectappeals). README warns about it (2026-11-26); registering stays the user's call before 2027.
+11. **Search: two people at once, and a results grid** instead of one list of hits.
 
 ## Later
 

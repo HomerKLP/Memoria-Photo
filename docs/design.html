@@ -618,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Empty: the cover-row placeholder is a 153 px cover, a 24 px icon and one 13 px muted line, not a 20 px bold screen title (<a href="#parts">Shared parts, Empty</a>).</p>
+  <p class="latest">Menu: fades and grows from 0.96 under More, 150 ms both ways (<a href="#menu-part">Shared parts, Menu</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2641,14 +2641,14 @@ Photos: …/files/test</div>
     <p>A floating pill with fixed action widths, so Favorite / Unfavorite never moves it. Four actions at most at 360 dp, Delete last in red. Move only in an album.</p>
   </article>
 
-  <article class="part">
+  <article class="part" id="menu-part">
     <h3>Menu</h3>
     <div class="menu" role="menu">
       <button class="mi" role="menuitem"><svg class="i"><use href="#i-select"/></svg>Select</button>
       <hr>
       <button class="mi" role="menuitemcheckbox" aria-checked="true"><svg class="i"><use href="#i-block"/></svg>Don't index this album<svg class="i tick"><use href="#i-check"/></svg></button>
     </div>
-    <p>Opens under the top bar's More, with no dim. An item that is on shows an accent check. Tap outside or Back closes it.</p>
+    <p>Opens under the top bar's More, with no dim. An item that is on shows an accent check. Tap outside or Back closes it. Fades and grows from 0.96 under More in 150 ms (swap); leaves the same way.</p>
   </article>
 
   <article class="part">

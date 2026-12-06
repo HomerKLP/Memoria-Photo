@@ -1,11 +1,15 @@
 package app.memoria
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -662,41 +667,53 @@ class MenuItem(val icon: Int, val label: String, val dividerBefore: Boolean = fa
  */
 @Composable
 fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp) {
-    if (!expanded) return
+    // Starts at the state it is first drawn in, so a preview or a layout test shows it at rest
+    val shown = remember { MutableTransitionState(expanded) }
+    shown.targetState = expanded
     // a preview has no back dispatcher; guard so a plain render does not crash
-    if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(onBack = onDismiss)
-    Box(
-        modifier.fillMaxSize().clickable(
-            interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss,
-        ),
+    if (expanded && LocalOnBackPressedDispatcherOwner.current != null) BackHandler(onBack = onDismiss)
+    AnimatedVisibility(
+        shown,
+        enter = fadeIn(MotionSpec.swap()) + scaleIn(MotionSpec.swap(), initialScale = 0.96f, transformOrigin = MenuOrigin),
+        exit = fadeOut(MotionSpec.swap()) + scaleOut(MotionSpec.swap(), targetScale = 0.96f, transformOrigin = MenuOrigin),
     ) {
-        Column(
-            Modifier.align(Alignment.TopEnd).padding(top = top, end = end)
-                .widthIn(min = 248.dp).width(IntrinsicSize.Max) // a long label stays on one line
-                .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = Color.Black.copy(alpha = 0.5f))
-                .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(16.dp))
-                .padding(vertical = 8.dp)
-                // a tap on the menu itself must not reach the dismiss layer behind it
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        Box(
+            modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss,
+            ),
         ) {
-            items.forEachIndexed { i, item ->
-                if (item.dividerBefore && i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp)
-                        .clickable(enabled = item.enabled, onClick = item.onClick)
-                        .alpha(if (item.enabled) 1f else 0.38f)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Icon(painterResource(item.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                    if (item.checked) Icon(painterResource(R.drawable.ic_check), "On", Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(top = top, end = end)
+                    .widthIn(min = 248.dp).width(IntrinsicSize.Max) // a long label stays on one line
+                    .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = Color.Black.copy(alpha = 0.5f))
+                    .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(16.dp))
+                    .padding(vertical = 8.dp)
+                    // a tap on the menu itself must not reach the dismiss layer behind it
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            ) {
+                items.forEachIndexed { i, item ->
+                    if (item.dividerBefore && i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp)
+                            .clickable(enabled = item.enabled, onClick = item.onClick)
+                            .alpha(if (item.enabled) 1f else 0.38f)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Icon(painterResource(item.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        if (item.checked) Icon(painterResource(R.drawable.ic_check), "On", Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }
     }
 }
+
+/** The menu grows from the top right, where More sits (mockup Motion: it says where it came from). */
+private val MenuOrigin = TransformOrigin(1f, 0f)
+
 
 /** What a grid shows inside an album, a place, a person or a pet (mockup "Filter"). */
 enum class Filter(val label: String) { All("All"), Photos("Photos"), Videos("Videos") }
