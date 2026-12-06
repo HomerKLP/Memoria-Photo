@@ -618,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Video: pinch zooms it 1x to 6x and springs back when the fingers lift (<a href="#player">Player</a>).</p>
+  <p class="latest">Motion: five durations, one curve, one spring, and the rules that keep it cheap (<a href="#motion">Motion</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -658,6 +658,7 @@ figure.land { width: calc(760px * var(--z)); }
   </div>
   <h2>Reference</h2>
   <a href="#parts">Shared parts</a>
+  <a href="#motion">Motion</a>
   <a href="#app-icon">App icon</a>
 </aside>
 
@@ -2716,6 +2717,62 @@ Photos: …/files/test</div>
       <li>Hide content below the list, never above it. A bar appearing at the bottom does not move the top.</li>
       <li>Every screen with modes gets a mockup per mode (list, selecting, empty) so the jump is easy to see.</li>
     </ul>
+  </article>
+</section>
+
+<section class="parts" id="motion">
+  <h2>Motion</h2>
+  <p class="lede">The mockup cannot show motion, so this table is the spec. A screen picks a row, never a number of its own.</p>
+
+  <article class="part">
+    <h3>Durations</h3>
+    <ul>
+      <li><b>quick, 120 ms</b> — the app's own feedback: the viewer's bars fade, a pressed card lifts.</li>
+      <li><b>swap, 150 ms</b> — content changes in the same place: the top bar in select mode, a photo sharpening over its thumbnail, a picked tile shrinking.</li>
+      <li><b>move, 250 ms</b> — something travels or a long fade: a screen or a person slides in or out, the viewer closes, the month slider fades.</li>
+      <li><b>scroll, 350 ms</b> — the tab tap back to the top, whatever the distance.</li>
+      <li><b>reveal, 400 ms</b> — the new theme grows as a circle over the old one.</li>
+    </ul>
+    <p>Five values for the whole app. A new kind of motion adds its row here first.</p>
+  </article>
+
+  <article class="part">
+    <h3>Curve and spring</h3>
+    <ul>
+      <li>Every tween uses cubic-bezier(.2, 0, 0, 1). One curve, no per-screen easing.</li>
+      <li><b>settle</b>: stiffness 400, damping 1. No bounce, no overshoot, anywhere.</li>
+      <li>A spring is only for a finger's release: the details sheet, a pull-down that lets go, the photo growing out of its tile.</li>
+    </ul>
+  </article>
+
+  <article class="part">
+    <h3>Rules</h3>
+    <ul>
+      <li>One action, one speed: a screen push, a person push and Back all use move.</li>
+      <li>Back is the reverse of forward, same distance and duration.</li>
+      <li>Nothing changes layout. Motion moves or fades; a size change snaps.</li>
+      <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
+      <li>A first load shows at once. Only items added later fade in.</li>
+      <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
+    </ul>
+  </article>
+
+  <article class="part">
+    <h3>Cost</h3>
+    <ul>
+      <li>Animate the graphics layer only: alpha, translation, scale, elevation. The GPU draws them and nothing re-lays out.</li>
+      <li>Never animate size, padding, text size or blur. Each frame would lay out or redraw the screen.</li>
+      <li>Never read an animated value in composition. The layer reads it, so the screen does not recompose.</li>
+      <li>A list that moves uses animateItem. Never hand-animate a row.</li>
+      <li>One full-screen picture is allowed: the theme circle. Nothing else copies the screen.</li>
+      <li>One exception: sideways, the details sheet grows through layout as it follows the finger.</li>
+    </ul>
+    <p>An animation that needs a new layer per item or a bitmap per frame is wrong, however smooth it looks.</p>
+  </article>
+
+  <article class="part">
+    <h3>Reduced motion</h3>
+    <p>Android's animation scale is the only switch. At zero, every tween and spring is instant; drags still follow the finger. The theme swaps without its circle.</p>
   </article>
 </section>
 

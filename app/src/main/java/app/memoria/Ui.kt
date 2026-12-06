@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -66,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -364,11 +364,25 @@ fun BottomBar(selecting: Boolean, selectBar: @Composable () -> Unit, tabs: @Comp
     AnimatedContent(
         selecting, modifier.fillMaxWidth(),
         // The box snaps to the new bar's height and both sit on its bottom edge, so the shorter bar never moves.
-        transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) using SizeTransform(clip = false) { _, _ -> snap() } },
+        transitionSpec = { fadeIn(MotionSpec.swap()) togetherWith fadeOut(MotionSpec.swap()) using SizeTransform(clip = false) { _, _ -> snap() } },
         contentAlignment = Alignment.BottomCenter,
         label = "bottomBar",
     ) { on ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (on) selectBar() else tabs() }
+    }
+}
+
+/** A card picked up for a drag: it grows and, with a [shape], casts a shadow. Both run on the layer (mockup Motion). */
+@Composable
+fun Modifier.lift(lifted: Boolean, shape: Shape? = null): Modifier {
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, MotionSpec.quick(), label = "lift")
+    return graphicsLayer {
+        scaleX = 1f + 0.08f * lift
+        scaleY = scaleX
+        if (shape != null) {
+            this.shape = shape
+            shadowElevation = 8.dp.toPx() * lift
+        }
     }
 }
 
@@ -497,7 +511,7 @@ fun MonthSlider(
     val accent = MaterialTheme.colorScheme.primary
     val line = MaterialTheme.colorScheme.outlineVariant
     val on = enabled && (visible || dragging != null)
-    val alpha by animateFloatAsState(if (on) 1f else 0f, tween(250), label = "monthSlider")
+    val alpha by animateFloatAsState(if (on) 1f else 0f, MotionSpec.move(), label = "monthSlider")
     Box(
         modifier.fillMaxSize().monthSliderDrag(
             months = if (enabled) months.size else 0,

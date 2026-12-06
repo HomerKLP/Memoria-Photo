@@ -16,8 +16,6 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -158,13 +156,6 @@ private suspend fun LazyGridState.reveal(id: Long, order: List<Tile>) {
 }
 
 /**
- * How long the tab-tap scroll to the top takes. One fixed number, whatever the distance (Immich /
- * Telegram style): the grid scrolls there in one continuous motion, capped, instead of a longer
- * animation the farther you scrolled.
- */
-const val tabScrollToTopMs = 350
-
-/**
  * Writes MediaStore's own favorite flag. Throws SecurityException for photos the app does not own:
  * the caller then asks the user once through MediaStore.createFavoriteRequest.
  */
@@ -300,7 +291,7 @@ fun PhotosContent(
     val selectedIds = selection?.ids.orEmpty()
     // One entry per month header: the grid item a month starts at (the tab's wordmark is item 0), and its name for the slider
     val months = remember(items, picker) { list.mapIndexedNotNull { i, x -> if (x is Header && x.month) i + (if (picker) 0 else 1) to x.text else null } }
-    // Tab tap to the top, Immich style: one continuous scroll, capped at tabScrollToTopMs whatever the
+    // Tab tap to the top, Immich style: one continuous scroll, capped at MotionSpec.scrollMs whatever the
     // distance, and no thumbnail decode for the tiles that only fly by (Thumb waits on fastScrolling).
     // The value it had when the tab came back is an old tap: only a newer one scrolls.
     val seenScrollToTop = remember { scrollToTop }
@@ -319,7 +310,7 @@ fun PhotosContent(
             val back = grid.scrollBy(-1e9f)
             if (back >= 0f) return@LaunchedEffect // already at the top
             grid.scrollBy(-back)
-            grid.animateScrollBy(back, tween(tabScrollToTopMs, easing = FastOutSlowInEasing))
+            grid.animateScrollBy(back, MotionSpec.scroll())
         } finally {
             fastScrolling = false
         }
@@ -351,7 +342,7 @@ fun PhotosContent(
         snapshotFlow { grid.isScrollInProgress }.collect { scrolling ->
             val o = grid.firstVisibleItemScrollOffset.toFloat()
             if (!picker && !scrolling && grid.firstVisibleItemIndex == 0 && o > 0f && o < barPx)
-                launch { grid.animateScrollBy(if (o < barPx / 2) -o else barPx - o, tween(150)) }
+                launch { grid.animateScrollBy(if (o < barPx / 2) -o else barPx - o, MotionSpec.swap()) }
         }
     }
     val wordmark = @Composable {
@@ -426,7 +417,7 @@ fun PhotosContent(
         }
         // fade the select bar in over the wordmark, or over the pinned month when the wordmark is gone;
         // solid behind the status bar too
-        Crossfade(selecting, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "selectBar") { on ->
+        Crossfade(selecting, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "selectBar") { on ->
             if (on) Row(
                 // the empty pointerInput keeps a tap on the bar from reaching the tiles under it
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).pointerInput(Unit) {}

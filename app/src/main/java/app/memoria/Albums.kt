@@ -2,7 +2,6 @@ package app.memoria
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
@@ -57,8 +56,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.calvin.reorderable.ReorderableItem
@@ -196,7 +193,7 @@ fun AlbumsContent(albums: List<Album>?, onBack: () -> Unit = {}, onOpenAlbum: (L
                     CoverTile(
                         a.tiles.first(), a.name, "${a.tiles.size}",
                         Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                            .graphicsLayer { if (lifted) { scaleX = 1.08f; scaleY = 1.08f } }.shadow(if (lifted) 8.dp else 0.dp, RoundedCornerShape(12.dp))
+                            .lift(lifted, RoundedCornerShape(12.dp))
                             .testTag("albumTile").clickable { if (!reorder.isAnyItemDragging) onOpenAlbum(a.id) }, // a lift dropped in place is not a tap
                     )
                 }
@@ -277,7 +274,7 @@ fun AlbumContent(
     if (selected != null) BackHandler { onSelect(null) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Crossfade(selected != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+            Crossfade(selected != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
                 if (on) TopBar(
                     "${selected.orEmpty().size} selected", a?.let { "${it.name} · ${formatBytes(pickedSize)}" },
                     onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",
@@ -408,7 +405,7 @@ fun VideosContent(videos: Videos?, onBack: () -> Unit = {}, onOpen: (List<Tile>,
     if (sel != null) BackHandler { pick.set(null) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         val size = v?.bytes?.let { if (it >= 1e9) "%.1f GB".format(it / 1e9) else "%.0f MB".format(it / 1e6) }
-        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
             if (on) TopBar(
                 "${sel.orEmpty().size} selected", "Videos · ${formatBytes(pick.size)}",
                 onBack = { pick.set(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",

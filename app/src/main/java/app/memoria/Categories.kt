@@ -32,8 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.calvin.reorderable.ReorderableItem
@@ -195,7 +193,7 @@ fun CategoriesContent(categories: List<Category>?, onBack: () -> Unit = {}, onOp
                     CoverTile(
                         c.cover, c.name, "${c.tiles.size}",
                         Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                            .graphicsLayer { if (lifted) { scaleX = 1.08f; scaleY = 1.08f } }.shadow(if (lifted) 8.dp else 0.dp, RoundedCornerShape(12.dp))
+                            .lift(lifted, RoundedCornerShape(12.dp))
                             .testTag("categoryTile").clickable { if (!reorder.isAnyItemDragging) onOpenCategory(c.id) }, // a lift dropped in place is not a tap
                     )
                 }

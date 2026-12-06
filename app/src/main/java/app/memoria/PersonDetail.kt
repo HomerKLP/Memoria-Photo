@@ -2,7 +2,6 @@ package app.memoria
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,7 +100,7 @@ fun PersonDetail(
     Box(Modifier.fillMaxSize()) {
         // own Column: the Select bar goes under the grid
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+            Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
                 if (on) TopBar(
                     "${sel.orEmpty().size} selected", "$name · ${formatBytes(pick.size)}",
                     onBack = { pick.set(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",

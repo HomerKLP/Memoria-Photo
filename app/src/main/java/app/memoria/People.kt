@@ -6,9 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -305,12 +302,12 @@ fun PeopleContent(
     // people a regroup adds fade in; the first load shows at once
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(data != null) { if (data != null) loaded = true }
-    val fadeIn = if (loaded) spring<Float>(stiffness = Spring.StiffnessMediumLow) else null
+    val fadeIn = if (loaded) MotionSpec.swap<Float>() else null
     // A person slides in from the right and Back slides them out, like a screen push in MainActivity.
     // Keyed by id, not the person, so a direct open waits for the data instead of showing the list first.
     AnimatedContent(openId, transitionSpec = {
         val dir = if (targetState != null) 1 else -1
-        slideInHorizontally(tween(250)) { it * dir } togetherWith slideOutHorizontally(tween(250)) { -it * dir }
+        slideInHorizontally(MotionSpec.move()) { it * dir } togetherWith slideOutHorizontally(MotionSpec.move()) { -it * dir }
     }, label = "person") { id ->
         val open = data?.people?.firstOrNull { it.id == id }
         if (id != null) {
@@ -351,7 +348,7 @@ fun PeopleContent(
                 val picked = sel.orEmpty().mapNotNull { id -> shown.firstOrNull { it.id == id } }
                 val toggle = { id: Long -> sel?.let { onSelect(if (id in it) it - id else it + id) } }
                 // the bar fades in place at the same height, so the grid never moves
-                Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+                Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
                     if (on) {
                         val pets = picked.count { it.pet }
                         val people = picked.size - pets

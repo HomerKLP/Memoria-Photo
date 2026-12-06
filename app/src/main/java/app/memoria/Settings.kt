@@ -10,7 +10,6 @@ import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -346,7 +345,7 @@ fun SettingsContent(
 /** Mockup `.theme-switch` (`#theme`): System, Light, Dark in one pill. The highlight slides to the pick, like the tabs'. */
 @Composable
 fun ThemeSwitch(theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
-    val at by animateFloatAsState(theme.ordinal.toFloat(), tween(250), label = "theme")
+    val at by animateFloatAsState(theme.ordinal.toFloat(), MotionSpec.move(), label = "theme")
     Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).padding(4.dp)) {
         Box(
             Modifier.offset { IntOffset((at * 40.dp.toPx()).roundToInt(), 0) }.size(40.dp, 32.dp)

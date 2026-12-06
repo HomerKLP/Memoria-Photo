@@ -2,6 +2,7 @@ package app.memoria
 
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -78,11 +78,15 @@ internal fun Modifier.overSides() = layout { m, c ->
 @Composable
 internal fun PickFace(face: FaceVec, faceSize: Dp, picked: Boolean, lifted: Boolean = false) {
     val ring = MaterialTheme.colorScheme.primary
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, MotionSpec.quick(), label = "faceLift")
     Box {
         FaceImage(
             face,
             Modifier.drawBehind { if (picked) drawCircle(ring, size.minDimension / 2 + 4.5.dp.toPx(), style = Stroke(3.dp.toPx())) }
-                .shadow(if (lifted) 8.dp else 0.dp, CircleShape).size(faceSize).clip(CircleShape),
+                .graphicsLayer {
+                    shape = CircleShape
+                    shadowElevation = 8.dp.toPx() * lift
+                }.size(faceSize).clip(CircleShape),
         )
         if (picked) Box(
             Modifier.align(Alignment.TopEnd).testTag("pickCheck").size(22.dp).clip(CircleShape).background(ring),
@@ -112,7 +116,7 @@ internal fun PersonCard(
 ) {
     Column(
         // no ripple once lifted: the held press would show as a grey box around the card
-        modifier.graphicsLayer { if (lifted) { scaleX = 1.08f; scaleY = 1.08f } }
+        modifier.lift(lifted)
             .combinedClickable(interactionSource = null, indication = if (lifted) null else LocalIndication.current, onLongClick = onLongClick, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -1,8 +1,6 @@
 package app.memoria
 
 import android.content.Context
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -327,7 +325,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
             }
         }
         items(faces.orEmpty().take(12), key = { it.id }) { p ->
-            Column(Modifier.animateItem(fadeInSpec = if (loaded) spring(stiffness = Spring.StiffnessMediumLow) else null).width(72.dp).clickable { onOpen(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.animateItem(fadeInSpec = if (loaded) MotionSpec.swap() else null).width(72.dp).clickable { onOpen(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 FaceImage(p.cover, Modifier.size(72.dp).clip(CircleShape))
                 Spacer(Modifier.height(6.dp))
                 // empty line for unnamed people too: the row's height follows the visible items, so it jumped while scrolling

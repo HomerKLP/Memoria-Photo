@@ -15,10 +15,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -46,9 +42,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -219,7 +216,7 @@ fun Viewer(
     // 0: the photo sits in its grid tile, 1: full screen. It grows on open and shrinks back on close.
     val shown = remember { Animatable(0f) }
     // A spring from rest: the old front-loaded 300 ms curve did half the motion in one frame, so it looked skipped
-    LaunchedEffect(Unit) { shown.animateTo(1f, spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.004f)) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, MotionSpec.settle(visibilityThreshold = 0.004f)) }
     // false: no tile on screen to grow from or land in (or the photo is zoomed), so the photo fades instead
     var fly by remember { mutableStateOf(onScreen(start)) }
     var closing by remember { mutableStateOf(false) }
@@ -352,7 +349,9 @@ fun Viewer(
     // Sideways the sheet goes on up over the photo to the very top, so the whole list has the whole screen
     fun sheetMax() = if (land) view.height.toFloat() else openUp()
     // the list stops at its ends; they move when the details load or the sheet grows
-    LaunchedEffect(listH, view, up.value) { listY.updateBounds(0f, (listH - up.value.coerceAtLeast(openUp())).coerceAtLeast(0f)) }
+    LaunchedEffect(listH, view) {
+        snapshotFlow { up.value }.collect { listY.updateBounds(0f, (listH - it.coerceAtLeast(openUp())).coerceAtLeast(0f)) }
+    }
     val scope = rememberCoroutineScope()
     // Double tap: ±5 s on the half that was tapped, with the pill for a moment (mockup "Player, double tap")
     fun skip(dir: Int) {
@@ -367,7 +366,7 @@ fun Viewer(
     }
     fun settle(to: Float) {
         detailsOpen = to > 0f
-        scope.launch { up.animateTo(to, spring(stiffness = Spring.StiffnessMediumLow)) }
+        scope.launch { up.animateTo(to, MotionSpec.settle()) }
     }
     fun settle(open: Boolean) = settle(if (open) openUp() else 0f)
     // A zoomed photo owns every finger, so the pager and the vertical swipes wait. Reset when the page changes.
@@ -382,18 +381,18 @@ fun Viewer(
         turning = land
         // a photo in the details square fades, the panel slides down; sideways there is no tile to land in
         fly = !land && !zoomed && up.value == 0f && onScreen(tile.id)
-        if (up.value > 0f) scope.launch { up.animateTo(0f, tween(250)) }
+        if (up.value > 0f) scope.launch { up.animateTo(0f, MotionSpec.move()) }
         player.pause() // the sound stops with the tap, and a still frame shrinks into the tile
         scope.launch {
             // no tile to land in: a dragged photo slides off, a still one fades
-            if (!fly && dragY.value > 0f) dragY.animateTo(screenH, tween(200))
-            else shown.animateTo(0f, tween(250, easing = FastOutSlowInEasing))
+            if (!fly && dragY.value > 0f) dragY.animateTo(screenH, MotionSpec.move())
+            else shown.animateTo(0f, MotionSpec.move())
             if (turning) {
                 shown.snapTo(0f) // off the screen by now, and the turn must not reshape it
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 // the turn takes a frame or two: hold the black until it lands, then let the grid fade in
                 withTimeoutOrNull(1_000) { while (view.width > view.height) delay(16) }
-                reveal.animateTo(0f, tween(180))
+                reveal.animateTo(0f, MotionSpec.swap())
             }
             onBack()
         }
@@ -489,9 +488,9 @@ fun Viewer(
                     onDragStarted = { dragFrom = up.value },
                     onDragStopped = { velocity ->
                         when {
-                            // past the threshold the photo goes back to its tile; under it, it eases back into place
-                            dragY.value > dismissAt -> close()
-                            dragY.value > 0f -> scope.launch { dragY.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) }
+                            // a pull past the threshold or a downward flick closes; anything else eases back into place
+                            dragY.value > dismissAt || (dragY.value > 0f && velocity > flingAt) -> close()
+                            dragY.value > 0f -> scope.launch { dragY.animateTo(0f, MotionSpec.settle()) }
                             up.value >= sheetMax() -> {
                                 detailsOpen = true
                                 // a flick keeps the list going and it coasts to a stop, at the latest at either end
@@ -545,7 +544,7 @@ fun Viewer(
                             motionPlaying = on
                             // the lift fades the clip out still playing, then it waits at its start for the next hold
                             if (on) player.play()
-                            else scope.launch { delay(clipFadeMillis.toLong()); if (!motionPlaying) { player.pause(); player.seekTo(0) } }
+                            else scope.launch { delay(MotionSpec.swapMs.toLong()); if (!motionPlaying) { player.pause(); player.seekTo(0) } }
                             AppLog.i("player: motion ${if (on) "play" else "stop"}")
                         }
                     },

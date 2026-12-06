@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.After
@@ -288,6 +289,25 @@ class ViewerTest {
         rule.waitForIdle()
         assertEquals(video.id, viewerTile)
         rule.waitUntil(10_000) { textures() == 1 }
+    }
+
+    /**
+     * A short, fast pull down closes the viewer: a flick decides by speed, not only distance (mockup "Motion").
+     * The pull stays under the 120 dp threshold, so only its speed can close it.
+     */
+    @Test fun swipe_shortFastPullDown_closes() {
+        var back = 0
+        rule.setContent { MemoriaTheme { Viewer(tiles[0].id, tiles, onBack = { back++ }) } }
+        rule.waitForIdle()
+        val pull = with(rule.density) { 60.dp.toPx() }
+        rule.onRoot().performTouchInput {
+            down(Offset(centerX, height * 0.3f))
+            // two moves: one sample is not enough for the velocity tracker
+            moveBy(Offset(0f, pull / 2), delayMillis = 20)
+            moveBy(Offset(0f, pull / 2), delayMillis = 20)
+            up()
+        }
+        rule.waitUntil(10_000) { back == 1 }
     }
 
     /** Playing, the controls fade 2 s after the last touch (mockup "Video, playing"); the 5 s clip still plays then. */
