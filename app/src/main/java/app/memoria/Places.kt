@@ -277,6 +277,7 @@ fun PlaceContent(
                 }
             }
         }
-        Menu(filtering, onDismiss = { filtering = false }, items = filterItems(filter) { filtering = false; onFilter(it) }, end = 56.dp)
+        // the Filter is Places' only trailing button, so its menu sits at the right edge, like More's
+        Menu(filtering, onDismiss = { filtering = false }, items = filterItems(filter) { filtering = false; onFilter(it) }, end = 8.dp)
     }
 }

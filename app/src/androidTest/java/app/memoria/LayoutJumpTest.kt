@@ -976,6 +976,15 @@ class LayoutJumpTest {
         rule.onNodeWithText("No places yet").assertExists()
     }
 
+    /** Place, Filter: the filter is the place bar's only trailing button, so its menu sits on the right edge like More's, not 56 dp in. */
+    @Test fun placeFilterMenu_sitsOnTheRightEdge() {
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(1, "Riverton", listOf(tile(1)))) } } }
+
+        rule.onNodeWithContentDescription("Filter").performClick()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot().right
+        assertEquals("menu right edge", 8f, (screen - rule.onNodeWithText("Photos").getUnclippedBoundsInRoot().right).value, 1f)
+    }
+
     /** Categories: the cover grid loads after the bar; the title must not move. */
     @Test fun categories_loadingToLoaded_titleStaysPut() {
         var categories by mutableStateOf<List<Category>?>(null)
