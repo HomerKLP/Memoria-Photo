@@ -15,8 +15,6 @@
 11. **Sheets, menus and dialogs: smooth in and out.** The `Menu` part (`Ui.kt`) has no motion yet.
 12. **Search: two people at once, and a results grid** instead of one list of hits.
 13. **Play Protect warning:** the app is not registered with Google's developer verification, so installs and updates warn. No permission of ours is on Play Protect's list, so code can't fix it. From 2027 (global), an unregistered app can't be installed or updated on certified phones without Android's "advanced flow" or adb, so the in-app updater stops working. Fixes: full Android Developer Console account ($25, government ID and proof of address), then register `app.memoria` with the release key's SHA-256 (50+ installs: an `assets/adi-registration.properties` snippet in a release). Free limited account: 20 named devices only. A false "Harmful app blocked" can be appealed (support.google.com/googleplay/android-developer/contact/protectappeals). README warns about it (2026-11-26); registering stays the user's call before 2027.
-14. **A file that breaks on a real phone gets a made-up copy of the same kind in the test files first,** then the fix. The real file is personal, so it never goes in the repo.
-15. **Place covers: small towns can still pick a portrait or a dull shot.** A selfie / group demotion is the next step if it bothers.
 
 ## Later
 
