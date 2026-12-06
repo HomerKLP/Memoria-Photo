@@ -523,16 +523,24 @@ class LayoutJumpTest {
         assertSame("Merge button", mergeBefore, rule.onNodeWithText("Merge").top())
     }
 
-    /** Change cover: the grid is a fixed height and picking only adds a ring and a check, so the header and Save stay put. */
-    @Test fun changeCover_pickingFace_keepsHeaderAndSavePut() {
+    /** Change cover: the loaded list replaces the short one and picking adds a ring, but the fixed grid keeps the header and Save put. */
+    @Test fun changeCover_listChanges_keepsHeaderAndSavePut() {
         var picked by mutableStateOf<Long?>(null)
-        val person = face(1).let { Person((1L..8L).map { i -> face(i) }, it, 1, "Dana") }
+        val light = face(1).let { Person((1L..32L).map { i -> face(i) }, it, 1, "Dana") }
+        val full = Person(light.faces.filter { it.id != 3L }, light.main, light.id, light.name)
+        var person by mutableStateOf(light)
         rule.setContent { MemoriaTheme { Surface { ChangeCoverContent(person, picked, { picked = it }, {}, {}) } } }
 
         val titleBefore = rule.onNodeWithText("Change cover").top()
         val saveBefore = rule.onNodeWithText("Save").top()
+        rule.onNodeWithTag("coverFace-2").assertExists()
+        rule.onNodeWithText("32 faces, clearest first").assertExists()
+        rule.runOnIdle { person = full }
+        rule.onNodeWithText("31 faces, clearest first").assertExists()
+        rule.onNodeWithTag("coverFace-2").assertExists()
+        rule.onNodeWithTag("coverFace-3").assertDoesNotExist()
         rule.onNodeWithTag("pickCheck", useUnmergedTree = true).assertDoesNotExist()
-        rule.runOnIdle { picked = 3L }
+        rule.runOnIdle { picked = 2L }
         rule.onNodeWithTag("pickCheck", useUnmergedTree = true).assertExists()
         assertSame("title", titleBefore, rule.onNodeWithText("Change cover").top())
         assertSame("Save button", saveBefore, rule.onNodeWithText("Save").top())

@@ -76,6 +76,39 @@ class PeopleLogicTest {
         assertEquals(listOf(2L), Person(listOf(a, twin, far, sharp), a).twinsOf(a).map { it.id })
     }
 
+    @Test fun coverFaces_keepsCurrentThenClearestDifferentFaces() {
+        val cover = at(1, 0.5f, 1f)
+        val same = at(2, 0.95f, 0f, 1f)
+        val twin = at(3, 0.9f, 0f, 0.99f, 0.14f)
+        val other = at(4, 0.8f, 0f, 0f, 1f)
+        val unsure = at(5, 0.3f, -1f)
+        val p = Person(listOf(cover, same, twin, other, unsure), cover)
+        assertEquals(listOf(1L, 2L, 4L), coverFaces(p).map { it.id })
+    }
+
+    @Test fun coverFaces_hidesWithin01_butKeeps015() {
+        val cover = at(1, 0.5f, 1f)
+        val close = at(2, 0.95f, 0.95f, 0.31225f)
+        val farther = at(3, 0.9f, 0.85f, 0.52678f)
+        val p = Person(listOf(cover, close, farther), cover)
+        assertEquals(listOf(1L, 3L), coverFaces(p).map { it.id })
+    }
+
+    @Test fun coverFaces_keepsAnUnsureCurrentCover() {
+        val cover = at(1, 0.2f, 1f)
+        val same = at(2, 0.9f, 1f)
+        val p = Person(listOf(cover, same), cover)
+        assertEquals(listOf(1L), coverFaces(p).map { it.id })
+    }
+
+    @Test fun coverFaces_keepsAllDifferentFaces() {
+        val faces = (1L..25L).map {
+            FaceVec(it, it, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(512).also { v -> v[(it - 1).toInt()] = 1f }, 0.5f + it / 100f, PhotoKind.camera, null)
+        }
+        val p = Person(faces, faces.first())
+        assertEquals(listOf(1L) + (25L downTo 2L).toList(), coverFaces(p).map { it.id })
+    }
+
     @Test fun aYesUnder03SettlesNoTwins() {
         // the regroup trusts only Yes faces of 0.3+, so look-alikes settled by a weaker one would come back
         val weak = at(1, 0.2f, 1f)
