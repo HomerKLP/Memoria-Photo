@@ -29,4 +29,8 @@ internal object MotionSpec {
     /** A finger let go, no bounce. The threshold only decides when the spring stops. */
     fun <T> settle(visibilityThreshold: T? = null): SpringSpec<T> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
+
+    /** The viewer's photo, open and close: the same spring both ways, a little stiffer so the viewer leaves quickly. */
+    fun photo(): SpringSpec<Float> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 800f, visibilityThreshold = 0.004f)
 }

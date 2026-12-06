@@ -216,7 +216,7 @@ fun Viewer(
     // 0: the photo sits in its grid tile, 1: full screen. It grows on open and shrinks back on close.
     val shown = remember { Animatable(0f) }
     // A spring from rest: the old front-loaded 300 ms curve did half the motion in one frame, so it looked skipped
-    LaunchedEffect(Unit) { shown.animateTo(1f, MotionSpec.settle(visibilityThreshold = 0.004f)) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, MotionSpec.photo()) }
     // false: no tile on screen to grow from or land in (or the photo is zoomed), so the photo fades instead
     var fly by remember { mutableStateOf(onScreen(start)) }
     var closing by remember { mutableStateOf(false) }
@@ -386,7 +386,8 @@ fun Viewer(
         scope.launch {
             // no tile to land in: a dragged photo slides off, a still one fades
             if (!fly && dragY.value > 0f) dragY.animateTo(screenH, MotionSpec.move())
-            else shown.animateTo(0f, MotionSpec.move())
+            // Back is the reverse of forward: the same spring as the open, so the close does not start at full speed
+            else shown.animateTo(0f, MotionSpec.photo())
             if (turning) {
                 shown.snapTo(0f) // off the screen by now, and the turn must not reshape it
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
