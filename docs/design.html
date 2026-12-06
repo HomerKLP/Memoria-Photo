@@ -429,8 +429,8 @@ figure.land { width: calc(760px * var(--z)); }
 /* Select bar with four actions: the label goes under the icon, or they do not fit at 360 dp */
 .picking.four .pill { height: auto; padding: 4px 0; flex-direction: column; gap: 2px; font-size: 12px; }
 /* Empty cover row (Places with no location yet): one muted tile at a cover's size */
-.place.empty { background: var(--surface); color: var(--muted); text-shadow: none; }
-.place.empty svg.i { margin: auto; }
+.place.none { background: var(--surface); color: var(--muted); text-shadow: none; justify-content: center; align-items: center; gap: 8px; }
+.place.none svg.i { width: 24px; height: 24px; }
 
 /* Settings */
 .set { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 6px 16px; }
@@ -618,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Motion: five durations, one curve, one spring, and the rules that keep it cheap (<a href="#motion">Motion</a>).</p>
+  <p class="latest">Empty: the cover-row placeholder is a 153 px cover, a 24 px icon and one 13 px muted line, not a 20 px bold screen title (<a href="#parts">Shared parts, Empty</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2694,7 +2694,7 @@ Photos: …/files/test</div>
       </div>
     </div>
     <p>In a cover row (Places), one tile at a cover's size: surface color, muted icon, one muted line.</p>
-    <div class="places"><div class="place empty"><svg class="i"><use href="#i-pin"/></svg><b>No places yet</b></div></div>
+    <div class="places-wide"><div class="place none"><svg class="i"><use href="#i-pin"/></svg><b>No places yet</b></div></div>
     <p>Never show it for a moment while loading.</p>
   </article>
 
