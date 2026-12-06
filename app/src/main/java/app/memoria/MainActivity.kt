@@ -24,6 +24,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -346,7 +347,10 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                 }
                             }
                         }
-                        // The tabs and the Select bar float over the tab, so swapping them never moves the grid
+                        // The tabs and the Select bar float over the tab, so swapping them never moves the grid.
+                        // The bar sits under the viewer, so a closing photo covers it and it popped back in when it
+                        // cleared: hide it while a photo is open and fade it in once the viewer has left (mockup Motion).
+                        val bar by animateFloatAsState(if (viewing == null) 1f else 0f, MotionSpec.swap(), label = "tabBar")
                         BottomBar(
                             selecting = selection.active && tabPager.currentPage == 0,
                             selectBar = {
@@ -365,7 +369,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                     onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
                                 )
                             },
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = bar },
                         )
                     }
                 }
