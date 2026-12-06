@@ -64,6 +64,7 @@ class MigrationTest {
             assertEquals(listOf(1L), dao.taggedIds(Tagger.VERSION)) // v16: the model index
             assertEquals(listOf(1L), dao.boxedIds(ObjectDetector.VERSION))
             assertEquals("3 0.5", dao.photoTags(7).single().tags)
+            assertEquals(emptyMap<String, Int>(), dao.itemOrder("albums")) // v17: nothing moved yet
         }
         db.close()
     }

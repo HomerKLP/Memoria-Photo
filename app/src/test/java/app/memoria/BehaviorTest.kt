@@ -1248,6 +1248,61 @@ class BehaviorTest {
         assertEquals("pet", opened)
     }
 
+    @Test fun albums_dragTile_savesTheNewOrder() {
+        var order: List<Long>? = null
+        val albums = (1L..3L).map { Album(it, "A$it", listOf(tile(it))) }
+        rule.setContent { MemoriaTheme { Surface { AlbumsContent(albums, onReorder = { l -> order = l.map { it.id } }) } } }
+        rule.onAllNodesWithTag("albumTile")[0].performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(12) { moveBy(Offset(width * 0.1f, 0f)) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf(2L, 1L, 3L), order) }
+    }
+
+    @Test fun places_dragTile_savesTheNewOrder() {
+        var order: List<Int>? = null
+        val places = (1..3).map { Place(it, "P$it", listOf(tile(it.toLong())), tile(it.toLong())) }
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places, onReorder = { l -> order = l.map { it.id } }) } } }
+        rule.onAllNodesWithTag("placeTile")[0].performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(12) { moveBy(Offset(width * 0.1f, 0f)) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf(2, 1, 3), order) }
+    }
+
+    @Test fun categories_dragTile_savesTheNewOrder() {
+        var order: List<String>? = null
+        val categories = listOf("a", "b", "c").mapIndexed { i, id -> Category(id, id, emptyList(), tile(i + 1L), listOf(tile(i + 1L))) }
+        rule.setContent { MemoriaTheme { Surface { CategoriesContent(categories, onReorder = { l -> order = l.map { it.id } }) } } }
+        rule.onAllNodesWithTag("categoryTile")[0].performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(12) { moveBy(Offset(width * 0.1f, 0f)) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf("b", "a", "c"), order) }
+    }
+
+    @Test fun albums_liftAndDropInPlace_opensNothingSavesNothing() {
+        var order: List<Long>? = null
+        var opened: Long? = null
+        val albums = (1L..3L).map { Album(it, "A$it", listOf(tile(it))) }
+        rule.setContent { MemoriaTheme { Surface { AlbumsContent(albums, onOpenAlbum = { opened = it }, onReorder = { l -> order = l.map { it.id } }) } } }
+        rule.onAllNodesWithTag("albumTile")[0].performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            up()
+        }
+        rule.runOnIdle {
+            assertEquals(null, opened)
+            assertEquals(null, order)
+        }
+    }
+
     @Test fun search_opensWithTheFieldFocused() {
         rule.setContent { MemoriaTheme { Surface { SearchContent(search, "") } } }
         rule.onNodeWithTag("searchField").assertIsFocused()

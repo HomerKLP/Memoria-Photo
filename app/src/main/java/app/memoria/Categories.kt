@@ -26,6 +26,20 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** A photo tag from `assets/tags.json` (`bench/tags.py export`): a photo has it when dot(its vector, [vector]) > [cutoff]. */
 class Tag(val id: String, val name: String, val words: List<String>, val cutoff: Float, val vector: FloatArray) {
@@ -143,24 +157,49 @@ fun CategoryRow(categories: List<Category>?, onOpen: (String) -> Unit, onSeeAll:
     }
 }
 
-/** Every category with photos, most photos first. Layout per docs/design.html "Categories", like Places. Reuses Library's snapshot. */
+/** Every category with photos in the user's order (a drag), then most photos first. Layout per docs/design.html "Categories", like Places. Reuses Library's snapshot. */
 @Composable
 fun CategoriesScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
     val categories by cachedProduceState("categories", saved, reload) { sharedLibrary(context, saved, reload).categories }
-    CategoriesContent(categories, onBack, onOpenCategory)
+    val scope = rememberCoroutineScope()
+    CategoriesContent(categories, onBack, onOpenCategory, onReorder = { list ->
+        // the caches start Categories and Library from the new order on their next frame, before any load
+        updateCached("categories", List::class.java) { list }
+        updateCached("library", LibraryData::class.java) { it.copy(categories = list) }
+        scope.launch { saveItemOrder(context, "categories", list.map { it.id }) }
+    })
 }
 
 @Composable
-fun CategoriesContent(categories: List<Category>?, onBack: () -> Unit = {}, onOpenCategory: (String) -> Unit = {}) {
+fun CategoriesContent(categories: List<Category>?, onBack: () -> Unit = {}, onOpenCategory: (String) -> Unit = {}, onReorder: (List<Category>) -> Unit = {}) {
+    // the order while dragging; the next load starts it over from the saved one. [saved]: the last order given to onReorder
+    var order by remember(categories) { mutableStateOf(categories.orEmpty()) }
+    var saved by remember(categories) { mutableStateOf(categories.orEmpty()) }
+    val haptic = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
+    val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
+        order = order.toMutableList().apply { add(indexOfFirst { it.id == to.key }, removeAt(indexOfFirst { it.id == from.key })) }
+    }
+    // saved on drop, here and not in the handle's onDragStopped: the handle keeps its first lambda, which can hold an old [order]
+    LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Categories", categories?.let { if (it.size == 1) "1 category" else "${it.size} categories" }, onBack = onBack)
         LazyVerticalGrid(
-            GridCells.Fixed(3), Modifier.testTag("categoriesGrid"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            GridCells.Fixed(3), Modifier.testTag("categoriesGrid"), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(categories.orEmpty(), key = { it.id }) { CoverTile(it.cover, it.name, "${it.tiles.size}", Modifier.animateItem(fadeInSpec = null).clickable { onOpenCategory(it.id) }) }
+            items(order, key = { it.id }) { c ->
+                ReorderableItem(reorder, c.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                    CoverTile(
+                        c.cover, c.name, "${c.tiles.size}",
+                        Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                            .graphicsLayer { if (lifted) { scaleX = 1.08f; scaleY = 1.08f } }.shadow(if (lifted) 8.dp else 0.dp, RoundedCornerShape(12.dp))
+                            .testTag("categoryTile").clickable { if (!reorder.isAnyItemDragging) onOpenCategory(c.id) }, // a lift dropped in place is not a tap
+                    )
+                }
+            }
         }
     }
 }

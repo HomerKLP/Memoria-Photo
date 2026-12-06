@@ -618,7 +618,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Library Places tiles are 153 × 115, as tall as the Categories tiles, and the shortcuts sit 40 px below the last row (<a href="#library">Library</a>).</p>
+  <p class="latest">Albums, Places and Categories lists: long press a tile and drag to reorder, like People (<a href="#albums-all">Albums</a>, <a href="#places-all">Places</a>, <a href="#categories-all">Categories</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1603,7 +1603,7 @@ figure.land { width: calc(760px * var(--z)); }
   </div>
   <h3 id="page-albums">Albums</h3>
   <div class="phones">
-    <figure>
+    <figure id="albums-all">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
@@ -1616,7 +1616,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover; a long name ends with …</figcaption>
+      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover; a long name ends with …. Long press a tile and drag it to move it, like on People: it lifts (bigger, with a shadow) and the order is saved on drop. New album stays last.</figcaption>
     </figure>
     <figure id="album">
       <div class="phone has-slider">
@@ -1768,7 +1768,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Places: one tile per town, most photos first. Town names come from GPS and a town list in the app.</figcaption>
+      <figcaption>Places: one tile per town, most photos first until you move one. Long press and drag, like Albums. Town names come from GPS and a town list in the app.</figcaption>
     </figure>
     <figure id="place">
       <div class="phone">
@@ -1833,7 +1833,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Categories: one tile per category, most photos first. The cover is the photo the tagger is surest of.</figcaption>
+      <figcaption>Categories: one tile per category, most photos first until you move one. Long press and drag, like Albums. The cover is the photo the tagger is surest of.</figcaption>
     </figure>
     <figure id="category">
       <div class="phone">
@@ -2254,7 +2254,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="dim"></div>
         <div class="sheet">
           <div class="grab"></div>
-          <div class="sheet-head"><span id="cover-face"></span><div><b>Change cover</b><span>96 faces, clearest first</span></div></div>
+          <div class="sheet-head"><span id="cover-face"></span><div><b>Change cover</b><span>24 faces, clearest first</span></div></div>
           <div class="people-grid picker" id="cover-grid"></div>
           <div class="answers">
             <button class="no">Cancel</button>
@@ -2263,7 +2263,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Change cover: the current cover, then sure faces, clearest first. The cover is only the picture, not the face the app matches.</figcaption>
+      <figcaption>Change cover: every different sure face, current cover first, then clearest. Alike faces are hidden, with no count limit. The cover is only the picture.</figcaption>
     </figure>
     <figure id="hide">
       <div class="phone modal" id="hide-phone">
@@ -2972,7 +2972,7 @@ fill("search-hits", [[face(2, 40), "Dana", "230 photos"], ['<span class="thumb" 
   .map(([lead, t, c]) => `<div class="pick">${lead}<b><mark>${t[0]}</mark>${t.slice(1)}</b><span>${c}</span></div>`).join(""));
 document.querySelectorAll(".kbd").forEach(k => k.innerHTML = [10, 9, 7].map(n => `<div>${"<i></i>".repeat(n)}</div>`).join("") + '<div><i></i><i></i><i class="wide"></i><i></i><i></i></div>');
 fill("cover-face", face(2, 48));
-fill("cover-grid", Array.from({ length: 16 }, (_, i) => `<div class="pcard${i == 5 ? " on" : ""}">${i == 5 ? pick : ""}${face(2, 68)}</div>`).join(""));
+fill("cover-grid", Array.from({ length: 24 }, (_, i) => `<div class="pcard${i == 5 ? " on" : ""}">${i == 5 ? pick : ""}${face(2, 68)}</div>`).join(""));
 
 const shot = photo();
 document.querySelectorAll("[data-shot]").forEach(el => el.style.background = shot);

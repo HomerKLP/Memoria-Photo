@@ -215,7 +215,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
 @Composable
 fun SkipScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val albums by cachedProduceState("albums") { withContext(Dispatchers.IO) { albums(context) } }
+    val albums by cachedProduceState("albums") { albumsInOrder(context) }
     var skipped by remember { mutableStateOf(IndexProgress.skipped(context)) }
     SkipContent(albums, skipped, onBack) { id, on -> IndexProgress.setSkipped(context, id, on); skipped = IndexProgress.skipped(context) }
 }

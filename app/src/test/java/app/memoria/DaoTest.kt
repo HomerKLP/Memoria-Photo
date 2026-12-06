@@ -218,6 +218,14 @@ class DaoTest {
         assertFalse(left.yes)
     }
 
+    @Test fun itemOrder_clearAndInsertReplaceOneKind_otherKindsStay() = runBlocking {
+        dao.insertItemOrder(listOf(ItemOrderRow("albums", "7", 0), ItemOrderRow("albums", "3", 1), ItemOrderRow("places", "9", 0)))
+        dao.clearItemOrder("albums")
+        dao.insertItemOrder(listOf(ItemOrderRow("albums", "3", 0)))
+        assertEquals(mapOf("3" to 0), dao.itemOrder("albums"))
+        assertEquals(mapOf("9" to 0), dao.itemOrder("places"))
+    }
+
     @Test fun boxes_boxedByModel_petPhotosFromCatAndDog05() = runBlocking {
         dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera, objects = 1), emptyList())
         dao.insert(PhotoRow(2, "DCIM/Camera/b.jpg", PhotoKind.camera), emptyList())

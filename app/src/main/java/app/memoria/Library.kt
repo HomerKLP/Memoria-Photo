@@ -78,12 +78,12 @@ import kotlinx.coroutines.withContext
 data class LibraryData(
     val faces: List<Person>,        // one person per row entry (main face + name), same order as the People screen
     val unsure: List<FaceVec>,      // unsure faces for the "Help recognize" card
-    val albums: List<Album>,        // device folders, biggest first
+    val albums: List<Album>,        // device folders, in the user's order, then biggest first
     val favorites: Int,
     val videos: Int,
     val trash: Int,
-    val places: List<Place> = emptyList(), // towns, most photos first
-    val categories: List<Category> = emptyList(), // tags, most photos first
+    val places: List<Place> = emptyList(), // towns, in the user's order, then most photos first
+    val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
 )
 
 /** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
@@ -106,7 +106,7 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
         dao.people().filter { !it.hidden }.mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
             .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // named first, moved ones in their order, then by photo count
     }
-    val albums = timed("albums") { albums(context) }
+    val albums = timed("albums") { albumsInOrder(context) }
     val all = albums.flatMap { it.tiles }
     // one tag pass for both rows below: each scored the same vectors again before
     val scored = timed("tags") { scoredTags(context) }
@@ -117,8 +117,8 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
         favorites = all.count { it.favorite },
         videos = all.count { it.duration != null },
         trash = timed("trash") { runCatching { trash(context).size }.getOrDefault(0) },
-        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)) },
-        categories = timed("categories") { loadCategories(context, all, scored) },
+        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } },
+        categories = timed("categories") { loadCategories(context, all, scored).byItemOrder(dao.itemOrder("categories")) { it.id } },
     )
     AppLog.i("library load: ${steps.joinToString(", ")}, total ${(System.nanoTime() - start) / 1_000_000}")
     result

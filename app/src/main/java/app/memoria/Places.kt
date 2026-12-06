@@ -46,6 +46,16 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** GeoNames towns of 1000+ people, city districts left out (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
 class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val lon: FloatArray) {
@@ -124,17 +134,33 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
     }
 }
 
-/** Every town, most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [sharedLibrary]). */
+/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [sharedLibrary]). */
 @Composable
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
     val places by cachedProduceState("places", saved, reload) { sharedLibrary(context, saved, reload).places }
-    PlacesContent(places, onBack, onOpenPlace)
+    val scope = rememberCoroutineScope()
+    PlacesContent(places, onBack, onOpenPlace, onReorder = { list ->
+        // the caches start Places and Library from the new order on their next frame, before any load
+        updateCached("places", List::class.java) { list }
+        updateCached("library", LibraryData::class.java) { it.copy(places = list) }
+        scope.launch { saveItemOrder(context, "places", list.map { "${it.id}" }) }
+    })
 }
 
 @Composable
-fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (Int) -> Unit = {}) {
+fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (Int) -> Unit = {}, onReorder: (List<Place>) -> Unit = {}) {
+    // the order while dragging; the next load starts it over from the saved one. [saved]: the last order given to onReorder
+    var order by remember(places) { mutableStateOf(places.orEmpty()) }
+    var saved by remember(places) { mutableStateOf(places.orEmpty()) }
+    val haptic = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
+    val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
+        order = order.toMutableList().apply { add(indexOfFirst { it.id == to.key }, removeAt(indexOfFirst { it.id == from.key })) }
+    }
+    // saved on drop, here and not in the handle's onDragStopped: the handle keeps its first lambda, which can hold an old [order]
+    LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(
             "Places",
@@ -147,10 +173,19 @@ fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (I
             "Photos with a location show up here, by town. For new ones, turn on location in your camera app",
         )
         else LazyVerticalGrid(
-            GridCells.Fixed(3), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(places.orEmpty(), key = { it.id }) { CoverTile(it.cover, it.name, "${it.tiles.size}", Modifier.animateItem(fadeInSpec = null).clickable { onOpenPlace(it.id) }) }
+            items(order, key = { it.id }) { p ->
+                ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                    CoverTile(
+                        p.cover, p.name, "${p.tiles.size}",
+                        Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                            .graphicsLayer { if (lifted) { scaleX = 1.08f; scaleY = 1.08f } }.shadow(if (lifted) 8.dp else 0.dp, RoundedCornerShape(12.dp))
+                            .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
+                    )
+                }
+            }
         }
     }
 }
