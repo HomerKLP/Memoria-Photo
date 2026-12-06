@@ -17,7 +17,6 @@
 13. **Play Protect warning:** the app is not registered with Google's developer verification, so installs and updates warn. No permission of ours is on Play Protect's list, so code can't fix it. From 2027 (global), an unregistered app can't be installed or updated on certified phones without Android's "advanced flow" or adb, so the in-app updater stops working. Fixes: full Android Developer Console account ($25, government ID and proof of address), then register `app.memoria` with the release key's SHA-256 (50+ installs: an `assets/adi-registration.properties` snippet in a release). Free limited account: 20 named devices only. A false "Harmful app blocked" can be appealed (support.google.com/googleplay/android-developer/contact/protectappeals). README warns about it (2026-11-26); registering stays the user's call before 2027.
 14. **A file that breaks on a real phone gets a made-up copy of the same kind in the test files first,** then the fix. The real file is personal, so it never goes in the repo.
 15. **Place covers: small towns can still pick a portrait or a dull shot.** A selfie / group demotion is the next step if it bothers.
-16. **Drag and drop: a manual order.** Long-press and drag a photo to a new spot inside an album, so a manual sort works next to the date sort. Later the same drag could order the albums themselves. The order is saved on the phone (folders are MediaStore buckets, so it needs its own table). Design first: the drag, the drop target, auto-scroll at the edge. Open: does it work in Library too (see Open questions).
 
 ## Later
 
@@ -49,5 +48,4 @@
 - A slow-motion clip (120 or 240 fps with the camera's slow-motion flag): play it slowed like the phone's gallery, or at real speed as today?
 - Sound the phone cannot decode: where and how to say it (a line on the player, the card, a toast)?
 - Spots inside places: what to call them, where offline names come from (GeoNames lakes, parks, peaks; OpenStreetMap; or the user names a cluster of photos), and which town a spot outside town limits joins. Bench (`bench/places.py`): the nearest town of 1000+ is right; the nearest town of 15000+ sends resort and lake towns 13-22 km away.
-- Manual sort: where the drag lives. On the Photos tab a long-press drag already selects a run of photos (`selectDrag`), so sorting needs its own way in (a Sort pill that turns the grid into sort mode?). And does the Library tab take the drag too, and what does a drag there reorder: the album cards or their photos?
 - Districts of very big cities: GeoNames lists some as their own towns (district seats), so a few photos get a district tile instead of the city's. Maybe a big city takes every place within a radius that grows with its population.
