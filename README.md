@@ -24,12 +24,10 @@ No cloud. No account. No trackers.
 
 ## Why Memoria
 
-| | |
-|---|---|
-| 🧠 **Knows your people** | Finds every face and groups it into people, on its own. |
-| 🔒 **Private by design** | Photos and faces never leave the phone. |
-| ⚡ **Fast on the NPU** | Runs on the phone's AI chip, then GPU, then CPU. |
-| 💛 **Free and open** | GPL-3.0. No ads, no account, no paid tier. |
+- 🧠 **Knows your people:** finds every face and groups it into people, on its own.
+- 🔒 **Private by design:** photos and faces never leave the phone.
+- ⚡ **Fast on the NPU:** runs on the phone's AI chip, then GPU, then CPU.
+- 💛 **Free and open:** GPL-3.0. No ads, no account, no paid tier.
 
 ## Face recognition
 
