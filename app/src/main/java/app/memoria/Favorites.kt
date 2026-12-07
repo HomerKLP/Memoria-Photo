@@ -2,7 +2,6 @@ package app.memoria
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +64,7 @@ fun FavoritesContent(
     val sel = pick.ids
     if (sel != null) BackHandler { pick.set(null) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
             if (on) TopBar(
                 "${sel.orEmpty().size} selected", "Favorites · ${formatBytes(pick.size)}",
                 onBack = { pick.set(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",

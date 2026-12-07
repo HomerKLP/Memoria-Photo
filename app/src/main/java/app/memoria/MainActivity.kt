@@ -23,8 +23,8 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -290,7 +290,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // screen away (building Library again during the slide made it stutter).
     val opened = rememberTransition(screens, label = "screen")
     // Parallax: the tab moves a quarter to the left and darkens while a screen slides over it
-    val pushed by opened.animateFloat({ tween(250) }, label = "push") { if (it != null) 1f else 0f }
+    val pushed by opened.animateFloat({ MotionSpec.move() }, label = "push") { if (it != null) 1f else 0f }
     Box(Modifier.fillMaxSize()) {
         Box(if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier) {
             Box(
@@ -347,7 +347,10 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                 }
                             }
                         }
-                        // The tabs and the Select bar float over the tab, so swapping them never moves the grid
+                        // The tabs and the Select bar float over the tab, so swapping them never moves the grid.
+                        // The bar sits under the viewer, so a closing photo covers it and it popped back in when it
+                        // cleared: hide it while a photo is open and fade it in once the viewer has left (mockup Motion).
+                        val bar by animateFloatAsState(if (viewing == null) 1f else 0f, MotionSpec.swap(), label = "tabBar")
                         BottomBar(
                             selecting = selection.active && tabPager.currentPage == 0,
                             selectBar = {
@@ -366,7 +369,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                     onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
                                 )
                             },
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = bar },
                         )
                     }
                 }
@@ -379,14 +382,14 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                 val from = initialState
                 val to = targetState
                 when {
-                    from == null -> slideInHorizontally(tween(250)) { it } togetherWith ExitTransition.None
-                    to == null -> EnterTransition.None togetherWith slideOutHorizontally(tween(250)) { it }
-                    to.index >= from.index -> slideInHorizontally(tween(250)) { it } togetherWith slideOutHorizontally(tween(250)) { -it / 4 }
-                    else -> slideInHorizontally(tween(250)) { -it / 4 } togetherWith slideOutHorizontally(tween(250)) { it }
+                    from == null -> slideInHorizontally(MotionSpec.move()) { it } togetherWith ExitTransition.None
+                    to == null -> EnterTransition.None togetherWith slideOutHorizontally(MotionSpec.move()) { it }
+                    to.index >= from.index -> slideInHorizontally(MotionSpec.move()) { it } togetherWith slideOutHorizontally(MotionSpec.move()) { -it / 4 }
+                    else -> slideInHorizontally(MotionSpec.move()) { -it / 4 } togetherWith slideOutHorizontally(MotionSpec.move()) { it }
                 }.apply { targetContentZIndex = (to?.index ?: -1).toFloat() }
             }) { target ->
                 val under = target != null && listOfNotNull(opened.currentState, opened.targetState).any { it.index > target.index }
-                val dim by transition.animateFloat({ tween(250) }, label = "dim") { if (under && it != EnterExitState.Visible) underDim else 0f }
+                val dim by transition.animateFloat({ MotionSpec.move() }, label = "dim") { if (under && it != EnterExitState.Visible) underDim else 0f }
                 // no screen is an empty full-size box: a zero size would clip the screen sliding in or out
                 if (target == null) Box(Modifier.fillMaxSize())
                 else Box(

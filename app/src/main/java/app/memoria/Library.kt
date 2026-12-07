@@ -1,8 +1,6 @@
 package app.memoria
 
 import android.content.Context
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,12 +76,12 @@ import kotlinx.coroutines.withContext
 data class LibraryData(
     val faces: List<Person>,        // one person per row entry (main face + name), same order as the People screen
     val unsure: List<FaceVec>,      // unsure faces for the "Help recognize" card
-    val albums: List<Album>,        // device folders, biggest first
+    val albums: List<Album>,        // device folders, in the user's order, then biggest first
     val favorites: Int,
     val videos: Int,
     val trash: Int,
-    val places: List<Place> = emptyList(), // towns, most photos first
-    val categories: List<Category> = emptyList(), // tags, most photos first
+    val places: List<Place> = emptyList(), // towns, in the user's order, then most photos first
+    val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
 )
 
 /** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
@@ -106,7 +104,7 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
         dao.people().filter { !it.hidden }.mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
             .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // named first, moved ones in their order, then by photo count
     }
-    val albums = timed("albums") { albums(context) }
+    val albums = timed("albums") { albumsInOrder(context) }
     val all = albums.flatMap { it.tiles }
     // one tag pass for both rows below: each scored the same vectors again before
     val scored = timed("tags") { scoredTags(context) }
@@ -117,8 +115,8 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
         favorites = all.count { it.favorite },
         videos = all.count { it.duration != null },
         trash = timed("trash") { runCatching { trash(context).size }.getOrDefault(0) },
-        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)) },
-        categories = timed("categories") { loadCategories(context, all, scored) },
+        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } },
+        categories = timed("categories") { loadCategories(context, all, scored).byItemOrder(dao.itemOrder("categories")) { it.id } },
     )
     AppLog.i("library load: ${steps.joinToString(", ")}, total ${(System.nanoTime() - start) / 1_000_000}")
     result
@@ -327,7 +325,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
             }
         }
         items(faces.orEmpty().take(12), key = { it.id }) { p ->
-            Column(Modifier.animateItem(fadeInSpec = if (loaded) spring(stiffness = Spring.StiffnessMediumLow) else null).width(72.dp).clickable { onOpen(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.animateItem(fadeInSpec = if (loaded) MotionSpec.swap() else null).width(72.dp).clickable { onOpen(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 FaceImage(p.cover, Modifier.size(72.dp).clip(CircleShape))
                 Spacer(Modifier.height(6.dp))
                 // empty line for unnamed people too: the row's height follows the visible items, so it jumped while scrolling

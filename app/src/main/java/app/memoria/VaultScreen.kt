@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -393,7 +392,7 @@ fun LockedContent(
 ) {
     val selecting = selected.isNotEmpty()
     // Unlocking never pops (mockup "Locked folder"): the grid fades and settles in under the top bar
-    val show by animateFloatAsState(if (ready) 1f else 0f, tween(200), label = "unlock")
+    val show by animateFloatAsState(if (ready) 1f else 0f, MotionSpec.swap(), label = "unlock")
     var info by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     var movingOut by remember { mutableStateOf(false) }

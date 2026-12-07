@@ -22,7 +22,7 @@ KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 VERSION := $(shell sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 APK := app/build/outputs/apk/release/memoria-$(VERSION).apk
 
-.PHONY: help install jump apk release pull-db push-models push-media test screenshots shot-check emulator layout behavior perf check
+.PHONY: help install jump apk release pull-db push-models push-media test mockup screenshots shot-check emulator layout behavior perf check
 
 help:
 	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone (USB, else Wi-Fi), open it (stops if the build fails)"
@@ -33,6 +33,7 @@ help:
 	@echo "make push-media  media.tsv and the test photos and videos to the debug app's files/media/ (Dev tools > Check media files)"
 	@echo "make jump        open a debug build straight on a screen or tab, no tapping through: make jump S=People [T=library]"
 	@echo "make test        unit tests (pure logic, no device); one class: make test T=DetailsGpsTest"
+	@echo "make mockup      docs/design.html as one tall PNG in testdata/out/mockup.png (Brave headless, no device)"
 	@echo "make screenshots refresh screenshot baselines (no device)"
 	@echo "make shot-check  validate screenshots against the baselines (no device)"
 	@echo "make emulator    boot $(AVD) and set $(DENSITY) density (360 dp wide)"
@@ -81,6 +82,11 @@ test:
 
 screenshots:
 	./gradlew :app:updateDebugScreenshotTest
+
+# The whole mockup as one PNG (testdata/out/mockup.png); look at it before and after a design change.
+mockup:
+	@mkdir -p testdata/out
+	node bench/mockup.mjs docs/design.html testdata/out/mockup.png
 
 shot-check:
 	./gradlew :app:validateDebugScreenshotTest

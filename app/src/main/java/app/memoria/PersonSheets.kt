@@ -32,6 +32,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,26 +41,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 
+/** Current cover first, then sure faces at least 0.1 apart, clearest first. */
+internal fun coverFaces(person: Person): List<FaceVec> {
+    val cover = person.cover
+    val faces = mutableListOf(cover)
+    for (face in person.shownFaces.filter { it.sure && it.id != cover.id }.sortedByDescending { it.quality }) {
+        if (faces.none { it.distanceTo(face) <= 0.1f }) faces += face
+    }
+    return faces
+}
+
 /**
- * "Change cover" sheet from the mockup: the person's sure faces, clearest first, the current cover on top.
+ * "Change cover" sheet from the mockup: every different sure face, the current cover on top.
  * Picking a face sets the person's cover; Save is off until a face is picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangeCoverSheet(person: Person, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+    val context = LocalContext.current
+    val dao = remember { Db.get(context).index() }
+    // The People list carries no vectors (see peopleData), so load this person's only when the sheet opens.
+    var full by remember(person.id) { mutableStateOf(person) }
+    LaunchedEffect(person.id) {
+        val faces = withContext(Dispatchers.IO) { dao.personFaceVecs(person.id) }
+        if (faces.isNotEmpty()) full = Person(
+            faces, faces.firstOrNull { it.id == person.main.id } ?: faces.maxBy { it.quality },
+            person.id, person.name, person.hidden, person.coverFaceId, person.pos,
+        )
+    }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var picked by remember { mutableStateOf<Long?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
         // body split out: a ModalBottomSheet renders blank in the screenshot tests (see NamePersonContent)
-        ChangeCoverContent(person, picked, { picked = it }, onDismiss, onSave)
+        ChangeCoverContent(full, picked, { picked = it }, onDismiss, onSave)
     }
 }
 
@@ -67,11 +92,7 @@ fun ChangeCoverSheet(person: Person, onDismiss: () -> Unit, onSave: (Long) -> Un
 @Composable
 fun ChangeCoverContent(person: Person, picked: Long?, onPick: (Long) -> Unit, onCancel: () -> Unit, onSave: (Long) -> Unit) {
     val cover = person.cover
-    // the current cover first, then the person's sure faces, clearest first
-    val faces = remember(person) {
-        val sure = person.shownFaces.filter { it.sure }.sortedByDescending { it.quality }
-        listOf(cover) + sure.filter { it.id != cover.id }
-    }
+    val faces = remember(person) { coverFaces(person) }
     Column(Modifier.padding(bottom = 28.dp)) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             FaceImage(cover, Modifier.size(48.dp).clip(CircleShape))

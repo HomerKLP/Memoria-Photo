@@ -58,6 +58,10 @@ class FaceRow(
 @Entity(tableName = "person")
 class PersonRow(@PrimaryKey val id: Long, val mainFaceId: Long, val name: String? = null, val hidden: Boolean = false, val coverFaceId: Long? = null, val pos: Int? = null)
 
+/** The user's order of the Albums, Places or Categories list after a drag. [kind]: albums, places or categories. [item]: the bucket, town or tag id. */
+@Entity(tableName = "item_order", primaryKeys = ["kind", "item"])
+class ItemOrderRow(val kind: String, val item: String, val pos: Int)
+
 /**
  * Help recognize answer: face [faceId] is (yes) or is not (no) the person that [personFace] belongs to.
  * [personFace] is that person's main face (a starting face, or the face a New person began from), so it outlives the person ids that every regroup changes.
@@ -113,6 +117,13 @@ interface IndexDao {
             "EXISTS(SELECT 1 FROM answer a WHERE a.faceId = f.id AND NOT a.yes) AS rejected FROM face f JOIN photo p ON p.id = f.photoId WHERE NOT f.notFace AND f.personId IS NOT NULL",
     )
     suspend fun personFaceVecs(): List<FaceVec>
+    /** [personFaceVecs] of one person, for Change cover. */
+    @Query(
+        "SELECT f.id, f.photoId, f.box, f.vector, f.quality, p.kind, f.personId, f.nearSure, f.pet, " +
+            "EXISTS(SELECT 1 FROM answer a WHERE a.faceId = f.id AND a.yes) AS yes, " +
+            "EXISTS(SELECT 1 FROM answer a WHERE a.faceId = f.id AND NOT a.yes) AS rejected FROM face f JOIN photo p ON p.id = f.photoId WHERE NOT f.notFace AND f.personId = :id",
+    )
+    suspend fun personFaceVecs(id: Long): List<FaceVec>
     /** The faces of one photo, with vectors: a handful of rows instead of the whole [faceVecs]. No pets: the person-box rule is about faces. */
     @Query(
         "SELECT f.id, f.photoId, f.box, f.vector, f.quality, p.kind, f.personId, f.nearSure, f.pet, " +
@@ -139,6 +150,10 @@ interface IndexDao {
     @Query("UPDATE person SET name = :name, pos = CASE WHEN :name IS NULL THEN NULL ELSE pos END WHERE id = :id") suspend fun setName(id: Long, name: String?)
     @Query("UPDATE person SET pos = :pos WHERE id = :id") suspend fun setPos(id: Long, pos: Int)
     @Query("DELETE FROM person") suspend fun deletePeople()
+    @Query("SELECT item, pos FROM item_order WHERE kind = :kind")
+    suspend fun itemOrder(kind: String): Map<@MapColumn("item") String, @MapColumn("pos") Int>
+    @Query("DELETE FROM item_order WHERE kind = :kind") suspend fun clearItemOrder(kind: String)
+    @Insert suspend fun insertItemOrder(rows: List<ItemOrderRow>)
     @Query("UPDATE face SET personId = NULL, nearSure = 0") suspend fun clearPersonIds()
     @Query("UPDATE face SET personId = NULL WHERE id IN (:faces)") suspend fun unlinkFaces(faces: List<Long>)
     @Query("UPDATE face SET nearSure = 1 WHERE id IN (:faces)") suspend fun setNearSure(faces: List<Long>)
@@ -202,7 +217,7 @@ interface IndexDao {
     suspend fun petPhotos(): Map<@MapColumn("photoId") Long, @MapColumn("score") Float>
 }
 
-@Database(entities = [PhotoRow::class, FaceRow::class, PersonRow::class, AnswerRow::class, MergeRow::class, PhotoVectorRow::class, ObjectBoxRow::class, PhotoTagRow::class], version = 16)
+@Database(entities = [PhotoRow::class, FaceRow::class, PersonRow::class, AnswerRow::class, MergeRow::class, PhotoVectorRow::class, ObjectBoxRow::class, PhotoTagRow::class, ItemOrderRow::class], version = 17)
 @TypeConverters(Converters::class)
 abstract class Db : RoomDatabase() {
     abstract fun index(): IndexDao
@@ -277,7 +292,12 @@ abstract class Db : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) =
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_photo_vector_model` ON `photo_vector` (`model`)")
         }
-        internal val MIGRATIONS = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+        /** v17: the order of Albums, Places and Categories after a drag. */
+        private val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) =
+                db.execSQL("CREATE TABLE IF NOT EXISTS `item_order` (`kind` TEXT NOT NULL, `item` TEXT NOT NULL, `pos` INTEGER NOT NULL, PRIMARY KEY(`kind`, `item`))")
+        }
+        internal val MIGRATIONS = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
         private var db: Db? = null
         @Synchronized fun get(context: Context) =
             db ?: // a missing migration crashes instead of wiping names; MigrationTest checks each bump

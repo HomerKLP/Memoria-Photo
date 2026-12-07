@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,9 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-// Bars fade fast: the tap must feel immediate. Material's default fade is a spring (~400 ms).
-private const val barsFadeMillis = 120
 
 /** Where the More menu drops: under the top bar, which upright holds the status bar and sideways does not. */
 internal fun viewerMenuTop(land: Boolean) = if (land) 56.dp else 88.dp
@@ -107,8 +103,9 @@ fun ViewerChrome(
     val actionsPad = 8.dp
     // The bars stay composed and are only placed while showing: composing them when the opened photo
     // settled cost a dropped frame, and unplaced bars take no taps meant for the photo.
-    val top = animateFloatAsState(if (visible) 1f else 0f, tween(barsFadeMillis), label = "topBar")
-    val low = animateFloatAsState(if (visible && bottom) 1f else 0f, tween(barsFadeMillis), label = "bottomBar")
+    // Bars fade fast: the tap must feel immediate (Motion quick, 120 ms).
+    val top = animateFloatAsState(if (visible) 1f else 0f, MotionSpec.quick(), label = "topBar")
+    val low = animateFloatAsState(if (visible && bottom) 1f else 0f, MotionSpec.quick(), label = "bottomBar")
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.align(Alignment.TopCenter)

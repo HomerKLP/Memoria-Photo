@@ -6,10 +6,8 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.view.TextureView
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -74,11 +72,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val maxZoom = 6f
-// Double-tap zoom: short, eased, in the viewer only
-private const val zoomMillis = 250
-
-/** A motion photo's clip fades in over the photo, and out on the lift. */
-internal const val clipFadeMillis = 250
 
 /** How big the photo really is on screen with ContentScale.Fit, so panning stops at its edges. */
 internal fun fitSize(imageWidth: Int, imageHeight: Int, boxWidth: Int, boxHeight: Int): Size {
@@ -190,7 +183,7 @@ fun ViewerPage(
     onHold: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
-    // A video has no pinch or double-tap zoom: the fingers are for the player (mockup "Player")
+    // A video zooms by pinch only, and springs back when the fingers lift: a double tap seeks (mockup "Player")
     val isVideo = tile.duration != null
     // Grid thumbnail first, then a screen-size decode
     val thumb = remember(tile.id) { thumbs.get(tile.id) }
@@ -203,8 +196,8 @@ fun ViewerPage(
     }
     val sharp = remember(tile.id) { Animatable(0f) }
     // a cut from the photo to its clip looked harsh: the clip fades in, and out on the lift
-    val clipIn = animateFloatAsState(if (clipPlaying) 1f else 0f, tween(clipFadeMillis, easing = FastOutSlowInEasing), label = "clip")
-    LaunchedEffect(image) { if (image !== thumb) sharp.animateTo(1f, tween(150)) }
+    val clipIn = animateFloatAsState(if (clipPlaying) 1f else 0f, MotionSpec.swap(), label = "clip")
+    LaunchedEffect(image) { if (image !== thumb) sharp.animateTo(1f, MotionSpec.swap()) }
     // Zoom state lives here: a zoomed photo cannot be swiped away, so the page is never stale.
     val zoom = remember { mutableFloatStateOf(1f) }
     val pan = remember { mutableStateOf(Offset.Zero) }
@@ -246,7 +239,7 @@ fun ViewerPage(
         val endPan = if (target <= 1f || focus == null) Offset.Zero
         else zoomToFocusPan(fit.value, Size(box.value.width.toFloat(), box.value.height.toFloat()), target, focus)
         zoomJob = scope.launch {
-            animate(0f, 1f, animationSpec = tween(zoomMillis, easing = FastOutSlowInEasing)) { t, _ ->
+            animate(0f, 1f, animationSpec = MotionSpec.move()) { t, _ ->
                 zoom.floatValue = startZoom + (target - startZoom) * t
                 pan.value = startPan + (endPan - startPan) * t
             }
@@ -303,8 +296,7 @@ fun ViewerPage(
             Modifier.fillMaxSize()
                 // pointerInput must sit OUTSIDE graphicsLayer: inside it Compose hands out deltas
                 // divided by the zoom scale, so panning would crawl at high zoom.
-                .pointerInput(tile.id, isVideo) {
-                    if (isVideo) return@pointerInput
+                .pointerInput(tile.id) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         do {
@@ -317,6 +309,8 @@ fun ViewerPage(
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                             }
                         } while (event.changes.any { it.pressed })
+                        // A video springs back when the fingers lift, so the next swipe is never stuck in a zoom
+                        if (isVideo && zoom.floatValue > 1f) animateZoomTo(1f, null)
                     }
                 }
                 .pointerInput(tile.id, isVideo) {

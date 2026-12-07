@@ -52,7 +52,7 @@ fun LicensesContent(onBack: () -> Unit = {}, onFullTexts: () -> Unit = {}) {
         LicenseRow("Qualcomm QNN libraries", "NPU support · Qualcomm's own license")
         LicenseRow("AndroidX, Compose, Material", "App code and UI · Apache 2.0")
         LicenseRow("Kotlin", "Language and runtime · Apache 2.0")
-        LicenseRow("Reorderable", "Drag to reorder people · Apache 2.0")
+        LicenseRow("Reorderable", "Drag to reorder people, albums, places and categories · Apache 2.0")
         SectionHead("Models")
         LicenseRow("YOLOv5m-face", "Finds faces · GPL-3.0")
         LicenseRow("AdaFace IR101", "Face vector · MIT")

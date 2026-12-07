@@ -81,12 +81,15 @@ class DaoTest {
                 FaceRow(id = 2, photoId = 1, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0)),
                 FaceRow(id = 3, photoId = 1, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0), personId = 7, notFace = true),
                 FaceRow(id = 4, photoId = 1, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0), personId = 7),
+                FaceRow(id = 5, photoId = 1, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0), personId = 8),
             ),
         )
         dao.answer(AnswerRow(faceId = 4, personFace = 1, yes = true))
         val faces = dao.personFaceVecs().sortedBy { it.id }
-        assertEquals(listOf(1L, 4L), faces.map { it.id })
-        assertEquals(listOf(false, true), faces.map { it.yes })
+        assertEquals(listOf(1L, 4L, 5L), faces.map { it.id })
+        assertEquals(listOf(false, true, false), faces.map { it.yes })
+        assertEquals(listOf(1L, 4L), dao.personFaceVecs(7).map { it.id })
+        assertEquals(listOf(5L), dao.personFaceVecs(8).map { it.id })
     }
 
     @Test fun taggedIds_onlyThatModel_newVectorReplacesOld() = runBlocking {
@@ -213,6 +216,14 @@ class DaoTest {
         val left = dao.answers().single()
         assertEquals(6L, left.faceId)
         assertFalse(left.yes)
+    }
+
+    @Test fun itemOrder_clearAndInsertReplaceOneKind_otherKindsStay() = runBlocking {
+        dao.insertItemOrder(listOf(ItemOrderRow("albums", "7", 0), ItemOrderRow("albums", "3", 1), ItemOrderRow("places", "9", 0)))
+        dao.clearItemOrder("albums")
+        dao.insertItemOrder(listOf(ItemOrderRow("albums", "3", 0)))
+        assertEquals(mapOf("3" to 0), dao.itemOrder("albums"))
+        assertEquals(mapOf("9" to 0), dao.itemOrder("places"))
     }
 
     @Test fun boxes_boxedByModel_petPhotosFromCatAndDog05() = runBlocking {

@@ -2,7 +2,6 @@ package app.memoria
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -142,7 +141,7 @@ fun ThemeReveal(content: @Composable () -> Unit) {
                             // the redraw in the new colors is one slow frame: grow the circle after it, or it jumps ahead
                             withFrameNanos {}
                             withFrameNanos {}
-                            grow.animateTo(1f, tween(400))
+                            grow.animateTo(1f, MotionSpec.reveal())
                         } finally {
                             old = null
                             busy = false

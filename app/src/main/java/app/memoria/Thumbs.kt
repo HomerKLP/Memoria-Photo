@@ -66,7 +66,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
         onDispose { spot[0]?.let { tileSpots.remove(tile.id, it) } }
     }
     // selected: the photo shrinks to 86% with 12 dp corners, the tile keeps its size (mockup "Tile")
-    val shrink by animateFloatAsState(if (selected) 1f else 0f, label = "selected")
+    val shrink by animateFloatAsState(if (selected) 1f else 0f, MotionSpec.swap(), label = "selected")
     Box(
         modifier.aspectRatio(1f)
             .onPlaced { spot[0] = it; if (top) tileSpots[tile.id] = it }

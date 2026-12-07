@@ -2,7 +2,6 @@ package app.memoria
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
@@ -56,6 +55,11 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 /** A device folder (MediaStore bucket) with its photos and videos, newest first. */
 class Album(val id: Long, val name: String, val tiles: List<Tile>)
@@ -156,17 +160,44 @@ fun albumNames(context: Context): Set<String> {
     return names
 }
 
-/** All device folders as covers. Layout per docs/design.html. Split from the load so previews can pass fake data. */
+/** Device folders in the user's order (a drag on Albums), then biggest first. */
+suspend fun albumsInOrder(context: Context): List<Album> =
+    withContext(Dispatchers.IO) { albums(context).byItemOrder(Db.get(context).index().itemOrder("albums")) { "${it.id}" } }
+
+/**
+ * All device folders as covers. Layout per docs/design.html. Split from the load so previews can pass fake data.
+ * A long press lifts a cover; [onReorder] gets the whole list in its new order on drop.
+ */
 @Composable
-fun AlbumsContent(albums: List<Album>?, onBack: () -> Unit = {}, onOpenAlbum: (Long) -> Unit = {}, onNewAlbum: () -> Unit = {}) {
+fun AlbumsContent(albums: List<Album>?, onBack: () -> Unit = {}, onOpenAlbum: (Long) -> Unit = {}, onNewAlbum: () -> Unit = {}, onReorder: (List<Album>) -> Unit = {}) {
+    // the order while dragging; the next load starts it over from the saved one. [saved]: the last order given to onReorder
+    var order by remember(albums) { mutableStateOf(albums.orEmpty()) }
+    var saved by remember(albums) { mutableStateOf(albums.orEmpty()) }
+    val haptic = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
+    // only the covers are ReorderableItems, so a drag never lands on the New album tile
+    val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
+        order = order.toMutableList().apply { add(indexOfFirst { it.id == to.key }, removeAt(indexOfFirst { it.id == from.key })) }
+    }
+    // saved on drop, here and not in the handle's onDragStopped: the handle keeps its first lambda, which can hold an old [order]
+    LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Albums", albums?.let { a -> "${a.size} albums · ${a.sumOf { it.tiles.size }} items" }, onBack = onBack)
         SectionHead("On this device", hint = "Device folders")
         LazyVerticalGrid(
-            GridCells.Fixed(3), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(albums.orEmpty(), key = { it.id }) { CoverTile(it.tiles.first(), it.name, "${it.tiles.size}", Modifier.animateItem(fadeInSpec = null).clickable { onOpenAlbum(it.id) }) }
+            items(order, key = { it.id }) { a ->
+                ReorderableItem(reorder, a.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                    CoverTile(
+                        a.tiles.first(), a.name, "${a.tiles.size}",
+                        Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                            .lift(lifted, RoundedCornerShape(12.dp))
+                            .testTag("albumTile").clickable { if (!reorder.isAnyItemDragging) onOpenAlbum(a.id) }, // a lift dropped in place is not a tap
+                    )
+                }
+            }
             // the New album tile stays last, like the mockup; shown before the load, it would slide from the first slot to the last
             if (albums != null) item(key = "newAlbum") { NewAlbumTile(Modifier.animateItem(fadeInSpec = null), onClick = onNewAlbum) }
         }
@@ -191,8 +222,14 @@ fun NewAlbumTile(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
 @Composable
 fun AlbumsScreen(onBack: () -> Unit, onOpenAlbum: (Long) -> Unit, onNewAlbum: () -> Unit = {}) {
     val context = LocalContext.current
-    val albums by cachedProduceState("albums") { withContext(Dispatchers.IO) { albums(context) } }
-    AlbumsContent(albums, onBack, onOpenAlbum, onNewAlbum)
+    val albums by cachedProduceState("albums") { albumsInOrder(context) }
+    val scope = rememberCoroutineScope()
+    AlbumsContent(albums, onBack, onOpenAlbum, onNewAlbum, onReorder = { list ->
+        // the caches start Albums and Library from the new order on their next frame, before any load
+        updateCached("albums", List::class.java) { list }
+        updateCached("library", LibraryData::class.java) { it.copy(albums = list) }
+        scope.launch { saveItemOrder(context, "albums", list.map { "${it.id}" }) }
+    })
 }
 
 /**
@@ -237,7 +274,7 @@ fun AlbumContent(
     if (selected != null) BackHandler { onSelect(null) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Crossfade(selected != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+            Crossfade(selected != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
                 if (on) TopBar(
                     "${selected.orEmpty().size} selected", a?.let { "${it.name} · ${formatBytes(pickedSize)}" },
                     onBack = { onSelect(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",
@@ -368,7 +405,7 @@ fun VideosContent(videos: Videos?, onBack: () -> Unit = {}, onOpen: (List<Tile>,
     if (sel != null) BackHandler { pick.set(null) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         val size = v?.bytes?.let { if (it >= 1e9) "%.1f GB".format(it / 1e9) else "%.0f MB".format(it / 1e6) }
-        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = tween(150), label = "topBar") { on ->
+        Crossfade(sel != null, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "topBar") { on ->
             if (on) TopBar(
                 "${sel.orEmpty().size} selected", "Videos · ${formatBytes(pick.size)}",
                 onBack = { pick.set(null) }, backIcon = R.drawable.ic_close, backLabel = "Cancel",

@@ -74,7 +74,6 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Locked folder:** photos and videos move into encrypted storage that only the phone's fingerprint or PIN opens.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **Folders to skip:** keep some folders out of the index (faces, pets, search, places).
 - **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
