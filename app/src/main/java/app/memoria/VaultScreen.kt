@@ -66,7 +66,7 @@ var vaultOpen by mutableStateOf(false)
 fun lockVault() {
     vaultKeys = null
     lastVault = null
-    thumbs.snapshot().keys.filter { it < 0 }.forEach { thumbs.remove(it) }
+    thumbs.snapshot().keys.filter { it.startsWith("-") }.forEach { thumbs.remove(it) }
 }
 
 /**

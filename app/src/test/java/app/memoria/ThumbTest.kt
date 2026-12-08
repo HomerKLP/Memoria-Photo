@@ -29,8 +29,8 @@ class ThumbTest {
     private fun center(): Color = rule.onNodeWithTag("thumb").captureToImage().toPixelMap().let { it[it.width / 2, it.height / 2] }
 
     @Test fun newTile_showsItsOwnPhoto() {
-        thumbs.put(-1L, Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) })
-        thumbs.put(-2L, Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLUE) })
+        thumbs.put("-1-0", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) })
+        thumbs.put("-2-0", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLUE) })
         val shown = mutableStateOf(Tile(-1L, Uri.parse("content://media/external/images/media/1"), 0L, null))
         rule.setContent { Thumb(shown.value, Modifier.size(40.dp).testTag("thumb")) }
         assertEquals(Color.Red, center())

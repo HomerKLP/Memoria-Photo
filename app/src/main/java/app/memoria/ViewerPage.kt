@@ -114,13 +114,13 @@ internal fun viewerPhoto(context: Context, tile: Tile): Bitmap {
  * A sharp first frame of the video: the poster the player starts over. The first, not "any" (-1), which may be
  * another frame, so the picture does not change when playback takes over.
  */
-internal fun videoPoster(context: Context, tile: Tile): Bitmap? = runCatching {
+internal fun videoPoster(context: Context, tile: Tile, box: Int = 1440): Bitmap? = runCatching {
     MediaMetadataRetriever().use {
         if (tile.vault) {
             val keys = vaultKeys ?: error("the locked folder is locked")
             it.setDataSource(VaultMediaSource(Vault.open(VaultStore.file(context, -tile.id), keys)))
         } else it.setDataSource(context, tile.uri)
-        it.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 1440, 1440)
+        it.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, box, box)
     }
 }.getOrNull()
 
@@ -186,7 +186,7 @@ fun ViewerPage(
     // A video zooms by pinch only, and springs back when the fingers lift: a double tap seeks (mockup "Player")
     val isVideo = tile.duration != null
     // Grid thumbnail first, then a screen-size decode
-    val thumb = remember(tile.id) { thumbs.get(tile.id) }
+    val thumb = remember(tile.thumbKey) { thumbs.get(tile.thumbKey) }
     val image by produceState(thumb, tile.id) {
         val full = withContext(viewerLoads) {
             // MediaStore keeps only a small video thumbnail, so take a sharp frame from the file

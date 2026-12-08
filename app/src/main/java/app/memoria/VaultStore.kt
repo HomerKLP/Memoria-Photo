@@ -41,7 +41,7 @@ data class VaultItem(
 ) {
     val id: Long get() = -n
     val uri: Uri get() = Uri.parse("memoria-vault://$n")
-    val tile: Tile get() = Tile(id, uri, date, duration, ratio = 0f, vault = true)
+    val tile: Tile get() = Tile(id, uri, date, duration, vault = true)
 }
 
 /**

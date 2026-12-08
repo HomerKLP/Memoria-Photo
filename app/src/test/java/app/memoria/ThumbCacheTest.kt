@@ -1,0 +1,81 @@
+package app.memoria
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+/** The grid tile's own picture and its disk cache. The tile through `Thumb` is in androidTest (`ThumbDiskTest`): Robolectric never hands the load back to the composition. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real WebP and JPEG codecs
+class ThumbCacheTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val px = context.resources.displayMetrics.widthPixels / 3
+    private val source = File(context.cacheDir, "source.jpg")
+
+    @After fun clean() {
+        thumbs.evictAll()
+        context.cacheDir.deleteRecursively()
+    }
+
+    private fun photo(color: Int) = source.outputStream().use {
+        Bitmap.createBitmap(1200, 1600, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.JPEG, 90, it)
+    }
+
+    private fun tile(modified: Long) = Tile(7, Uri.fromFile(source), 0L, null, modified = modified)
+
+    private fun center(b: Bitmap) = b.getPixel(b.width / 2, b.height / 2)
+
+    @Test fun editedFile_getsANewKeyAndFile() {
+        assertNotEquals(tile(100).thumbKey, tile(101).thumbKey)
+        assertNotEquals(thumbFile(context, tile(100), px), thumbFile(context, tile(101), px))
+        assertNotEquals(thumbFile(context, tile(100), px), thumbFile(context, tile(100), px + 1))
+    }
+
+    @Test fun makeTile_halvesThenSmoothsToTheTileSize() {
+        photo(Color.RED)
+        val made = makeTile(context, tile(100), px)!!
+        assertEquals("short side is the tile size, shape kept", px to px * 4 / 3, made.width to made.height)
+        assertTrue(Color.red(center(made)) > 200 && Color.blue(center(made)) < 60)
+    }
+
+    @Test fun readThumb_countsAsAUse_andSkipsAMissingOrBrokenFile() {
+        val file = thumbFile(context, tile(100), px)
+        assertNull(readThumb(file))
+        file.parentFile!!.mkdirs()
+        file.writeText("not a picture")
+        assertNull(readThumb(file))
+
+        writeThumb(context, file, Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888))
+        file.setLastModified(1_000)
+        assertTrue(readThumb(file) != null)
+        assertTrue(file.lastModified() > 1_000_000)
+    }
+
+    @Test fun trim_dropsTheLongestUnusedFirst_andOldVersions() {
+        val dir = File(context.cacheDir, "thumbs-v1").apply { mkdirs() }
+        val old = File(context.cacheDir, "thumbs-v0").apply { mkdirs() }.also { File(it, "a.webp").writeText("x") }
+        // five files of 1000 bytes, "0" the oldest
+        val files = (0..4).map { i -> File(dir, "$i.webp").apply { writeBytes(ByteArray(1000)); setLastModified(1_000_000L + i * 1000) } }
+
+        trimThumbs(context, limit = 4000) // over: 5000 > 4000, so down to 3600, i.e. 2 files go
+
+        assertEquals(listOf(false, false, true, true, true), files.map { it.exists() })
+        assertFalse(old.exists())
+        trimThumbs(context, limit = 4000) // under the limit: nothing more goes
+        assertEquals(3, dir.listFiles()!!.size)
+    }
+}

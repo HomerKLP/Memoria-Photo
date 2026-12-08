@@ -101,10 +101,10 @@ class PhotoFileTest(private val name: String, private val row: Map<String, Strin
 
     /** The picture the grid tile draws: `Thumb` keeps it in the `thumbs` cache once it is loaded. */
     private fun gridBitmap(tile: Tile): Bitmap {
-        thumbs.remove(tile.id)
+        thumbs.remove(tile.thumbKey)
         rule.setContent { Thumb(tile, Modifier.size(120.dp)) }
-        runCatching { rule.waitUntil(10_000) { thumbs.get(tile.id) != null } }.onFailure { fail("the grid tile of $name never loaded") }
-        return thumbs.get(tile.id)!!
+        runCatching { rule.waitUntil(10_000) { thumbs.get(tile.thumbKey) != null } }.onFailure { fail("the grid tile of $name never loaded") }
+        return thumbs.get(tile.thumbKey)!!
     }
 
     @Test fun grid_showsThePhotoTurned() = assertUpright("grid tile", gridBitmap(tile()))

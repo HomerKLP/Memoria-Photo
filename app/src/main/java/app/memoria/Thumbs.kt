@@ -2,8 +2,8 @@ package app.memoria
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.os.CancellationSignal
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,15 +45,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-// Bitmap pixels live outside the Java heap, so half its limit (128 MB here, ~15 screens of tiles) is safe.
-val thumbs = object : LruCache<Long, Bitmap>((Runtime.getRuntime().maxMemory() / 2).toInt()) {
-    override fun sizeOf(key: Long, value: Bitmap) = value.allocationByteCount
+/** A tile's cache key, in memory and on disk: an edited file has a new modified time, so it gets a new picture. */
+val Tile.thumbKey: String get() = "$id-$modified"
+
+// Bitmap pixels live outside the Java heap, so half its limit (128 MB here, ~100 tiles) is safe.
+val thumbs = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 2).toInt()) {
+    override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
 }
 
 @Composable
@@ -100,9 +106,6 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
     }
 }
 
-/** True when a [width] x [height] picture has the photo's [ratio] (5% slack for rounding), or the ratio is unknown. */
-internal fun sameShape(width: Int, height: Int, ratio: Float): Boolean = ratio <= 0f || abs(width.toFloat() / height / ratio - 1f) < 0.05f
-
 // At most 4 thumbnail loads at once, so a fling can't bury the tiles on screen.
 private val thumbLoads = Dispatchers.IO.limitedParallelism(4)
 
@@ -110,8 +113,8 @@ private val thumbLoads = Dispatchers.IO.limitedParallelism(4)
 @Composable
 fun Thumb(tile: Tile, modifier: Modifier) {
     val context = LocalContext.current
-    // keyed: a slot that gets another tile (Library rows reorder during a scan) must not keep the old photo
-    val image by key(tile.id) { produceState(thumbs.get(tile.id), tile.id) {
+    // keyed: a slot that gets another tile (Library rows reorder during a scan), or an edited file, must not keep the old photo
+    val image by key(tile.thumbKey) { produceState(thumbs.get(tile.thumbKey), tile.thumbKey) {
         if (value != null) return@produceState
         // A tab-tap scroll to the top: a tile only flying by waits instead of decoding, so the fly-by
         // does not load (or drop frames on) photos you will scroll past anyway.
@@ -119,35 +122,23 @@ fun Thumb(tile: Tile, modifier: Modifier) {
         if (tile.vault) {
             launch(thumbLoads) {
                 val bmp = VaultStore.thumb(context, tile.id) ?: return@launch
-                thumbs.put(tile.id, bmp)
+                thumbs.put(tile.thumbKey, bmp)
                 value = bmp
             }
             return@produceState
         }
-        val signal = CancellationSignal()
-        launch(thumbLoads) {
-            val resolver = context.contentResolver
-            // a tile is a third of the screen less the 1 dp gaps
-            val tilePx = context.resources.displayMetrics.let { (it.widthPixels - 2 * it.density) / 3 }
-            val thumb = runCatching { resolver.loadThumbnail(tile.uri, Size(tilePx.toInt(), tilePx.toInt()), signal) }.getOrNull()
-            var turn = 1
-            var own = false
-            if (thumb != null && tile.duration == null) {
-                val type = runCatching { resolver.getType(tile.uri) }.getOrNull()
-                turn = photoTurn(resolver, tile.uri, type)
-                val heif = type == "image/heic" || type == "image/heif"
-                // Decode the photo itself when MediaStore's picture is:
-                // - under 200 px (old cameras: the 160 px EXIF preview), or under a tile / 1.2 (a camera's 320x240 preview, soft in a tile; not HEIC, which is slow to decode, see bugs.md)
-                // - of another shape (some old cameras wrote a middle cut, which shows around the photo in the viewer)
-                // - a DNG or HEIC with a turn or mirror tag (phones get those wrong: Android shows a DNG as stored and drops a HEIC's mirror)
-                val short = min(thumb.width, thumb.height)
-                own = short < 200 || (!heif && short < tilePx / 1.2f) || !sameShape(thumb.width, thumb.height, tile.ratio) || turn != 1
-            }
-            value = (if (own) runCatching { tileBitmap(context, tile) }.getOrNull() ?: thumb else thumb)
-                ?.also { thumbs.put(tile.id, it) }
+        val px = context.resources.displayMetrics.widthPixels / 3 // a tile is a third of the screen
+        // MediaStore's own picture is the camera's small preview, so it is only the way out for a file we cannot decode (bugs.md)
+        val bmp = withContext(thumbLoads) {
+            val file = thumbFile(context, tile, px)
+            readThumb(file)
+                ?: makeTile(context, tile, px)?.also { writeThumb(context, file, it) }
+                ?: runCatching { context.contentResolver.loadThumbnail(tile.uri, Size(px, px), null) }.getOrNull()
         }
-        // The tile left the screen: stop its load
-        awaitDispose { signal.cancel() }
+        if (bmp != null) {
+            thumbs.put(tile.thumbKey, bmp)
+            value = bmp
+        }
     } }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
         image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -173,3 +164,47 @@ internal fun tileBitmap(context: Context, tile: Tile): Bitmap {
         decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, context.resources.displayMetrics.widthPixels / 3))
     }.turnedBy(turn)
 }
+
+// Grid tiles on disk: one WebP per file in the app's cache folder, named by [Tile.thumbKey] and the tile size.
+// Android may clear the folder at any time; the next scroll makes the tiles again.
+private const val THUMB_DIR = "thumbs-v1" // bump when the tile decode changes: old files keep the picture they were made with
+private const val THUMB_LIMIT = 1L shl 30
+private val thumbWrites = AtomicInteger()
+
+internal fun thumbFile(context: Context, tile: Tile, px: Int) = File(context.cacheDir, "$THUMB_DIR/${tile.thumbKey}-$px.webp")
+
+/** The saved tile, or null. A read counts as a use: the longest unused files go first when the folder is full. */
+internal fun readThumb(file: File): Bitmap? =
+    if (file.exists()) BitmapFactory.decodeFile(file.path)?.also { file.setLastModified(System.currentTimeMillis()) } else null
+
+internal fun writeThumb(context: Context, file: File, bitmap: Bitmap) {
+    file.parentFile?.mkdirs()
+    runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 80, it) } }.onFailure { file.delete() }
+    if (thumbWrites.getAndIncrement() % 500 == 0) trimThumbs(context)
+}
+
+/** Deletes the folders of older versions, then the longest unused tiles until the folder is under 90% of [limit]. */
+internal fun trimThumbs(context: Context, limit: Long = THUMB_LIMIT) {
+    context.cacheDir.listFiles { f -> f.name.startsWith("thumbs-") && f.name != THUMB_DIR }?.forEach { it.deleteRecursively() }
+    val files = File(context.cacheDir, THUMB_DIR).listFiles() ?: return
+    var total = files.sumOf { it.length() }
+    if (total <= limit) return
+    for (f in files.sortedBy { it.lastModified() }) {
+        if (total <= limit * 9 / 10) break
+        total -= f.length()
+        f.delete()
+    }
+}
+
+/**
+ * The tile's own picture, [px] on the short side: a video's first frame (the viewer's poster), or the photo halved
+ * and smoothed down to size. Null when the file cannot be decoded.
+ */
+internal fun makeTile(context: Context, tile: Tile, px: Int): Bitmap? = runCatching {
+    val big = if (tile.duration != null) videoPoster(context, tile, px * 2) else tileBitmap(context, tile)
+    big?.let {
+        val soft = if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
+        val k = px.toFloat() / min(soft.width, soft.height)
+        if (k >= 1f) soft else Bitmap.createScaledBitmap(soft, (soft.width * k).roundToInt(), (soft.height * k).roundToInt(), true)
+    }
+}.getOrNull()

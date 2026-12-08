@@ -331,7 +331,7 @@ fun Viewer(
             player.prepare()
             player.play()
             prepared = tile.id
-            AppLog.i("player: open ${tile.duration} ms, ratio ${tile.ratio}")
+            AppLog.i("player: open ${tile.duration} ms")
         }
     }
     // A TextureView shows HDR only in an HDR window, so the window goes HDR while the player holds an HDR clip.
