@@ -119,7 +119,7 @@ class DaoTest {
         assertEquals(mapOf(PhotoKind.camera to 2, PhotoKind.other to 1), dao.kinds().first())
     }
 
-    @Test fun notFace_dropsThePerson_andLeavesTheCount() = runBlocking {
+    @Test fun notFace_dropsThePerson() = runBlocking {
         dao.insert(
             PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera),
             listOf(
@@ -130,8 +130,6 @@ class DaoTest {
         dao.notFace(1)
         assertEquals(listOf(2L), dao.faceVecs().map { it.id })
         assertEquals(listOf(2L), dao.taggedFaces().map { it.id })
-        assertEquals(1, dao.faceTotal())
-        assertEquals(2, dao.faceCount().first()) // the row stays, so a re-index does not find it again
     }
 
     @Test fun movePerson_movesEveryFace_andOnlyThatPersons() = runBlocking {

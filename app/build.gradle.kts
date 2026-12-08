@@ -71,6 +71,10 @@ plugins.withId("jacoco") {
     }
 }
 
+// LiteRT 2.3.0 pulls in Google Play AI Delivery (closed, alpha), a way to download models from Play.
+// Memoria downloads its models from GitHub instead and never calls it, so it is left out of the APK.
+configurations.configureEach { exclude(group = "com.google.android.play") }
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")

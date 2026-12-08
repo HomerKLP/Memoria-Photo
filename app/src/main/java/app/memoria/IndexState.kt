@@ -10,14 +10,13 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Total and start time of the current index run, so the UI can show a progress bar and time left. */
+/** Base and start time of the current index run, so the UI can show a progress bar and time left. */
 object IndexProgress {
     private fun prefs(context: Context) = context.getSharedPreferences("index", Context.MODE_PRIVATE)
-    fun start(context: Context, total: Int, base: Int) {
+    fun start(context: Context, base: Int) {
         IndexSpeed.clear()
-        prefs(context).edit().putInt("total", total).putInt("base", base).putLong("started", System.currentTimeMillis()).putBoolean("paused", false).apply()
+        prefs(context).edit().putInt("base", base).putLong("started", System.currentTimeMillis()).putBoolean("paused", false).apply()
     }
-    fun total(context: Context) = prefs(context).getInt("total", 0)
     fun base(context: Context) = prefs(context).getInt("base", 0)
     fun startedAt(context: Context) = prefs(context).getLong("started", 0L)
     fun paused(context: Context) = prefs(context).getBoolean("paused", false)
@@ -32,10 +31,10 @@ object IndexProgress {
         val ids = skipped(context).map { "$it" }.toSet()
         prefs(context).edit().putStringSet("skipped", if (on) ids + "$bucket" else ids - "$bucket").apply()
     }
-    /** Done: clears the run's total, base and start time, keeps the paused and scope flags. */
+    /** Done: clears the run's base and start time, keeps the paused and scope flags. */
     fun finish(context: Context) {
         IndexSpeed.clear()
-        prefs(context).edit().remove("total").remove("base").remove("started").apply()
+        prefs(context).edit().remove("base").remove("started").apply()
     }
 }
 
