@@ -203,7 +203,10 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // at launch). Start both here instead; they are queries on IO, so the first frame does not wait for them.
     LaunchedEffect(Unit) {
         preloadLibrary(context)
+        // the covers first: Albums, Places and Categories open on saved tiles, then the whole library follows in the background
+        launch(Dispatchers.IO) { runCatching { warmThumbs(context, sharedLibrary(context, peopleSaved.value, 0).covers(), tilePx(context)) } }
         preloadPeople(context)
+        ThumbWorker.start(context)
     }
     // tiles a screen below are built early, so their thumbnails load before they scroll in
     val photosGrid = rememberLazyGridState(cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f))

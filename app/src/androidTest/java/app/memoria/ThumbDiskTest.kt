@@ -41,6 +41,38 @@ class ThumbDiskTest {
 
     private fun center(b: Bitmap) = b.getPixel(b.width / 2, b.height / 2)
 
+    // The worker as Android runs it: a MediaStore photo gets its saved tile without any screen showing it
+    @Test fun worker_makesTheTilesOfTheLibrary() {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "thumbdisk-${System.nanoTime()}.jpg")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ThumbDiskTest/")
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+        try {
+            photo(Color.RED)
+            resolver.openOutputStream(uri)!!.use { out -> source.inputStream().use { it.copyTo(out) } }
+            // MediaStore reads the size and sets the modified time a moment after the file is written, and the tile's key holds that time
+            val until0 = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < until0 &&
+                resolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns.WIDTH), null, null, null)?.use { it.moveToFirst() && it.getInt(0) > 0 } != true) Thread.sleep(100)
+            val tile = photosByIds(context, listOf(android.content.ContentUris.parseId(uri))).single()
+            thumbFile(context, tile, px).delete()
+
+            ThumbWorker.start(context)
+            val work = androidx.work.WorkManager.getInstance(context)
+            val until = System.currentTimeMillis() + 120_000
+            while (System.currentTimeMillis() < until && work.getWorkInfosForUniqueWork("thumbs").get().none { it.state.isFinished }) Thread.sleep(500)
+
+            assertTrue("the worker did not finish", work.getWorkInfosForUniqueWork("thumbs").get().any { it.state == androidx.work.WorkInfo.State.SUCCEEDED })
+            assertTrue("no saved tile for the library photo", thumbFile(context, tile, px).length() > 0)
+            thumbFile(context, tile, px).delete()
+        } finally {
+            resolver.delete(uri, null, null)
+        }
+    }
+
     @Test fun thumb_isMadeFromTheFile_savedAsWebP_andReadBack() {
         clean()
         photo(Color.RED)

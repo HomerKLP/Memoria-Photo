@@ -46,10 +46,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,7 +136,7 @@ fun Thumb(tile: Tile, modifier: Modifier) {
             }
             return@produceState
         }
-        val px = context.resources.displayMetrics.widthPixels / 3 // a tile is a third of the screen
+        val px = tilePx(context)
         // MediaStore's own picture is the camera's small preview, so it is only the way out for a file we cannot decode (bugs.md)
         val bmp = withContext(thumbLoads) {
             val file = thumbFile(context, tile, px)
@@ -154,6 +163,9 @@ fun Thumb(tile: Tile, modifier: Modifier) {
     }
 }
 
+/** A tile is a third of the screen's shorter side, so a rotated viewer never saves bigger tiles under the same name. */
+internal fun tilePx(context: Context): Int = context.resources.displayMetrics.let { min(it.widthPixels, it.heightPixels) } / 3
+
 /**
  * The grid tile's own decode, when MediaStore's picture is too small or wrongly shaped: about a third of
  * the screen, halving only (an exact size makes Skia keep every n-th pixel, which looks pixelated).
@@ -161,7 +173,7 @@ fun Thumb(tile: Tile, modifier: Modifier) {
 internal fun tileBitmap(context: Context, tile: Tile): Bitmap {
     val (source, turn) = plainSource(context.contentResolver, tile.uri)
     return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, context.resources.displayMetrics.widthPixels / 3))
+        decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, tilePx(context)))
     }.turnedBy(turn)
 }
 
@@ -170,6 +182,12 @@ internal fun tileBitmap(context: Context, tile: Tile): Bitmap {
 private const val THUMB_DIR = "thumbs-v1" // bump when the tile decode changes: old files keep the picture they were made with
 private const val THUMB_LIMIT = 1L shl 30
 private val thumbWrites = AtomicInteger()
+
+/**
+ * Photos locked since the app started. A tile load that was decoding the photo when it was locked ends after [dropThumbs]
+ * (the decode survives the gallery delete), and its write would keep a plain picture of a private photo.
+ */
+private val lockedIds = ConcurrentHashMap.newKeySet<Long>()
 
 internal fun thumbFile(context: Context, tile: Tile, px: Int) = File(context.cacheDir, "$THUMB_DIR/${tile.thumbKey}-$px.webp")
 
@@ -180,11 +198,14 @@ internal fun readThumb(file: File): Bitmap? =
 internal fun writeThumb(context: Context, file: File, bitmap: Bitmap) {
     file.parentFile?.mkdirs()
     runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 80, it) } }.onFailure { file.delete() }
+    // the check comes after the write: a lock that lands any time before it is seen here, one after it finds the file in dropThumbs
+    file.name.substringBefore('-').toLongOrNull()?.let { if (it in lockedIds) file.delete() }
     if (thumbWrites.getAndIncrement() % 500 == 0) trimThumbs(context)
 }
 
 /** Deletes every saved tile of these photos, on disk and in memory: a locked photo must leave no plain picture of itself outside the vault. */
 internal fun dropThumbs(context: Context, ids: Collection<Long>) {
+    lockedIds += ids
     val own = ids.mapTo(HashSet()) { it.toString() }
     File(context.cacheDir, THUMB_DIR).listFiles { f -> f.name.substringBefore('-') in own }?.forEach { it.delete() }
     thumbs.snapshot().keys.filter { it.substringBefore('-') in own }.forEach { thumbs.remove(it) }
@@ -215,3 +236,39 @@ internal fun makeTile(context: Context, tile: Tile, px: Int): Bitmap? = runCatch
         if (k >= 1f) soft else Bitmap.createScaledBitmap(soft, (soft.width * k).roundToInt(), (soft.height * k).roundToInt(), true)
     }
 }.getOrNull()
+
+/** How many tiles the background warm-up makes at once: one keeps the phone cool and the scrolling smooth. */
+internal const val WARM_THREADS = 1
+
+/**
+ * Makes the missing tiles of [tiles], in order, on its own low-priority threads, and returns how many it made.
+ * It ends at [budget] bytes in the folder: past [THUMB_LIMIT] the trim would delete the newest tiles it just made
+ * and the next run would make them again. The warm-up never goes on by itself: each run ends when the list does.
+ */
+internal suspend fun warmThumbs(context: Context, tiles: List<Tile>, px: Int, budget: Long = THUMB_LIMIT / 10 * 8, threads: Int = WARM_THREADS): Int {
+    val size = AtomicLong(File(context.cacheDir, THUMB_DIR).listFiles()?.sumOf { it.length() } ?: 0L)
+    val made = AtomicInteger()
+    val pool = Executors.newFixedThreadPool(threads) { r -> Thread { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() } }
+    try {
+        val dispatcher = pool.asCoroutineDispatcher()
+        for (batch in tiles.filter { !it.vault }.chunked(threads)) {
+            currentCoroutineContext().ensureActive()
+            if (size.get() >= budget) break
+            coroutineScope {
+                batch.map { tile ->
+                    async(dispatcher) {
+                        val file = thumbFile(context, tile, px)
+                        if (file.exists()) return@async
+                        val bitmap = makeTile(context, tile, px) ?: return@async
+                        writeThumb(context, file, bitmap)
+                        size.addAndGet(file.length())
+                        made.incrementAndGet()
+                    }
+                }.awaitAll()
+            }
+        }
+    } finally {
+        pool.shutdown()
+    }
+    return made.get()
+}
