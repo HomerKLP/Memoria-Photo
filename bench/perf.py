@@ -1,9 +1,10 @@
 """Speed numbers from the phone: cold start, janky frames per screen, memory, blank grid tiles and Library's time to show covers, on the installed release build.
 
-Only taps, swipes and dumpsys, nothing is installed or removed, so the app's data stays.
+Only taps, swipes and dumpsys, nothing is installed or removed, so the app's data stays. Works in the light and the dark theme.
 Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID]
 """
 import argparse
+import html
 import os
 import re
 import statistics
@@ -22,6 +23,20 @@ def sh(cmd):
 
 def screen():
     return subprocess.run([ADB, *DEV, "exec-out", "uiautomator", "dump", "/dev/tty"], capture_output=True, text=True).stdout
+
+
+# page background -> the tile placeholder (surfaceVariant) drawn on it, light and dark (Theme.kt)
+PLACEHOLDER = {b"\xfb\xf6\xec\xff": b"\xf3\xea\xda\xff", b"\x00\x00\x00\xff": b"\x26\x20\x19\xff"}
+
+
+def blank_share(raw, y1, y2):
+    """Share (%) of a screencap's rows y1..y2 (in % of the height) in the tile placeholder colour. The theme shows in the page background at the left edge."""
+    top = len(raw) - W * H * 4  # header size differs between Android versions
+    edge = raw[top + W * 4 * (H * 12 // 100):][:4]
+    if edge not in PLACEHOLDER:
+        sys.exit(f"Page background {edge.hex()} is not in PLACEHOLDER: add it (Theme.kt).")
+    area = raw[top + W * 4 * (H * y1 // 100):top + W * 4 * (H * y2 // 100)]
+    return area.count(PLACEHOLDER[edge]) * 4 * 100 / len(area)
 
 
 def tap_text(text):
@@ -82,9 +97,7 @@ def blank_grid(caps=16):
     worst = 0.0
     for i in range(1, caps + 1):
         raw = subprocess.run([ADB, *DEV, "exec-out", "cat", f"/data/local/tmp/memoria_cap{i}.raw"], capture_output=True).stdout
-        top = len(raw) - W * H * 4  # header size differs between Android versions
-        grid = raw[top + W * 4 * (H * 15 // 100):top + W * 4 * (H * 88 // 100)]  # between the top heading and the bottom bar
-        worst = max(worst, grid.count(b"\xf3\xea\xda\xff") * 4 * 100 / len(grid))  # surfaceVariant, Theme.kt
+        worst = max(worst, blank_share(raw, 15, 88))  # between the top heading and the bottom bar
     sh("rm -f /data/local/tmp/memoria_cap*.raw")
     return round(worst, 1)
 
@@ -121,9 +134,7 @@ def library_load(caps=20):
         blank = {}
         for i in ms:
             raw = subprocess.run([ADB, *DEV, "exec-out", "cat", f"/data/local/tmp/memoria_cap{i}.raw"], capture_output=True).stdout
-            top = len(raw) - W * H * 4  # header size differs between Android versions
-            area = raw[top + W * 4 * (H * 10 // 100):top + W * 4 * (H * 88 // 100)]  # under the status bar, above the tabs
-            blank[i] = area.count(b"\xf3\xea\xda\xff") * 4 * 100 / len(area)  # surfaceVariant, Theme.kt
+            blank[i] = blank_share(raw, 10, 88)  # under the status bar, above the tabs
         sh("rm -f /data/local/tmp/memoria_cap*.raw")
         # the last cap is the loaded Library; its search bar is surfaceVariant too, so "blank" means more than that
         floor = blank[caps]
@@ -138,14 +149,14 @@ def library_load(caps=20):
 
 
 def see_all_xy(title):
-    """Where the See all on a Library section's title line is: scroll down from the top until the title shows, above the tabs."""
+    """Where the See all arrow (content description, no text) on a Library section's title line is: scroll down from the top until the title shows, above the tabs."""
     fling(3, up=False)
     for _ in range(5):
         s = screen()
-        t = re.search(rf'text="{title}"[^>]*?bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', s)
+        t = re.search(rf'text="{html.escape(title)}"[^>]*?bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', s)
         if t and H * 12 // 100 < (int(t[1]) + int(t[2])) // 2 < H * 80 // 100:
             ty = (int(t[1]) + int(t[2])) // 2
-            for m in re.finditer(r'text="See all"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+            for m in re.finditer(r'content-desc="See all"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
                 x1, y1, x2, y2 = map(int, m.groups())
                 if abs((y1 + y2) // 2 - ty) < 60:
                     return (x1 + x2) // 2, (y1 + y2) // 2
@@ -186,8 +197,8 @@ def run(rows):
         measure(f"{title}, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
         sh("input keyevent KEYCODE_BACK")
         time.sleep(1)
-    fling(3, up=False)  # back to the top, where the first See all is People's
-    measure("People, open + scroll", lambda: (tap_text("See all"), fling(2)))
+    x, y = see_all_xy("People & pets")  # scrolls back to the top first
+    measure("People, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
     sh("input keyevent KEYCODE_BACK")
     tap_text("Photos")
 
@@ -238,7 +249,9 @@ def main():
     print(f"\nmedian of {a.runs} runs")
     for name, runs in rows.items():
         vals = {k: [r[k] for r in runs if r.get(k) is not None] for k in runs[0]}
-        print(f"{name:26}", "  ".join(f"{k} {statistics.median(v):g}" if v else f"{k} -" for k, v in vals.items()))
+        # run 1 starts with no saved tiles (a fresh install), later runs find them on disk: the median hides that
+        runs_blank = f"  runs {[r['worst %'] for r in runs]}" if name == "Photos, blank on cold fling" else ""
+        print(f"{name:26}", "  ".join(f"{k} {statistics.median(v):g}" if v else f"{k} -" for k, v in vals.items()) + runs_blank)
 
 
 if __name__ == "__main__":
