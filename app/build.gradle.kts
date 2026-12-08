@@ -18,8 +18,8 @@ android {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.17.0"
+        versionCode = 22
+        versionName = "0.18.0"
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -70,6 +70,10 @@ plugins.withId("jacoco") {
         }
     }
 }
+
+// LiteRT 2.3.0 pulls in Google Play AI Delivery (closed, alpha), a way to download models from Play.
+// Memoria downloads its models from GitHub instead and never calls it, so it is left out of the APK.
+configurations.configureEach { exclude(group = "com.google.android.play") }
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

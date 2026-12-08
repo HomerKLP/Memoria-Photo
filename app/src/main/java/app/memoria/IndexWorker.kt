@@ -94,7 +94,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             return savePeople() // nothing new, but the grouping code may have changed
         }
         val base = total - todo.size - catchUp.size // photos with every step done, so the bar starts there
-        IndexProgress.start(applicationContext, total, base)
+        IndexProgress.start(applicationContext, base)
         // Foreground, or the system stops the job midway. Not allowed when started from the background (rerun after a stop), then it runs as a plain job.
         val notifications = applicationContext.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(NotificationChannel("index", "Indexing", NotificationManager.IMPORTANCE_LOW))

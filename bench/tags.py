@@ -259,7 +259,7 @@ def info(names):
     (OUT / 'info.json').write_text(json.dumps(rows, indent=1))
 
 
-def export(name):
+def export_onnx(name):
     """The vision side as ONNX for bench/tflite.py: RGB (1, 3, side, side) in -1..1 -> the image vector, not normalized."""
     timm.layers.set_fused_attn(False)  # plain MatMul + Softmax for onnx2tf; read when the model is built
     m, pre = model(name)
@@ -550,7 +550,7 @@ def main():
     elif a.cmd == 'label':
         label(a.args)
     elif a.cmd == 'onnx':
-        export('siglip2_b16')
+        export_onnx('siglip2_b16')
     elif a.cmd == 'export':
         export(a.target)
     elif a.cmd == 'phone':

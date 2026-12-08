@@ -41,7 +41,7 @@ data class VaultItem(
 ) {
     val id: Long get() = -n
     val uri: Uri get() = Uri.parse("memoria-vault://$n")
-    val tile: Tile get() = Tile(id, uri, date, duration, ratio = 0f, vault = true)
+    val tile: Tile get() = Tile(id, uri, date, duration, vault = true)
 }
 
 /**
@@ -121,12 +121,13 @@ object VaultStore {
         }
     } }
 
-    /** The gallery copies are gone: the index rows for them go too, so People and Search forget the photo. */
+    /** The gallery copies are gone: the index rows and the saved grid tiles go too, so People, Search and the cache folder forget the photo. */
     suspend fun commit(context: Context, batch: Batch) = withContext(Dispatchers.IO) {
         val ids = batch.tiles.map { it.id }
         val dao = Db.get(context).index()
         dao.deleteFaces(ids)
         dao.deletePhotos(ids)
+        dropThumbs(context, ids)
     }
 
     /** Android refused the delete: take the encrypted copies back out, so nothing is left in two places. */

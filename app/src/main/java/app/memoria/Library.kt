@@ -84,6 +84,10 @@ data class LibraryData(
     val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
 )
 
+/** The tiles Library's rows and the Albums, Places and Categories lists draw as covers: the first ones the warm-up makes. */
+fun LibraryData.covers(): List<Tile> =
+    albums.mapNotNull { it.tiles.firstOrNull() } + places.mapNotNull { it.cover } + categories.map { it.cover }
+
 /** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
 fun LibraryData.withCover(personId: Long, faceId: Long?) =
     copy(faces = faces.map { if (it.id == personId) it.withCover(faceId) else it })

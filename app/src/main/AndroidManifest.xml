@@ -58,7 +58,7 @@
             </intent-filter>
         </activity>
         <!-- trace a release build from the shell (perfetto); debug is already profileable -->
-        <profileable android:shell="true" tools:targetApi="q" />
+        <profileable android:shell="true" />
         <receiver android:name=".UpdateInstallReceiver" android:exported="false" />
         <!-- Share from the locked folder: plain copies in cache/share, readable only by the app the share sheet grants -->
         <provider

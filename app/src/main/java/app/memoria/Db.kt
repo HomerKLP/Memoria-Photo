@@ -101,9 +101,6 @@ interface IndexDao {
     @Insert suspend fun insert(photo: PhotoRow, faces: List<FaceRow>)
     @Query("SELECT kind, COUNT(*) AS n FROM photo GROUP BY kind")
     fun kinds(): Flow<Map<@MapColumn("kind") PhotoKind, @MapColumn("n") Int>>
-    @Query("SELECT COUNT(*) FROM face") fun faceCount(): Flow<Int>
-    /** Faces the user did not mark "Not a face", for the People summary; the display reads no vectors. */
-    @Query("SELECT COUNT(*) FROM face WHERE NOT notFace") suspend fun faceTotal(): Int
     @Query(
         "SELECT f.id, f.photoId, f.box, f.vector, f.quality, p.kind, f.personId, f.nearSure, f.pet, " +
             "EXISTS(SELECT 1 FROM answer a WHERE a.faceId = f.id AND a.yes) AS yes, " +
@@ -166,6 +163,7 @@ interface IndexDao {
     @Query("DELETE FROM answer WHERE faceId = :face AND yes") suspend fun dropYes(face: Long)
     @Query("SELECT COALESCE(MAX(id), 0) + 1 FROM person") suspend fun nextPersonId(): Long
     @Query("UPDATE face SET personId = NULL WHERE id = :face") suspend fun leavePerson(face: Long)
+    /** UPDATE, not DELETE: the index skips a face it already rejected. */
     @Query("UPDATE face SET notFace = 1, personId = NULL WHERE id = :face") suspend fun notFace(face: Long)
     @Query("SELECT * FROM merged ORDER BY rowid") suspend fun merges(): List<MergeRow> // oldest first: Unmerge lists the newest first
     @Query("DELETE FROM merged WHERE face IN (:faces)") suspend fun unmerge(faces: List<Long>)
