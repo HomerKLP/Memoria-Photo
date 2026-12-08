@@ -183,6 +183,13 @@ internal fun writeThumb(context: Context, file: File, bitmap: Bitmap) {
     if (thumbWrites.getAndIncrement() % 500 == 0) trimThumbs(context)
 }
 
+/** Deletes every saved tile of these photos, on disk and in memory: a locked photo must leave no plain picture of itself outside the vault. */
+internal fun dropThumbs(context: Context, ids: Collection<Long>) {
+    val own = ids.mapTo(HashSet()) { it.toString() }
+    File(context.cacheDir, THUMB_DIR).listFiles { f -> f.name.substringBefore('-') in own }?.forEach { it.delete() }
+    thumbs.snapshot().keys.filter { it.substringBefore('-') in own }.forEach { thumbs.remove(it) }
+}
+
 /** Deletes the folders of older versions, then the longest unused tiles until the folder is under 90% of [limit]. */
 internal fun trimThumbs(context: Context, limit: Long = THUMB_LIMIT) {
     context.cacheDir.listFiles { f -> f.name.startsWith("thumbs-") && f.name != THUMB_DIR }?.forEach { it.deleteRecursively() }

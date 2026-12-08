@@ -15,6 +15,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -142,6 +144,31 @@ class VaultStoreTest {
         added += back.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
         // The date the grid shows, by the timeline's own rules
         assertEquals(listOf(taken), photosByIds(context, back).map { it.date })
+    }
+
+    // The grid saved this photo's tile in the cache folder (and memory): once it is locked, no plain picture of it may stay outside the vault
+    @Test fun commit_removesTheGridTileOfALockedPhoto() = runBlocking {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "vaultstore-${System.nanoTime()}.png")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/VaultStoreTest/")
+        }
+        val photo = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!.also { added += it }
+        resolver.openOutputStream(photo)!!.use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val tile = Tile(ContentUris.parseId(photo), photo, 0L, null, modified = 5)
+        val tileFile = thumbFile(context, tile, 100)
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        writeThumb(context, tileFile, bitmap)
+        thumbs.put(tile.thumbKey, bitmap)
+        try {
+            VaultStore.commit(context, VaultStore.lock(context, listOf(tile)))
+
+            assertFalse("the tile file of a locked photo is still in the cache folder", tileFile.exists())
+            assertNull("the tile of a locked photo is still in memory", thumbs.get(tile.thumbKey))
+        } finally {
+            tileFile.delete()
+            thumbs.remove(tile.thumbKey)
+        }
     }
 
     // MediaStore's thumbnail is the camera's 320x240 preview: a locked tile showed it stretched and blurry

@@ -65,6 +65,18 @@ class ThumbCacheTest {
         assertTrue(file.lastModified() > 1_000_000)
     }
 
+    @Test fun dropThumbs_removesEveryTileOfThosePhotos_andNoOtherPhoto() {
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        val gone = listOf(Tile(7, Uri.EMPTY, 0L, null, modified = 100) to 360, Tile(7, Uri.EMPTY, 0L, null, modified = 101) to 120)
+        val stays = Tile(70, Uri.EMPTY, 0L, null, modified = 100) // "70-" must not match id 7
+        (gone + (stays to 360)).forEach { (t, px) -> writeThumb(context, thumbFile(context, t, px), bitmap); thumbs.put(t.thumbKey, bitmap) }
+
+        dropThumbs(context, listOf(7))
+
+        assertEquals(listOf(false, false, true), (gone + (stays to 360)).map { (t, px) -> thumbFile(context, t, px).exists() })
+        assertEquals(listOf(false, false, true), (gone.map { it.first } + stays).map { thumbs.get(it.thumbKey) != null })
+    }
+
     @Test fun trim_dropsTheLongestUnusedFirst_andOldVersions() {
         val dir = File(context.cacheDir, "thumbs-v1").apply { mkdirs() }
         val old = File(context.cacheDir, "thumbs-v0").apply { mkdirs() }.also { File(it, "a.webp").writeText("x") }
