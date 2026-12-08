@@ -91,7 +91,7 @@ Known gap: sound in AC-3, E-AC-3 or DTS (some `.mkv` and camcorder files) plays 
 - All AI runs on the phone. No photo is ever uploaded or analyzed elsewhere.
 - No account, no ads, no analytics, no trackers.
 - Faces and names stay in a local database. Android's cloud backup is off, so it never reaches your Google account.
-- The app never copies your library. It works on the phone's own photos. Locked photos are the one exception: they move into the app's encrypted folder.
+- The app never copies your library. It works on the phone's own photos, and keeps small grid thumbnails (about 20 KB each, 1 GB at most) in its cache folder, which Android can clear. Locked photos are the one exception: they move into the app's encrypted folder.
 - The internet is used only to download the models once and to check this repo's releases for app updates (daily, can be turned off).
 
 ## Speed

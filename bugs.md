@@ -38,40 +38,14 @@ Fix idea: store each person's vector sum so the linkage does not need every vect
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
 
-## Grid thumbnails are the camera's EXIF preview
+## To check on the release build: own grid tiles
 
-MediaStore's thumbnail is the photo's embedded EXIF preview, which causes two problems:
-- **Soft grid.** Most camera photos come back as a 240x320 preview, stretched 1.5x into a ~360 px tile (logged on the test phone, 2026-10-27).
-- **Viewer jumps.** The preview is not always the final photo (a wider view on zoomed shots, or an earlier frame). The tile shows it, then the photo shifts and grows when the sharp decode fades in. Found 2026-10-22: about 15 of 40 sampled photos from one phone camera, every zoomed one (EXIF DigitalZoomRatio > 1) and some 1x ones. That 510 x 384 preview has the photo's aspect, so the `small` check in `Thumb` misses it.
-
-Steps:
-1. Open a zoomed camera photo from the grid.
-2. Watch the fade from thumbnail to photo: the picture moves.
-
-Fix ideas:
-- `Thumb` decodes the photo itself for every tile (halving, like the small-preview fix), plus a disk cache in the app's cache folder so only the first scroll pays. Check blank tiles with `make perf` before and after.
-- Only when EXIF DigitalZoomRatio > 1: cheap, but misses the 1x shots and the soft grid.
-
-Why (AOSP `ThumbnailUtils.createImageThumbnail`, checked 2026-11-04): a JPEG's EXIF preview is used at any size, with no size check, and turned only for EXIF 3, 6, 8. HEIC goes through `MediaMetadataRetriever`.
-- The `small` check in `Thumb` is 200 px, but a tile is ~360 px, so a 240x320 preview passes it and stays soft.
-- A mirrored EXIF (2, 4) keeps the preview's shape, so `sameShape` does not catch it, and a preview at least tile / 1.2 wide still shows as stored (open, 2026-11-04).
-
-Measured 2026-11-04 on the second test phone (MediaTek, 1216 px wide, 1050 HEIC + 881 JPEG), 60 random photos of each type, tile ~405 px:
-- System thumbs are soft: HEIC 60 of 60 (all 240x320), JPEG 55 of 60 (mostly 144x192). The 200 px check in `Thumb` fixes only the JPEG ones, never HEIC.
-- Shape differs from the photo: HEIC 1 of 60, JPEG 7 of 60.
-- With today's checks (decode the file when the thumb is under 200 px or the wrong shape), same phone: HEIC 59 of 60 stay soft (240x320, 1.7x stretch). JPEG 49 of 60 are decoded from the file, the other 11 are fine or 1.1-1.2x. PNG (29 screenshots) comes back 292x633, 1.4x soft, no shape problem. So here only HEIC is clearly bad. On the Snapdragon 8 Elite phone the 240x320 previews (format not checked) pass the 200 px check, so JPEG there can be soft too.
-- Own decode with halving (`ImageDecoder`, 12 MP, one thread, not a clean cold read): JPEG median 35 ms (p90 52), HEIC median 238 ms (p90 264). 4 threads on a HEIC + JPEG mix gave only 14 photos/s, so HEIC does not scale with threads.
-- Scale to tile + WebP q80: +35 ms; ~32 KB (JPEG) / ~41 KB (HEIC) per thumb, so ~350 MB for 10k photos. Reading one back: ~4 ms.
-- Not measured: `loadThumbnail` time (`ThumbnailUtils` needs an app context), the Snapdragon 8 Elite phone, a clean cold read. The program was a throwaway `app_process` dex, not kept.
-
-Other apps:
-- Immich shows its server's thumbnails: 250 px, made from the full photo, all 8 EXIF turns. For photos only on the phone it calls `loadThumbnail` like we do (`LocalImagesImpl.kt`), so those can be soft too.
-- Glide galleries decode the file with halving, turn by all 8 EXIF values, and keep a disk cache.
-- The phone's own gallery shows no jump, so it likely does the same (not checked).
-
-## To check on the test phone: grid speed after the HEIC fix
-
-The grid now decodes every turned or mirrored HEIC itself (about 70% of iPhone photos) instead of using MediaStore's thumb. On the test phone, release build: `make release` (the user runs it), pause the index, `make perf`. JPEG must not get slower than the 2026-11-04 numbers (0% janky, 0% blank tiles on a cold fling); HEIC may. The JPEG path did not change (`photoTurn` gives 1 with no file read), so a drop there is a new bug. Not done yet.
+Tiles come from the file now (`cacheDir/thumbs-v1`, WebP q80, a background warm-up). On the test phone: `make release` (the user runs it), pause the index, `make perf`.
+- **Blank tiles on a cold fling:** run 1 starts with no saved tiles (`perf.py` prints each run), later runs read them from disk. The 2026-11-04 numbers were 0% janky and 0% blank.
+- **Native heap:** a tile is ~1.2 MB in memory (short side = a third of the screen), ~0.7 MB before, so the 128 MB tile cache holds ~100 tiles.
+- **HEIC:** the grid decodes every one itself (~240 ms cold on the MediaTek phone). Not measured on the Snapdragon 8 Elite.
+- **Video tiles:** frame 0 through `MediaMetadataRetriever`, 94 ms median cold on the debug build (88 tiles, 0 failed), ~4 ms from disk.
+- **Warm-up:** ~16 tiles/s on 1 thread (debug build): 4.6k items in ~6 min. Check on release that Android lets it run after the app closes.
 
 ## No pets on another phone (Snapdragon 8 Gen 3)
 
@@ -153,6 +127,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
+- 2026-12-09 Grid tiles were the camera's EXIF preview: soft, mirrored, sometimes another frame, so the viewer jumped on open. Each tile is made from the file and saved in the cache folder (`ThumbCacheTest`, `ThumbDiskTest`, `PhotoFileTest`); built, release check open (above).
 - 2026-11-19 Viewer sideways: a pull down showed the grid laid out sideways until the phone turned back. The picture leaves on black now, then the window turns upright and the grid fades in (`turning`, `reveal`, `OrientationTest`).
 - 2026-11-19 Viewer sideways, details: a pull with the list scrolled moved the sheet and closed it at once. The list scrolls back first, sideways too; the sheet follows only at the top of the list.
 - 2026-11-19 Viewer sideways: the phone's status bar showed over the photo and the player. It stays hidden sideways, and the bars take the status and nav bar height there, so the controls get the room.
