@@ -181,6 +181,9 @@ interface IndexDao {
     @Query("UPDATE photo SET lat = :lat, lon = :lon, townId = :townId, town = :town WHERE id = :id")
     suspend fun setPlace(id: Long, lat: Double?, lon: Double?, townId: Int, town: String?)
     @Query("SELECT photoId FROM photo_vector WHERE model = :model") suspend fun taggedIds(model: Int): List<Long>
+    /** The vectors of these photos only (at most ~500 ids per call: SQLite's limit is 999 variables). */
+    @Query("SELECT * FROM photo_vector WHERE model = :model AND length(vector) > 0 AND photoId IN (:ids)")
+    suspend fun vectorsOf(model: Int, ids: List<Long>): List<PhotoVectorRow>
     /** Vectors with no tags from this [stamp] yet; an empty one is a photo that couldn't be read. */
     @Query("SELECT * FROM photo_vector WHERE model = :model AND length(vector) > 0 AND photoId NOT IN (SELECT photoId FROM photo_tag WHERE stamp = :stamp)")
     suspend fun untaggedVectors(model: Int, stamp: Int): List<PhotoVectorRow>

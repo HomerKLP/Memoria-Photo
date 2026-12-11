@@ -124,6 +124,12 @@ fun niceScores(rows: List<PhotoTagRow>): Map<Long, Float> =
         }
     }.toMap()
 
+/** Every tag a photo hit with its score, "nice" included: photo id to tag id to score. */
+fun tagScores(rows: List<PhotoTagRow>): Map<Long, Map<String, Float>> =
+    rows.associate { r ->
+        r.photoId to r.tags.split(';').mapNotNull { hit -> hit.split(' ').takeIf { it.size == 2 }?.let { it[0] to it[1].toFloat() } }.toMap()
+    }
+
 /** One tag on just its photos, for the Category screen: no MediaStore scan of the whole library. */
 private suspend fun loadCategory(context: Context, id: String): Category? = withContext(Dispatchers.IO) {
     val tags = Tag.load(context)

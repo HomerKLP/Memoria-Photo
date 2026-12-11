@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,6 +40,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -733,6 +735,48 @@ class LayoutJumpTest {
         assertSame("grid top", gridBefore, rule.onNodeWithTag("photosGrid").top())
         assertSame("day header", dayBefore, rule.onNodeWithText("Sat, 11 Oct").top())
         assertSame("day header height", headerBefore, rule.onNodeWithTag("dayHeader").height())
+    }
+
+    /** Zooming out to months and years: the wordmark is the first item at every level, so it must not move. */
+    @Test fun photos_zoom_daysMonthsYears_keepsWordmarkPut() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, zoom = zoom) } } }
+
+        val before = rule.onNodeWithText("Memoria Photo").top()
+        for (level in listOf(ZoomLevel.Months, ZoomLevel.Years, ZoomLevel.Days)) {
+            rule.runOnIdle { zoom = level }
+            assertSame("wordmark at $level", before, rule.onNodeWithText("Memoria Photo").top())
+        }
+    }
+
+    /** A pinch scales the grid under the fingers; once it ends and settles the grid is back at scale 1: the wordmark and the tile edge sit where they should. */
+    @Test fun photos_pinch_endsAtRest() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        rule.onNodeWithTag("photosGrid").performTouchInput {
+            pinch(Offset(centerX - 100, centerY), Offset(centerX - 40, centerY), Offset(centerX + 100, centerY), Offset(centerX + 40, centerY))
+        }
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Months, zoom)
+        assertSame("wordmark after the pinch", wordmark, rule.onNodeWithText("Memoria Photo").top())
+        assertSame("tile edge after the pinch", 16.dp, rule.onNodeWithTag("period-m1").getUnclippedBoundsInRoot().left)
+    }
+
+    /** The tag scores arrive after the first frame and may swap a tile's covers: the tile and its text stay where they are. */
+    @Test fun photosMonths_scoresArriving_keepsTilesPut() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var scores by mutableStateOf(emptyMap<Long, Map<String, Float>>())
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, zoom = ZoomLevel.Months, scores = scores) } } }
+
+        val tileBefore = rule.onNodeWithTag("period-m1").top()
+        val heightBefore = rule.onNodeWithTag("period-m1").height()
+        rule.runOnIdle { scores = mapOf(9L to mapOf("nice" to 0.9f), 8L to mapOf("nice" to 0.8f, "selfie" to 0.2f), 7L to mapOf("nice" to 0.7f)) }
+        assertSame("tile top", tileBefore, rule.onNodeWithTag("period-m1").top())
+        assertSame("tile height", heightBefore, rule.onNodeWithTag("period-m1").height())
     }
 
     /** The wordmark, the month heading and the day heading start on one left edge. */

@@ -31,7 +31,7 @@ help:
 	@echo "make pull-db     copy the debug app's DB (+ -wal, -shm) to testdata/out/db/; the last copy moves to db/prev-<time>/"
 	@echo "make push-models models/*.tflite to the debug app under the names it reads, rw-rw-rw-, dates kept (no download needed)"
 	@echo "make push-media  media.tsv and the test photos and videos to the debug app's files/media/ (Dev tools > Check media files)"
-	@echo "make jump        open a debug build straight on a screen or tab, no tapping through: make jump S=People [T=library]"
+	@echo "make jump        open a debug build straight on a screen or tab, no tapping through: make jump S=People [T=library] [Z=months|years|days]"
 	@echo "make test        unit tests (pure logic, no device); one class: make test T=DetailsGpsTest"
 	@echo "make mockup      docs/design.html as one tall PNG in testdata/out/mockup.png (Brave headless, no device)"
 	@echo "make screenshots refresh screenshot baselines (no device)"
@@ -51,7 +51,7 @@ install:
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.
 jump:
-	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T))
+	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
 
 apk:
 	./gradlew :app:assembleRelease

@@ -191,7 +191,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .place.lg b { font: 700 20px/1.2 var(--display); }
 .place.lg.yr b { font-size: 28px; line-height: 1.1; }
 .places.one { grid-template-columns: 1fr; }
-.place.collage { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: none; font-variant-numeric: tabular-nums; }
+.place.collage { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: none; }
 .place.collage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .7)); }
 .place.collage b, .place.collage span { position: relative; z-index: 1; }
 .shots { position: absolute; inset: 0; display: grid; gap: 2px; }
@@ -630,7 +630,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos, pinch levels: tabular digits, a screen reader label per tile, the pinch motion in the caption (<a href="#photos-months">Photos, Months</a>).</p>
+  <p class="latest">Photos, months and years: plain digits, since tabular ones spread the 1s apart (<a href="#photos-months">Photos, Months</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">

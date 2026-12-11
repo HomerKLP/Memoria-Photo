@@ -52,7 +52,12 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.pinch
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
@@ -116,6 +121,88 @@ class BehaviorTest {
         rule.onNodeWithTag("tile-3").performClick()
         assertEquals(3L, opened?.id)
         assertEquals(9, openedList?.size)
+    }
+
+    @Test fun photos_months_tapMonth_zoomsToDays() {
+        var zoom: ZoomLevel? = null
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Months, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithTag("period-m1").performClick()
+        assertEquals(ZoomLevel.Days, zoom)
+    }
+
+    @Test fun photos_years_tapYear_zoomsToMonths() {
+        var zoom: ZoomLevel? = null
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Years, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithTag("period-y1970").performClick()
+        assertEquals(ZoomLevel.Months, zoom)
+    }
+
+    // fingers closing from 200 px apart to 80, or opening from 80 to 200, around the middle of the node
+    private fun TouchInjectionScope.pinchIn() = pinch(Offset(centerX - 100, centerY), Offset(centerX - 40, centerY), Offset(centerX + 100, centerY), Offset(centerX + 40, centerY))
+    private fun TouchInjectionScope.pinchOut() = pinch(Offset(centerX - 40, centerY), Offset(centerX - 100, centerY), Offset(centerX + 40, centerY), Offset(centerX + 100, centerY))
+
+    @Test fun photos_pinchIn_zoomsOutOneLevel() {
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), onZoom = { zooms += it }) } } }
+
+        rule.onNodeWithTag("photosGrid").performTouchInput { pinchIn() }
+        assertEquals(listOf(ZoomLevel.Months), zooms)
+    }
+
+    @Test fun photos_pinchOut_zoomsInOneLevel() {
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Years, onZoom = { zooms += it }) } } }
+
+        rule.onNodeWithTag("yearsGrid").performTouchInput { pinchOut() }
+        assertEquals(listOf(ZoomLevel.Months), zooms)
+    }
+
+    @Test fun photos_pinchPastTheLastLevel_staysPut() {
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Years, onZoom = { zooms += it }) } } }
+
+        rule.onNodeWithTag("yearsGrid").performTouchInput { pinchIn() }
+        assertTrue(zooms.isEmpty())
+    }
+
+    @Test fun photos_selecting_pinchDoesNotZoom() {
+        val zooms = mutableListOf<ZoomLevel>()
+        val selection = PhotoSelection()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection, onZoom = { zooms += it }) } } }
+
+        rule.runOnIdle { selection.start(tile(1)) }
+        rule.onNodeWithTag("photosGrid").performTouchInput { pinchIn() }
+        assertTrue(zooms.isEmpty())
+    }
+
+    /** Two fingers closing while both drift left would slide the tab pager to Library if it saw them. */
+    @Test fun photos_pinch_neverMovesTheTabPager() {
+        lateinit var pager: PagerState
+        rule.setContent {
+            MemoriaTheme { Surface {
+                pager = rememberPagerState { 2 }
+                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection()) else Box(Modifier.fillMaxSize())
+                }
+            } }
+        }
+
+        // both fingers close in while drifting left, and stay down: the page must not follow them
+        rule.onNodeWithTag("photosGrid").performTouchInput {
+            down(0, Offset(width * 0.6f, centerY))
+            down(1, Offset(width * 0.9f, centerY))
+            for (step in 1..10) {
+                moveTo(0, Offset(width * (0.6f - 0.05f * step), centerY))
+                moveTo(1, Offset(width * (0.9f - 0.06f * step), centerY))
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(0f, pager.currentPageOffsetFraction, 0.001f)
+        rule.onNodeWithTag("photosGrid").performTouchInput { up(0); up(1) }
+        rule.waitForIdle()
+        assertEquals(0, pager.currentPage)
     }
 
     @Test fun photos_longPress_startsSelection() {

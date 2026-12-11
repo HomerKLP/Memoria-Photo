@@ -18,8 +18,11 @@ import kotlin.math.min
 /** A row of the Photos grid: a month or day [Header], or a [Tile]. */
 sealed interface TimelineItem
 
-/** A photo or video in the timeline. duration is set for videos only. favorite is MediaStore's own flag. motion: a photo with its clip inside. modified: MediaStore's DATE_MODIFIED in seconds, so an edited file is a new thumbnail. */
-data class Tile(val id: Long, val uri: Uri, val date: Long, val duration: Long?, val favorite: Boolean = false, val vault: Boolean = false, val motion: Boolean = false, val modified: Long = 0) : TimelineItem
+/** A photo or video in the timeline. duration is set for videos only. favorite is MediaStore's own flag. motion: a photo with its clip inside. modified: MediaStore's DATE_MODIFIED in seconds, so an edited file is a new thumbnail. real: the file has an EXIF date (MediaStore's DATE_TAKEN) and is not in a Screenshots folder, so chat images, memes and screenshots are not; set by the timeline only. */
+data class Tile(val id: Long, val uri: Uri, val date: Long, val duration: Long?, val favorite: Boolean = false, val vault: Boolean = false, val motion: Boolean = false, val modified: Long = 0, val real: Boolean = true) : TimelineItem
+
+/** The folder of a screenshot or a screen recording, on any storage (`DCIM/Screenshots/`, `Pictures/Screenshots/`). */
+fun isScreenshotPath(relativePath: String?): Boolean = relativePath?.contains("screenshots", ignoreCase = true) == true
 
 class Header(val key: String, val text: String, val month: Boolean) : TimelineItem
 
@@ -44,7 +47,7 @@ fun fallbackDate(name: String, added: Long, modified: Long, zone: ZoneId): Long 
 fun timeline(context: Context, favoritesOnly: Boolean = false): List<TimelineItem> {
     val zone = ZoneId.systemDefault()
     val tiles = mutableListOf<Tile>()
-    val cols = arrayOf(FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DATE_TAKEN, FileColumns.DATE_ADDED, FileColumns.DURATION, FileColumns.DATE_MODIFIED, FileColumns.DISPLAY_NAME, FileColumns.IS_FAVORITE)
+    val cols = arrayOf(FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DATE_TAKEN, FileColumns.DATE_ADDED, FileColumns.DURATION, FileColumns.DATE_MODIFIED, FileColumns.DISPLAY_NAME, FileColumns.IS_FAVORITE, FileColumns.RELATIVE_PATH)
     val where = "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})" +
         if (favoritesOnly) "" else " AND ${FileColumns.RELATIVE_PATH} NOT LIKE 'Android/media/%' AND ${FileColumns.RELATIVE_PATH} NOT LIKE 'Android/data/%'"
     val args = Bundle().apply {
@@ -58,7 +61,7 @@ fun timeline(context: Context, favoritesOnly: Boolean = false): List<TimelineIte
             val video = c.getInt(1) == FileColumns.MEDIA_TYPE_VIDEO
             val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             val date = if (c.isNull(2)) fallbackDate(c.getString(6), c.getLong(3), c.getLong(5), zone) else c.getLong(2)
-            tiles += Tile(c.getLong(0), ContentUris.withAppendedId(base, c.getLong(0)), date, if (video) c.getLong(4) else null, c.getInt(7) != 0, motion = c.getLong(0) in motion.photos, modified = c.getLong(5))
+            tiles += Tile(c.getLong(0), ContentUris.withAppendedId(base, c.getLong(0)), date, if (video) c.getLong(4) else null, c.getInt(7) != 0, motion = c.getLong(0) in motion.photos, modified = c.getLong(5), real = !c.isNull(2) && !isScreenshotPath(c.getString(8)))
         }
     }
     val today = LocalDate.now()

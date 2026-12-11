@@ -109,8 +109,9 @@ class MainActivity : FragmentActivity() {
         if (!debugBuild) return null
         val screen = intent.getStringExtra("screen")?.lowercase()
         val tab = intent.getStringExtra("tab")?.lowercase()
+        val zoom = intent.getStringExtra("zoom")?.lowercase()
         // [Jump.at] is bumped, so the same shortcut opens again after Back (see `make jump`)
-        return if (screen == null && tab == null) null else Jump(screen, tab, (jump?.at ?: 0) + 1)
+        return if (screen == null && tab == null && zoom == null) null else Jump(screen, tab, (jump?.at ?: 0) + 1, zoom)
     }
 
     // Bar icons follow the theme (Settings > Theme, System = the phone's): dark on light, light on black
@@ -231,7 +232,8 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         if (jump == null) return@LaunchedEffect
         val screen = screenNamed(jump.screen)
         // a screen sits over a tab: Library, unless the jump asked for Photos (same as the Settings one above)
-        val page = if (jump.tab == "photos") 0 else if (jump.tab == "library" || screen != null) 1 else null
+        val page = if (jump.tab == "photos" || jump.zoom != null) 0 else if (jump.tab == "library" || screen != null) 1 else null
+        jump.zoom?.let { z -> ZoomLevel.entries.firstOrNull { it.name.lowercase() == z }?.let { photosZoom = it } }
         if (screen != null) { viewing = null; repeat(stack.size) { back() }; push(screen) }
         page?.let { tabPager.scrollToPage(it) }
     }
@@ -552,7 +554,7 @@ internal fun screenNamed(name: String?): Screen? = when (name) {
 }
 
 /** A debug shortcut from a launch intent: the screen and tab to open, and [at] bumped per launch so the same one fires again. */
-data class Jump(val screen: String?, val tab: String?, val at: Int)
+data class Jump(val screen: String?, val tab: String?, val at: Int, val zoom: String? = null)
 
 // how dark the screen under a sliding one gets
 private const val underDim = 0.2f
