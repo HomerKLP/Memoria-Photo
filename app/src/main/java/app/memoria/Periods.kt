@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -260,7 +261,7 @@ fun PeriodsGrid(
     top: Dp,
     bottom: Dp,
     wordmark: @Composable () -> Unit,
-    onOpen: (Period, Tile?) -> Unit, // the photo tapped in a month's collage; null: the tile (a year's, or a month's name)
+    onOpen: (Period, Tile?) -> Unit, // the photo tapped in a month's collage; null: a year's tile
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -276,7 +277,7 @@ fun PeriodsGrid(
             item(key = p.key, span = { GridItemSpan(maxLineSpan) }, contentType = "period") {
                 // 8 dp above, 24 under the last tile of a year (mockup `.places.all`)
                 PeriodTile(
-                    p, layout = i, year = years, onClick = { onOpen(p, null) }, onPhoto = if (years) null else { t -> onOpen(p, t) },
+                    p, layout = i, year = years, onClick = if (years) ({ onOpen(p, null) }) else null, onPhoto = if (years) null else { t -> onOpen(p, t) },
                     modifier = Modifier.testTag("period-${p.key}").padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (years || i in lastOfYear) 24.dp else 0.dp),
                 )
             }
@@ -289,16 +290,16 @@ fun PeriodsGrid(
  * like a place cover. The collage [layout] turns every tile (4 layouts), so neighbors differ; the best photo is always the big one.
  */
 @Composable
-fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onPhoto: ((Tile) -> Unit)? = null) {
+fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, onPhoto: ((Tile) -> Unit)? = null) {
     val label = "${p.name}${if (year) "" else " ${p.year}"}, ${p.count} photos"
-    Box(modifier.fillMaxWidth().aspectRatio(3f / 2f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick)) {
-        // one label for the tile, whatever its parts say
-        Box(Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = label }) {
+    Box(modifier.fillMaxWidth().aspectRatio(3f / 2f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
+        // one label for the tile, whatever its parts say; a month's photos keep theirs, since they take the taps
+        Box(Modifier.fillMaxSize().then(if (onPhoto == null) Modifier.clearAndSetSemantics { contentDescription = label } else Modifier.semantics { contentDescription = label })) {
             Collage(p.covers, layout, onPhoto)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
             val shadow = with(LocalDensity.current) { TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1.dp.toPx()), 2.dp.toPx())) }
-            // with tappable photos the name is the way to the month; the gradient takes no taps, so the photos under it do
-            Column(Modifier.align(Alignment.BottomStart).then(if (onPhoto != null) Modifier.clickable(onClick = onClick) else Modifier).padding(8.dp)) {
+            // the gradient and the name take no taps, so the photos under them do
+            Column(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
                 Text(
                     p.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = (if (year) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).merge(shadow),

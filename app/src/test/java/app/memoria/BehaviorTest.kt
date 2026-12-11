@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -130,12 +131,10 @@ class BehaviorTest {
         assertEquals(9, openedList?.size)
     }
 
-    @Test fun photos_months_tapMonth_zoomsToDays() {
-        var zoom: ZoomLevel? = null
-        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Months, onZoom = { zoom = it }) } } }
+    @Test fun photos_months_tile_takesNoTapOfItsOwn() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Months) } } }
 
-        rule.onNodeWithTag("period-m1").performClick()
-        assertEquals(ZoomLevel.Days, zoom)
+        rule.onNodeWithTag("period-m1").assertHasNoClickAction()
     }
 
     @Test fun photos_months_tapPhoto_opensTheDaysAtThatPhoto() {
@@ -148,16 +147,6 @@ class BehaviorTest {
         rule.waitForIdle()
         assertEquals(ZoomLevel.Days, zoom)
         rule.onNodeWithTag("tile-$id").assertIsDisplayed()
-    }
-
-    @Test fun photos_months_tapTheName_opensTheMonthsFirstDay() {
-        var zoom by mutableStateOf(ZoomLevel.Months)
-        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = zoom, onZoom = { zoom = it }) } } }
-
-        rule.onNodeWithText("January", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-        assertEquals(ZoomLevel.Days, zoom)
-        rule.onNodeWithTag("tile-1").assertIsDisplayed()
     }
 
     @Test fun photos_years_tapAPhoto_opensTheYearsMonthsLikeTheTile() {

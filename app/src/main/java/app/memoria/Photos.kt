@@ -480,7 +480,7 @@ fun PhotosContent(
                                 top = gridTop,
                                 bottom = navBottom + 72.dp,
                                 wordmark = wordmark,
-                                // a year opens its months, a month opens its days (at a photo, if one was tapped), all zooming in about the finger
+                                // a year opens its months, a month's photo opens the days at that photo, both zooming in about the finger
                                 onOpen = { p, photo ->
                                     tapZoom {
                                         if (lvl == ZoomLevel.Years) {
