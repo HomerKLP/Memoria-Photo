@@ -8,7 +8,7 @@ Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB fil
 record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
-## 2026-12-12: Photos pinch zoom (0.18.0)
+## 2026-12-12: Photos pinch zoom (0.19.0)
 
 Trace: 17 s on the test phone, pinching between days, months and years by hand.
 
