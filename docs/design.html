@@ -630,7 +630,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos, months and years: a tap zooms in about the finger; a photo in a month opens the days at that photo (<a href="#photos-months">Photos, Months</a>, <a href="#motion">Motion</a>).</p>
+  <p class="latest">Photos, months: the month slider works here too, one stop per month; the years level has none (<a href="#photos-months">Photos, months</a>, <a href="#slider-part">Month slider</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -712,7 +712,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was. Tap the name: the month's first day. Both zoom in about the finger (<a href="#motion">tap zoom</a>). With animations off, it fades (swap).</figcaption>
+      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was. Tap the name: the month's first day. Both zoom in about the finger (<a href="#motion">tap zoom</a>). Scrolled, the <a href="#slider-part">month slider</a> fades in on the right edge, with one stop per month. With animations off, it fades (swap).</figcaption>
     </figure>
     <figure id="photos-years">
       <div class="phone">
@@ -730,7 +730,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, years: the same tile, with the biggest text size. Tap anywhere on it: that year's months, with the same tap zoom.</figcaption>
+      <figcaption>Photos, years: the same tile, with the biggest text size. Tap anywhere on it: that year's months, with the same tap zoom. No month slider here: a year is one tile, so the list is short.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -2727,7 +2727,7 @@ Photos: …/files/test</div>
         <span class="bubble" style="top:calc(10px + (100% - 20px) * .2)">September 2026</span>
       </div>
     </div>
-    <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months.</p>
+    <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months. It also works on Photos, months, with one stop per month and the same bubble (<a href="#photos-months">Photos, months</a>); never on Photos, years.</p>
   </article>
 
   <article class="part">

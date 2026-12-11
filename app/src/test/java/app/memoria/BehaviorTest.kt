@@ -169,6 +169,31 @@ class BehaviorTest {
         assertEquals(ZoomLevel.Months, zoom)
     }
 
+    // a tile a month (or a year) for 6 steps, newest first: more than a screen of month tiles, and enough stops for the slider
+    private fun monthsOf(yearsApart: Boolean): List<TimelineItem> = (6 downTo 1).flatMap { m ->
+        val date = java.time.LocalDate.of(if (yearsApart) 2020 + m else 2026, if (yearsApart) 1 else m, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        listOf(Header("m$m", "month $m", true), Header("d$m", "day $m", false), tile(m * 10L).copy(date = date))
+    }
+
+    @Test fun photos_months_scrolling_showsTheMonthSlider() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(monthsOf(false), zoom = ZoomLevel.Months) } } }
+        rule.mainClock.autoAdvance = false
+
+        rule.onNodeWithTag("monthRail").assertDoesNotExist()
+        rule.onNodeWithTag("monthsGrid").performScrollToIndex(5)
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("monthRail").assertExists()
+    }
+
+    @Test fun photos_years_scrolling_hasNoMonthSlider() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(monthsOf(true), zoom = ZoomLevel.Years) } } }
+        rule.mainClock.autoAdvance = false
+
+        rule.onNodeWithTag("yearsGrid").performScrollToIndex(5)
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("monthRail").assertDoesNotExist()
+    }
+
     @Test fun photos_years_tapYear_zoomsToMonths() {
         var zoom: ZoomLevel? = null
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Years, onZoom = { zoom = it }) } } }

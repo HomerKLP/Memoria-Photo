@@ -462,30 +462,43 @@ fun PhotosContent(
                     .graphicsLayer { scaleX = pinchScale; scaleY = pinchScale; transformOrigin = pinchOrigin },
             ) {
                 Crossfade(level, Modifier.fillMaxSize(), animationSpec = MotionSpec.swap(), label = "zoom") { lvl ->
-                    if (lvl != ZoomLevel.Days) PeriodsGrid(
-                        periods = remember(items, scores, vectors, lvl) { periods(list, scores, years = lvl == ZoomLevel.Years, vectors = vectors) },
-                        years = lvl == ZoomLevel.Years,
-                        state = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
-                        top = gridTop,
-                        bottom = navBottom + 72.dp,
-                        wordmark = wordmark,
-                        // a year opens its months, a month opens its days (at a photo, if one was tapped), all zooming in about the finger
-                        onOpen = { p, photo ->
-                            tapZoom {
-                                if (lvl == ZoomLevel.Years) {
-                                    monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
-                                    onZoom(ZoomLevel.Months)
-                                } else {
-                                    val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.id == photo.id }
-                                    // the photo's row lands where the finger was, not under the pinned month
-                                    if (row >= 0) grid.requestScrollToItem(row + 1, (gridTopPx - maxOf(touch[2] - tileHalfPx, firstRowPx)).roundToInt())
-                                    else grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
-                                    onZoom(ZoomLevel.Days)
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    ) else MonthSliderBox(
+                    if (lvl != ZoomLevel.Days) {
+                        val shown = remember(items, scores, vectors, lvl) { periods(list, scores, years = lvl == ZoomLevel.Years, vectors = vectors) }
+                        // the months level has the slider of the days grid, one stop per month; the years level is too short for one
+                        MonthSliderBox(
+                            grid = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
+                            months = remember(shown) { if (lvl == ZoomLevel.Months) monthStops(shown) else emptyList() },
+                            enabled = lvl == ZoomLevel.Months,
+                            top = gridTop + monthHeadingHeight(below = 2.dp),
+                            bottom = navBottom + 24.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            PeriodsGrid(
+                                periods = shown,
+                                years = lvl == ZoomLevel.Years,
+                                state = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
+                                top = gridTop,
+                                bottom = navBottom + 72.dp,
+                                wordmark = wordmark,
+                                // a year opens its months, a month opens its days (at a photo, if one was tapped), all zooming in about the finger
+                                onOpen = { p, photo ->
+                                    tapZoom {
+                                        if (lvl == ZoomLevel.Years) {
+                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
+                                            onZoom(ZoomLevel.Months)
+                                        } else {
+                                            val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.id == photo.id }
+                                            // the photo's row lands where the finger was, not under the pinned month
+                                            if (row >= 0) grid.requestScrollToItem(row + 1, (gridTopPx - maxOf(touch[2] - tileHalfPx, firstRowPx)).roundToInt())
+                                            else grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
+                                            onZoom(ZoomLevel.Days)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else MonthSliderBox(
                         grid = grid,
                         months = months,
                         // always on for the timeline (Favorites has its own screen and no slider)

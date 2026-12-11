@@ -166,6 +166,11 @@ fun monthItemIndex(months: List<Period>, key: String): Int {
     return if (i < 0) 0 else 1 + i + months.take(i + 1).map { it.year }.distinct().size
 }
 
+/** The month slider's stops on the months grid: the item each month starts at (its year's heading, for the first month of a year), and its name. */
+fun monthStops(months: List<Period>): List<Pair<Int, String>> = months.mapIndexed { i, p ->
+    (monthItemIndex(months, p.key) - if (months.getOrNull(i - 1)?.year != p.year) 1 else 0) to "${p.name} ${p.year}"
+}
+
 // a pinch that ends below ZOOM_OUT (fingers together) zooms out one level, above ZOOM_IN (fingers apart) zooms in one
 private const val ZOOM_OUT = 0.8f
 private const val ZOOM_IN = 1.25f

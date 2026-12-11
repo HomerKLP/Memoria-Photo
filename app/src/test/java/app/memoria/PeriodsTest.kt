@@ -160,6 +160,12 @@ class PeriodsTest {
         assertEquals(5, monthItemIndex(months, "m2025-12")) // two 2026 months and both headings above it
     }
 
+    @Test fun monthStops_startAtTheYearHeadingForAYearsFirstMonth() {
+        val months = periods(items, emptyMap(), years = false)
+        // wordmark 0, 2026 heading 1, October 2, February 3, 2025 heading 4, December 5
+        assertEquals(listOf(1 to "October 2026", 3 to "February 2026", 4 to "December 2025"), monthStops(months))
+    }
+
     @Test fun pinch_endsOnTheNextLevelOnlyPastTheThreshold() {
         assertEquals(ZoomLevel.Months, pinchTarget(ZoomLevel.Days, 0.7f, 0f))
         assertEquals(ZoomLevel.Days, pinchTarget(ZoomLevel.Days, 0.9f, 0f))
