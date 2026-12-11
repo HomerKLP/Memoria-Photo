@@ -1,5 +1,10 @@
 package app.memoria
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -30,6 +35,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -72,6 +79,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.animate
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.Job
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -83,6 +97,7 @@ import kotlinx.coroutines.withContext
 // Shown at once when the tab opens again, then replaced by a fresh query
 var lastTimeline: List<TimelineItem>? = null
 var lastFavorites: List<TimelineItem>? = null
+private var lastCovers: Pair<Map<Long, Map<String, Float>>, Map<Long, FloatArray>> = emptyMap<Long, Map<String, Float>>() to emptyMap() // what the covers of months and years are picked from, so they do not swap when it loads
 
 /** Replaces tiles in the cached timelines after a change, so the grid and viewer see them on the next open. One pass for any number. */
 fun updateTiles(tiles: List<Tile>) {
@@ -174,6 +189,7 @@ fun PhotosScreen(
     onSearch: () -> Unit = {},
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true },
+    onPinchStart: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val media = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -243,6 +259,13 @@ fun PhotosScreen(
         )
         return
     }
+    val covers by produceState(lastCovers, photosZoom, items) {
+        val all = items
+        if (photosZoom != ZoomLevel.Days && all != null) {
+            val scores = tagScores(scoredTags(context).second)
+            value = (scores to coverVectors(context, coverPoolIds(all, scores))).also { lastCovers = it }
+        }
+    }
     // total bytes of the picked tiles, for the select top bar
     val pickedSize by produceState(0L, selection?.ids) {
         value = selection?.ids?.takeIf { it.isNotEmpty() }?.let { withContext(Dispatchers.IO) { selectedSize(context, it) } } ?: 0L
@@ -259,6 +282,11 @@ fun PhotosScreen(
         onSearch = onSearch,
         scrollToTop = scrollToTop,
         onTop = onTop,
+        zoom = photosZoom,
+        onZoom = { photosZoom = it },
+        onPinchStart = onPinchStart,
+        scores = covers.first,
+        vectors = covers.second,
     )
 }
 
@@ -282,6 +310,11 @@ fun PhotosContent(
     footer: (@Composable () -> Unit)? = null,
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true }, // false while another screen covers the tab
+    zoom: ZoomLevel = ZoomLevel.Days, // months and years: one tile each, covers picked by favorite, then `nice` score, then other subjects
+    onZoom: (ZoomLevel) -> Unit = {},
+    onPinchStart: () -> Unit = {}, // the tab pager goes back to its page: the first finger may have slid it
+    scores: Map<Long, Map<String, Float>> = emptyMap(),
+    vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
     val list = items.orEmpty()
     val photos = list.filterIsInstance<Tile>()
@@ -291,6 +324,11 @@ fun PhotosContent(
     val selectedIds = selection?.ids.orEmpty()
     // One entry per month header: the grid item a month starts at (the tab's wordmark is item 0), and its name for the slider
     val months = remember(items, picker) { list.mapIndexedNotNull { i, x -> if (x is Header && x.month) i + (if (picker) 0 else 1) to x.text else null } }
+    // select mode and the album picker work on days only
+    val level = if (selecting || picker) ZoomLevel.Days else zoom
+    val monthsGrid = rememberLazyGridState()
+    val yearsGrid = rememberLazyGridState()
+    val active = when (level) { ZoomLevel.Days -> grid; ZoomLevel.Months -> monthsGrid; ZoomLevel.Years -> yearsGrid }
     // Tab tap to the top, Immich style: one continuous scroll, capped at MotionSpec.scrollMs whatever the
     // distance, and no thumbnail decode for the tiles that only fly by (Thumb waits on fastScrolling).
     // The value it had when the tab came back is an old tap: only a newer one scrolls.
@@ -301,16 +339,16 @@ fun PhotosContent(
         try {
             // Far down, a scroll composes every row it passes (a second per thousand rows), so first jump
             // to about three screens below the top and scroll only the rest.
-            val shown = grid.layoutInfo.visibleItemsInfo.size
-            if (grid.firstVisibleItemIndex > shown * 3) grid.scrollToItem(shown * 3)
+            val shown = active.layoutInfo.visibleItemsInfo.size
+            if (active.firstVisibleItemIndex > shown * 3) active.scrollToItem(shown * 3)
             // A pinned month heading has no line, so the cache window can start at line -1 and the jump asks the grid for it; moving by 1 px resets the window.
-            grid.scrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset + 1)
+            active.scrollToItem(active.firstVisibleItemIndex, active.firstVisibleItemScrollOffset + 1)
             // The exact pixel distance to the top, measured with a scroll there and back inside one
             // frame: the two scrolls happen before the next draw, so the jump is never shown.
-            val back = grid.scrollBy(-1e9f)
+            val back = active.scrollBy(-1e9f)
             if (back >= 0f) return@LaunchedEffect // already at the top
-            grid.scrollBy(-back)
-            grid.animateScrollBy(back, MotionSpec.scroll())
+            active.scrollBy(-back)
+            active.animateScrollBy(back, MotionSpec.scroll())
         } finally {
             fastScrolling = false
         }
@@ -338,11 +376,46 @@ fun PhotosContent(
     // The wordmark is the grid's first item, so it scrolls away with the list and comes back only at the
     // very top. When a scroll stops halfway it settles to the nearest end.
     val barPx = with(density) { barH.toPx() }
-    LaunchedEffect(grid, barPx) {
-        snapshotFlow { grid.isScrollInProgress }.collect { scrolling ->
-            val o = grid.firstVisibleItemScrollOffset.toFloat()
-            if (!picker && !scrolling && grid.firstVisibleItemIndex == 0 && o > 0f && o < barPx)
-                launch { grid.animateScrollBy(if (o < barPx / 2) -o else barPx - o, MotionSpec.swap()) }
+    LaunchedEffect(active, barPx) {
+        snapshotFlow { active.isScrollInProgress }.collect { scrolling ->
+            val o = active.firstVisibleItemScrollOffset.toFloat()
+            if (!picker && !scrolling && active.firstVisibleItemIndex == 0 && o > 0f && o < barPx)
+                launch { active.animateScrollBy(if (o < barPx / 2) -o else barPx - o, MotionSpec.swap()) }
+        }
+    }
+    // A pinch lands on the month (or year) at the top of the level it leaves, so the same photos stay in view
+    val zoomTo = { target: ZoomLevel ->
+        val months = periods(list, scores, years = false)
+        val top = if (level == ZoomLevel.Days) monthKeyAt(list, grid.firstVisibleItemIndex - 1)
+        else active.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active.firstVisibleItemIndex }?.key as? String
+        val at = months.firstOrNull { it.key == top } ?: months.firstOrNull { "y${it.year}" == top }
+        when (target) {
+            ZoomLevel.Days -> grid.requestScrollToItem(if (at == null) 0 else list.indexOfFirst { it is Header && it.key == at.key } + 1)
+            ZoomLevel.Months -> monthsGrid.requestScrollToItem(if (at == null) 0 else if (level == ZoomLevel.Years) yearHeadingIndex(months, at.year) else monthItemIndex(months, at.key))
+            ZoomLevel.Years -> yearsGrid.requestScrollToItem(if (at == null) 0 else 1 + months.map { it.year }.distinct().indexOf(at.year))
+        }
+        onZoom(target)
+    }
+    // the grid follows the fingers; on release it springs back to 1, and a new level crossfades in meanwhile
+    var pinchScale by remember { mutableFloatStateOf(1f) }
+    var pinchOrigin by remember { mutableStateOf(TransformOrigin.Center) }
+    var settling by remember { mutableStateOf<Job?>(null) }
+    val originSet = remember { booleanArrayOf(false) } // the zoom grows from where the fingers landed, so sliding them never moves the grid
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    // where the last finger landed: x and y as shares of the grid (the zoom's center), then y in px
+    val touch = remember { floatArrayOf(0.5f, 0.5f, 0f) }
+    val gridTopPx = with(density) { gridTop.toPx() }
+    val firstRowPx = with(density) { (gridTop + monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month
+    val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
+    // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom)
+    val tapZoom = { change: () -> Unit ->
+        settling?.cancel()
+        if (pinchScale == 1f) pinchOrigin = TransformOrigin(touch[0], touch[1])
+        change()
+        settling = scope.launch {
+            animate(pinchScale, TAP_ZOOM, 0f, MotionSpec.quick()) { x, _ -> pinchScale = x }
+            animate(pinchScale, 1f, 0f, MotionSpec.settle(0.002f)) { x, _ -> pinchScale = x }
         }
     }
     val wordmark = @Composable {
@@ -363,52 +436,116 @@ fun PhotosContent(
                 }
                 return@Column
             }
-            MonthSliderBox(
-                grid = grid,
-                months = months,
-                // always on for the timeline (Favorites has its own screen and no slider)
-                enabled = !selecting,
-                // from under the pinned month to just above the floating tabs
-                top = gridTop + monthHeadingHeight(below = 2.dp),
-                bottom = if (picker) 0.dp else navBottom + 24.dp,
-                modifier = Modifier.weight(1f),
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .pinchZoom(
+                        enabled = tabs && !selecting && !picker,
+                        onStart = { settling?.cancel(); originSet[0] = false; onPinchStart(); pinchScale },
+                        onScale = { s, at ->
+                            if (!originSet[0]) { originSet[0] = true; if (pinchScale == 1f) pinchOrigin = TransformOrigin(at.x, at.y) }
+                            pinchScale = pinchShown(level, s)
+                        },
+                        onEnd = { s, v ->
+                            val target = pinchTarget(level, s, v)
+                            if (target != level) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); zoomTo(target) }
+                            // a new level starts from where the finger left it; staying keeps the finger's speed
+                            val speed = if (target != level) 0f else v
+                            settling = scope.launch { animate(pinchScale, 1f, speed, MotionSpec.settle(0.002f)) { x, _ -> pinchScale = x } }
+                        },
+                    )
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val at = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                            touch[0] = at.x / size.width; touch[1] = at.y / size.height; touch[2] = at.y
+                        }
+                    }
+                    .graphicsLayer { scaleX = pinchScale; scaleY = pinchScale; transformOrigin = pinchOrigin },
             ) {
-                FollowViewer(grid, photos, onTop)
-                LazyVerticalGrid(
-                    GridCells.Fixed(3), state = grid,
-                    modifier = Modifier.testTag("photosGrid"),
-                    contentPadding = PaddingValues(top = gridTop, bottom = if (picker) 0.dp else navBottom + 72.dp),
-                    horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    if (!picker) item(key = "wordmark", span = { GridItemSpan(maxLineSpan) }, contentType = "wordmark") { wordmark() }
-                    for (x in list) when (x) {
-                        is Header -> if (x.month) {
-                            stickyHeader(key = x.key, contentType = "month") { MonthHeading(x.text, x.key, grid, below = 2.dp) }
-                        } else item(key = x.key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                            val day = dayTiles[x.key].orEmpty()
-                            val all = selecting && day.isNotEmpty() && day.all { it.id in selectedIds }
-                            // the circle is an overlay: the header keeps its height, so the photos under it never move
-                            Box(Modifier.fillMaxWidth().testTag("dayHeader").animateItem()) {
-                                Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
-                                if (selecting) DayCircle(all, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
-                                    if (all) selection?.remove(day.map { it.id }) else selection?.addAll(day)
+                Crossfade(level, Modifier.fillMaxSize(), animationSpec = MotionSpec.swap(), label = "zoom") { lvl ->
+                    if (lvl != ZoomLevel.Days) {
+                        val shown = remember(items, scores, vectors, lvl) { periods(list, scores, years = lvl == ZoomLevel.Years, vectors = vectors) }
+                        // the months level has the slider of the days grid, one stop per month; the years level is too short for one
+                        MonthSliderBox(
+                            grid = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
+                            months = remember(shown) { if (lvl == ZoomLevel.Months) monthStops(shown) else emptyList() },
+                            enabled = lvl == ZoomLevel.Months,
+                            top = gridTop + monthHeadingHeight(below = 2.dp),
+                            bottom = navBottom + 24.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            PeriodsGrid(
+                                periods = shown,
+                                years = lvl == ZoomLevel.Years,
+                                state = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
+                                top = gridTop,
+                                bottom = navBottom + 72.dp,
+                                wordmark = wordmark,
+                                // a year opens its months, a month's photo opens the days at that photo, both zooming in about the finger
+                                onOpen = { p, photo ->
+                                    tapZoom {
+                                        if (lvl == ZoomLevel.Years) {
+                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
+                                            onZoom(ZoomLevel.Months)
+                                        } else {
+                                            val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.id == photo.id }
+                                            // the photo's row lands where the finger was, not under the pinned month
+                                            if (row >= 0) grid.requestScrollToItem(row + 1, (gridTopPx - maxOf(touch[2] - tileHalfPx, firstRowPx)).roundToInt())
+                                            else grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
+                                            onZoom(ZoomLevel.Days)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else MonthSliderBox(
+                        grid = grid,
+                        months = months,
+                        // always on for the timeline (Favorites has its own screen and no slider)
+                        enabled = !selecting,
+                        // from under the pinned month to just above the floating tabs
+                        top = gridTop + monthHeadingHeight(below = 2.dp),
+                        bottom = if (picker) 0.dp else navBottom + 24.dp,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        FollowViewer(grid, photos, onTop)
+                        LazyVerticalGrid(
+                            GridCells.Fixed(3), state = grid,
+                            modifier = Modifier.testTag("photosGrid"),
+                            contentPadding = PaddingValues(top = gridTop, bottom = if (picker) 0.dp else navBottom + 72.dp),
+                            horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
+                            if (!picker) item(key = "wordmark", span = { GridItemSpan(maxLineSpan) }, contentType = "wordmark") { wordmark() }
+                            for (x in list) when (x) {
+                                is Header -> if (x.month) {
+                                    stickyHeader(key = x.key, contentType = "month") { MonthHeading(x.text, x.key, grid, below = 2.dp) }
+                                } else item(key = x.key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                                    val day = dayTiles[x.key].orEmpty()
+                                    val all = selecting && day.isNotEmpty() && day.all { it.id in selectedIds }
+                                    // the circle is an overlay: the header keeps its height, so the photos under it never move
+                                    Box(Modifier.fillMaxWidth().testTag("dayHeader").animateItem()) {
+                                        Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+                                        if (selecting) DayCircle(all, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
+                                            if (all) selection?.remove(day.map { it.id }) else selection?.addAll(day)
+                                        }
+                                    }
+                                }
+                                is Tile -> item(key = x.id, contentType = "tile") {
+                                    TileImage(
+                                        x,
+                                        // The long press starts select mode (and swallows the tap on lift, or it would
+                                        // toggle the tile straight off again); the drag detector adds the tiles it passes.
+                                        (if (tabs) Modifier.combinedClickable(
+                                            onClick = { if (selecting) selection.toggle(x) else onOpen(photos, x) },
+                                            onLongClick = { selection.start(x) },
+                                        ).selectDrag(grid, x, tilesById, selection) else Modifier.clickable { onOpen(photos, x) })
+                                            .testTag("tile-${x.id}").animateItem(),
+                                        selecting = selecting,
+                                        selected = x.id in selectedIds,
+                                        onTop = onTop,
+                                    )
                                 }
                             }
-                        }
-                        is Tile -> item(key = x.id, contentType = "tile") {
-                            TileImage(
-                                x,
-                                // The long press starts select mode (and swallows the tap on lift, or it would
-                                // toggle the tile straight off again); the drag detector adds the tiles it passes.
-                                (if (tabs) Modifier.combinedClickable(
-                                    onClick = { if (selecting) selection.toggle(x) else onOpen(photos, x) },
-                                    onLongClick = { selection.start(x) },
-                                ).selectDrag(grid, x, tilesById, selection) else Modifier.clickable { onOpen(photos, x) })
-                                    .testTag("tile-${x.id}").animateItem(),
-                                selecting = selecting,
-                                selected = x.id in selectedIds,
-                                onTop = onTop,
-                            )
                         }
                     }
                 }

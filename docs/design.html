@@ -188,6 +188,18 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .place b { font-weight: 500; font-size: 13px; }
 .place span { font-size: 12px; opacity: .9; }
 .places.all { gap: 8px; padding: 8px 16px 24px; }
+.place.lg b { font: 700 20px/1.2 var(--display); }
+.place.lg.yr b { font-size: 28px; line-height: 1.1; }
+.places.one { grid-template-columns: 1fr; }
+.place.collage { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: none; }
+.place.collage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .7)); }
+.place.collage b, .place.collage span { position: relative; z-index: 1; }
+.shots { position: absolute; inset: 0; display: grid; gap: 2px; }
+.shots i { display: block; }
+.shots.l0 { grid-template: 1fr 1fr / 2fr 1fr; } .shots.l0 i:first-child { grid-row: 1 / 3; } /* big left, two stacked right */
+.shots.l1 { grid-template: 1fr 1fr / 1fr 2fr; } .shots.l1 i:last-child { grid-column: 2; grid-row: 1 / 3; } /* two stacked left, big right */
+.shots.l2 { grid-template: 3fr 2fr / 1fr 1fr; } .shots.l2 i:first-child { grid-column: 1 / 3; } /* big top, two below */
+.shots.l3 { grid-template: 2fr 3fr / 1fr 1fr; } .shots.l3 i:last-child { grid-column: 1 / 3; } /* two on top, big below */
 .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 40px 16px 24px; }
 .shortcut { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); }
 .shortcut svg.i { fill: var(--accent); }
@@ -618,7 +630,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Menu: opens under the button it came from, fades and grows from 0.96 in 150 ms both ways (<a href="#menu-part">Shared parts, Menu</a>).</p>
+  <p class="latest">Photos, months: only the photos take a tap; the tile and its name do not (<a href="#photos-months">Photos, months</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -683,6 +695,42 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Photos tab, at the top: the top bar shows only here. The month slider hides until you scroll.</figcaption>
+    </figure>
+    <figure id="photos-months">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+        </div>
+        <div class="scroll" id="photos-months-list"></div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was, zooming in about the finger (<a href="#motion">tap zoom</a>). The tile and its name take no taps. Scrolled, the <a href="#slider-part">month slider</a> fades in on the right edge, with one stop per month. With animations off, it fades (swap).</figcaption>
+    </figure>
+    <figure id="photos-years">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+        </div>
+        <div class="scroll" id="photos-years-list"></div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, years: the same tile, with the biggest text size. Tap anywhere on it: that year's months, with the same tap zoom. No month slider here: a year is one tile, so the list is short.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -2679,7 +2727,7 @@ Photos: …/files/test</div>
         <span class="bubble" style="top:calc(10px + (100% - 20px) * .2)">September 2026</span>
       </div>
     </div>
-    <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months.</p>
+    <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months. It also works on Photos, months, with one stop per month and the same bubble (<a href="#photos-months">Photos, months</a>); never on Photos, years.</p>
   </article>
 
   <article class="part">
@@ -2755,6 +2803,7 @@ Photos: …/files/test</div>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
+      <li><b>tap zoom</b>: a tap that changes the Photos level (a photo in a month, a year) is a pinch release without the finger. The grid grows to 1.2 about the finger in quick while the new level crossfades in (swap), then settles back to 1. A second tap restarts from where it is.</li>
     </ul>
   </article>
 
@@ -2988,6 +3037,19 @@ fill("albums", [["Camera", "1,412"], ["Screenshots", "214"], ["Telegram", "96"],
 fill("places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"]].map(([n, c]) => cover(n, c)).join("")
   + keepSeed(() => cover("Lakeside", "40"))
   + `<a href="#" class="row-end" aria-label="All places"><svg class="i"><use href="#i-chevron"/></svg></a>`);
+
+// Photos, zoomed out (proposal): one full-width tile per month under a year heading, and one per year. Each tile is a collage of its 3 best photos. The layout turns by tile, so neighbors differ.
+keepSeed(() => {
+  let i = 0;
+  const tile = (n, c, label, big) => `<div class="place collage lg${big ? " yr" : ""}" aria-label="${label}, ${c} photos"><div class="shots l${i++ % 4}" aria-hidden="true">${[0, 1, 2].map(() => `<i style="background:${photo()}"></i>`).join("")}</div><b>${n}</b><span>${c}</span></div>`;
+  const months = [["October", 211], ["September", 164], ["August", 98], ["July", 76], ["June", 53], ["May", 120], ["April", 41], ["March", 87], ["February", 33], ["January", 64]];
+  const months25 = [["December", 130], ["November", 58], ["October", 91], ["September", 77], ["August", 142], ["July", 66], ["June", 38], ["May", 84], ["April", 29], ["March", 52], ["February", 47], ["January", 98]];
+  fill("photos-months-list", [["2026", months], ["2025", months25]]
+    .map(([y, ms]) => `<section class="month-sec"><h3 class="month"><span>${y}</span></h3><div class="places all one">${ms.map(([n, c]) => tile(n, c, `${n} ${y}`)).join("")}</div></section>`).join(""));
+  i = 0;
+  fill("photos-years-list", `<div class="places all one">${[[2026, 947], [2025, 912], [2024, 746], [2023, 604], [2022, 388], [2021, 291], [2020, 154], [2019, 97]]
+    .map(([y, c]) => tile(y, c, y, true)).join("")}</div>`);
+});
 
 fill("viewer-people", [[0, "Me"], [4, null]]
   .map(([i, n]) => `<div class="person">${face(i, 72)}${n ?? '<span class="unnamed">Add name</span>'}</div>`).join("")

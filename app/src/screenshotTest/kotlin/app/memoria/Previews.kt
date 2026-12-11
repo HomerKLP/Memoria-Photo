@@ -1173,6 +1173,26 @@ fun PhotosSelect() = MemoriaTheme {
     Surface { PhotosContent(items, selection = selection, pickedSize = 18_400_000) }
 }
 
+private fun zoomItems(): List<TimelineItem> {
+    var id = 0L
+    return listOf(2026 to 10, 2026 to 9, 2026 to 8, 2025 to 12, 2025 to 11, 2025 to 10).flatMap { (y, m) ->
+        val date = java.time.LocalDate.of(y, m, 11).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        listOf<TimelineItem>(Header("m$y-$m", "$m $y", true)) + (1..4).map { Tile(++id, android.net.Uri.parse("content://media/external/images/media/$id"), date, null) }
+    }
+}
+
+/** Photos, months (mockup "Photos, months"): one collage tile per month under a year heading. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosMonths() = MemoriaTheme { Surface { PhotosContent(remember { zoomItems() }, zoom = ZoomLevel.Months) } }
+
+/** Photos, years (mockup "Photos, years"): the same tile with the biggest text. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosYears() = MemoriaTheme { Surface { PhotosContent(remember { zoomItems() }, zoom = ZoomLevel.Years) } }
+
 /** Photos, scrolled (mockup): the month pinned as a floating pill, photos around it. Pairs with photos_monthHeadingPinned_keepsItsHeight. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)

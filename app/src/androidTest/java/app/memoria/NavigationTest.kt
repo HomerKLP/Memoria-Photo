@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -26,7 +27,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeRight
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -112,9 +113,13 @@ class NavigationTest {
         links[links.fetchSemanticsNodes().indexOfFirst { abs(it.boundsInRoot.center.y - y) < 20f }].performScrollTo().performClick()
     }
 
-    // a sideways swipe from inside the screen, clear of the month slider's strip on the right edge
-    private fun swipe(left: Boolean) {
-        rule.onRoot().performTouchInput { if (left) swipeLeft(width * 0.8f, width * 0.2f) else swipeRight(width * 0.2f, width * 0.8f) }
+    // a sideways swipe along the top bar: clear of the month slider's strip on the right edge, and of the
+    // Library's rows, which keep their own horizontal drags (a swipe across the middle lands on Albums)
+    private fun swipeTab(left: Boolean) {
+        rule.onRoot().performTouchInput {
+            val y = height * 0.06f
+            if (left) swipe(Offset(width * 0.8f, y), Offset(width * 0.2f, y)) else swipe(Offset(width * 0.2f, y), Offset(width * 0.8f, y))
+        }
         rule.waitForIdle()
     }
 
@@ -258,10 +263,23 @@ class NavigationTest {
     @Test fun swipe_movesBetweenTabs() {
         start()
         assertOnPhotos()
-        swipe(left = true)
+        swipeTab(left = true)
         assertOnLibrary()
-        swipe(left = false)
+        swipeTab(left = false)
         assertOnPhotos()
+    }
+
+    // the old flake: the same swipes with the Library already loaded, when a row sits at the screen's middle
+    @Test fun swipe_afterTheLibraryLoads_movesBetweenTabs() {
+        start()
+        assertOnPhotos()
+        swipeTab(left = true)
+        assertOnLibrary()
+        waitFor("Navtest")
+        swipeTab(left = false)
+        assertOnPhotos()
+        swipeTab(left = true)
+        assertOnLibrary()
     }
 
     // No swipe while selecting: the Select bar stays and Library stays out of view
@@ -269,7 +287,7 @@ class NavigationTest {
         start()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("tile-$photo").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("tile-$photo").performTouchInput { longClick() }
-        swipe(left = true)
+        swipeTab(left = true)
         rule.onNodeWithText("Delete").assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").assertDoesNotExist()
     }

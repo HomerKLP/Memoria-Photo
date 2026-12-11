@@ -53,6 +53,22 @@ class ThumbCacheTest {
         assertTrue(Color.red(center(made)) > 200 && Color.blue(center(made)) < 60)
     }
 
+    @Test fun makeTile_atCoverSize_isBiggerThanTheTilePicture() {
+        photo(Color.RED)
+        val cover = coverPx(context)
+        assertTrue("a cover cell needs more pixels than a grid tile", cover > px)
+        val made = makeTile(context, tile(100), cover)!!
+        assertEquals("short side is the cover size, shape kept", cover to cover * 4 / 3, made.width to made.height)
+        assertNotEquals("its own file, next to the tile one", thumbFile(context, tile(100), px), thumbFile(context, tile(100), cover))
+    }
+
+    @Test fun dropThumbs_alsoDropsTheBigPictureInMemory() {
+        val t = tile(100)
+        thumbs.put("${t.thumbKey}-big", Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888))
+        dropThumbs(context, listOf(t.id))
+        assertNull(thumbs.get("${t.thumbKey}-big"))
+    }
+
     @Test fun readThumb_countsAsAUse_andSkipsAMissingOrBrokenFile() {
         val file = thumbFile(context, tile(100), px)
         assertNull(readThumb(file))

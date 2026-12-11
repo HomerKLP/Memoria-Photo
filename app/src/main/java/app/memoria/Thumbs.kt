@@ -66,6 +66,9 @@ import kotlinx.coroutines.withContext
 /** A tile's cache key, in memory and on disk: an edited file has a new modified time, so it gets a new picture. */
 val Tile.thumbKey: String get() = "$id-$modified"
 
+/** The big picture's key in memory (a cover cell, [coverPx]); it starts with the id like [thumbKey], so [dropThumbs] finds it. */
+private val Tile.bigKey: String get() = "$thumbKey-big"
+
 // Bitmap pixels live outside the Java heap, so half its limit (128 MB here, ~100 tiles) is safe.
 val thumbs = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 2).toInt()) {
     override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
@@ -118,13 +121,16 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
 // At most 4 thumbnail loads at once, so a fling can't bury the tiles on screen.
 private val thumbLoads = Dispatchers.IO.limitedParallelism(4)
 
-/** Thumbnail picture with the video length badge, or the motion icon. Callers stack their own overlay on top. */
+/**
+ * Thumbnail picture with the video length badge, or the motion icon. Callers stack their own overlay on top.
+ * [big] (a cover cell much larger than a grid tile): the tile picture shows at once, then a [coverPx] one made on the first look, saved and kept.
+ */
 @Composable
-fun Thumb(tile: Tile, modifier: Modifier) {
+fun Thumb(tile: Tile, modifier: Modifier, big: Boolean = false) {
     val context = LocalContext.current
-    // keyed: a slot that gets another tile (Library rows reorder during a scan), or an edited file, must not keep the old photo
-    val image by key(tile.thumbKey) { produceState(thumbs.get(tile.thumbKey), tile.thumbKey) {
-        if (value != null) return@produceState
+    // keyed: a slot that gets another tile (Library rows reorder during a scroll), or an edited file, must not keep the old photo
+    val image by key(tile.thumbKey, big) { produceState((if (big) thumbs.get(tile.bigKey) else null) ?: thumbs.get(tile.thumbKey), tile.thumbKey, big) {
+        if (value != null && !(big && thumbs.get(tile.bigKey) == null)) return@produceState
         // A tab-tap scroll to the top: a tile only flying by waits instead of decoding, so the fly-by
         // does not load (or drop frames on) photos you will scroll past anyway.
         if (fastScrolling) snapshotFlow { fastScrolling }.first { !it }
@@ -137,16 +143,28 @@ fun Thumb(tile: Tile, modifier: Modifier) {
             return@produceState
         }
         val px = tilePx(context)
-        // MediaStore's own picture is the camera's small preview, so it is only the way out for a file we cannot decode (bugs.md)
-        val bmp = withContext(thumbLoads) {
-            val file = thumbFile(context, tile, px)
-            readThumb(file)
-                ?: makeTile(context, tile, px)?.also { writeThumb(context, file, it) }
-                ?: runCatching { context.contentResolver.loadThumbnail(tile.uri, Size(px, px), null) }.getOrNull()
+        if (value == null) {
+            // MediaStore's own picture is the camera's small preview, so it is only the way out for a file we cannot decode (bugs.md)
+            val bmp = withContext(thumbLoads) {
+                val file = thumbFile(context, tile, px)
+                readThumb(file)
+                    ?: makeTile(context, tile, px)?.also { writeThumb(context, file, it) }
+                    ?: runCatching { context.contentResolver.loadThumbnail(tile.uri, Size(px, px), null) }.getOrNull()
+            }
+            if (bmp != null) {
+                thumbs.put(tile.thumbKey, bmp)
+                value = bmp
+            }
         }
-        if (bmp != null) {
-            thumbs.put(tile.thumbKey, bmp)
-            value = bmp
+        if (!big) return@produceState
+        val bigPx = coverPx(context)
+        val sharp = withContext(thumbLoads) {
+            val file = thumbFile(context, tile, bigPx)
+            readThumb(file) ?: makeTile(context, tile, bigPx)?.also { writeThumb(context, file, it) }
+        }
+        if (sharp != null) {
+            thumbs.put(tile.bigKey, sharp)
+            value = sharp
         }
     } }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -166,14 +184,17 @@ fun Thumb(tile: Tile, modifier: Modifier) {
 /** A tile is a third of the screen's shorter side, so a rotated viewer never saves bigger tiles under the same name. */
 internal fun tilePx(context: Context): Int = context.resources.displayMetrics.let { min(it.widthPixels, it.heightPixels) } / 3
 
+/** A cover cell's picture: the short side of a 4:3 photo that fills a month tile's width (the screen minus 2 x 16 dp). */
+internal fun coverPx(context: Context): Int = context.resources.displayMetrics.let { ((min(it.widthPixels, it.heightPixels) - 32 * it.density) * 0.75f).toInt() }
+
 /**
  * The grid tile's own decode, when MediaStore's picture is too small or wrongly shaped: about a third of
  * the screen, halving only (an exact size makes Skia keep every n-th pixel, which looks pixelated).
  */
-internal fun tileBitmap(context: Context, tile: Tile): Bitmap {
+internal fun tileBitmap(context: Context, tile: Tile, px: Int = tilePx(context)): Bitmap {
     val (source, turn) = plainSource(context.contentResolver, tile.uri)
     return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, tilePx(context)))
+        decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, px))
     }.turnedBy(turn)
 }
 
@@ -229,7 +250,7 @@ internal fun trimThumbs(context: Context, limit: Long = THUMB_LIMIT) {
  * and smoothed down to size. Null when the file cannot be decoded.
  */
 internal fun makeTile(context: Context, tile: Tile, px: Int): Bitmap? = runCatching {
-    val big = if (tile.duration != null) videoPoster(context, tile, px * 2) else tileBitmap(context, tile)
+    val big = if (tile.duration != null) videoPoster(context, tile, px * 2) else tileBitmap(context, tile, px)
     big?.let {
         val soft = if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
         val k = px.toFloat() / min(soft.width, soft.height)
