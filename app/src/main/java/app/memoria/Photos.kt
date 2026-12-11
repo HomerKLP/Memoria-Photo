@@ -1,5 +1,10 @@
 package app.memoria
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -184,6 +189,7 @@ fun PhotosScreen(
     onSearch: () -> Unit = {},
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true },
+    onPinchStart: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val media = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -278,6 +284,7 @@ fun PhotosScreen(
         onTop = onTop,
         zoom = photosZoom,
         onZoom = { photosZoom = it },
+        onPinchStart = onPinchStart,
         scores = covers.first,
         vectors = covers.second,
     )
@@ -305,6 +312,7 @@ fun PhotosContent(
     onTop: () -> Boolean = { true }, // false while another screen covers the tab
     zoom: ZoomLevel = ZoomLevel.Days, // months and years: one tile each, covers picked by favorite, then `nice` score, then other subjects
     onZoom: (ZoomLevel) -> Unit = {},
+    onPinchStart: () -> Unit = {}, // the tab pager goes back to its page: the first finger may have slid it
     scores: Map<Long, Map<String, Float>> = emptyMap(),
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
@@ -392,8 +400,24 @@ fun PhotosContent(
     var pinchScale by remember { mutableFloatStateOf(1f) }
     var pinchOrigin by remember { mutableStateOf(TransformOrigin.Center) }
     var settling by remember { mutableStateOf<Job?>(null) }
+    val originSet = remember { booleanArrayOf(false) } // the zoom grows from where the fingers landed, so sliding them never moves the grid
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    // where the last finger landed: x and y as shares of the grid (the zoom's center), then y in px
+    val touch = remember { floatArrayOf(0.5f, 0.5f, 0f) }
+    val gridTopPx = with(density) { gridTop.toPx() }
+    val firstRowPx = with(density) { (gridTop + monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month
+    val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
+    // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom)
+    val tapZoom = { change: () -> Unit ->
+        settling?.cancel()
+        if (pinchScale == 1f) pinchOrigin = TransformOrigin(touch[0], touch[1])
+        change()
+        settling = scope.launch {
+            animate(pinchScale, TAP_ZOOM, 0f, MotionSpec.quick()) { x, _ -> pinchScale = x }
+            animate(pinchScale, 1f, 0f, MotionSpec.settle(0.002f)) { x, _ -> pinchScale = x }
+        }
+    }
     val wordmark = @Composable {
         Row(Modifier.fillMaxWidth().height(barH).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(buildAnnotatedString {
@@ -416,8 +440,11 @@ fun PhotosContent(
                 Modifier.weight(1f).fillMaxWidth()
                     .pinchZoom(
                         enabled = tabs && !selecting && !picker,
-                        onStart = { settling?.cancel(); pinchScale },
-                        onScale = { s, at -> pinchScale = pinchShown(level, s); pinchOrigin = TransformOrigin(at.x, at.y) },
+                        onStart = { settling?.cancel(); originSet[0] = false; onPinchStart(); pinchScale },
+                        onScale = { s, at ->
+                            if (!originSet[0]) { originSet[0] = true; if (pinchScale == 1f) pinchOrigin = TransformOrigin(at.x, at.y) }
+                            pinchScale = pinchShown(level, s)
+                        },
                         onEnd = { s, v ->
                             val target = pinchTarget(level, s, v)
                             if (target != level) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); zoomTo(target) }
@@ -426,6 +453,12 @@ fun PhotosContent(
                             settling = scope.launch { animate(pinchScale, 1f, speed, MotionSpec.settle(0.002f)) { x, _ -> pinchScale = x } }
                         },
                     )
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val at = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                            touch[0] = at.x / size.width; touch[1] = at.y / size.height; touch[2] = at.y
+                        }
+                    }
                     .graphicsLayer { scaleX = pinchScale; scaleY = pinchScale; transformOrigin = pinchOrigin },
             ) {
                 Crossfade(level, Modifier.fillMaxSize(), animationSpec = MotionSpec.swap(), label = "zoom") { lvl ->
@@ -436,14 +469,19 @@ fun PhotosContent(
                         top = gridTop,
                         bottom = navBottom + 72.dp,
                         wordmark = wordmark,
-                        // a year opens its months, a month opens its days, both at the tile's place
-                        onOpen = { p ->
-                            if (lvl == ZoomLevel.Years) {
-                                monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
-                                onZoom(ZoomLevel.Months)
-                            } else {
-                                grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
-                                onZoom(ZoomLevel.Days)
+                        // a year opens its months, a month opens its days (at a photo, if one was tapped), all zooming in about the finger
+                        onOpen = { p, photo ->
+                            tapZoom {
+                                if (lvl == ZoomLevel.Years) {
+                                    monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
+                                    onZoom(ZoomLevel.Months)
+                                } else {
+                                    val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.id == photo.id }
+                                    // the photo's row lands where the finger was, not under the pinned month
+                                    if (row >= 0) grid.requestScrollToItem(row + 1, (gridTopPx - maxOf(touch[2] - tileHalfPx, firstRowPx)).roundToInt())
+                                    else grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
+                                    onZoom(ZoomLevel.Days)
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxSize(),

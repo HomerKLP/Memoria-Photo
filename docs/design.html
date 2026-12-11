@@ -630,7 +630,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos, months and years: plain digits, since tabular ones spread the 1s apart (<a href="#photos-months">Photos, Months</a>).</p>
+  <p class="latest">Photos, months and years: a tap zooms in about the finger; a photo in a month opens the days at that photo (<a href="#photos-months">Photos, Months</a>, <a href="#motion">Motion</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -712,7 +712,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). With animations off, it fades (swap).</figcaption>
+      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was. Tap the name: the month's first day. Both zoom in about the finger (<a href="#motion">tap zoom</a>). With animations off, it fades (swap).</figcaption>
     </figure>
     <figure id="photos-years">
       <div class="phone">
@@ -730,7 +730,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, years: the same tile, with the biggest text size.</figcaption>
+      <figcaption>Photos, years: the same tile, with the biggest text size. Tap anywhere on it: that year's months, with the same tap zoom.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -2803,6 +2803,7 @@ Photos: …/files/test</div>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
+      <li><b>tap zoom</b>: a tap that changes the Photos level (a photo in a month, a year) is a pinch release without the finger. The grid grows to 1.2 about the finger in quick while the new level crossfades in (swap), then settles back to 1. A second tap restarts from where it is.</li>
     </ul>
   </article>
 

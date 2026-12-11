@@ -23,11 +23,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -168,6 +170,9 @@ fun monthItemIndex(months: List<Period>, key: String): Int {
 private const val ZOOM_OUT = 0.8f
 private const val ZOOM_IN = 1.25f
 
+/** How far a tap that changes the level grows the grid before it settles back: a gentler pinch. */
+internal const val TAP_ZOOM = 1.2f
+
 /** The level a pinch lands on: it ends at [scale], moving [velocity] per second, and a quick pinch counts a little further on. */
 fun pinchTarget(level: ZoomLevel, scale: Float, velocity: Float): ZoomLevel {
     val end = scale + velocity * 0.12f
@@ -182,6 +187,16 @@ fun pinchTarget(level: ZoomLevel, scale: Float, velocity: Float): ZoomLevel {
 fun pinchShown(level: ZoomLevel, scale: Float): Float {
     val pastEnd = scale < 1f && level == ZoomLevel.Years || scale > 1f && level == ZoomLevel.Days
     return (if (pastEnd) 1f + (scale - 1f) * 0.2f else scale).coerceIn(0.5f, 1.6f)
+}
+
+/**
+ * A pinch's first finger may have slid the tab pager. Once the second finger cancels that drag, the pager settles
+ * on the nearest page (Library, if it went past half), so one frame later this takes it back to the page it left.
+ */
+suspend fun PagerState.backToSettled() {
+    val page = settledPage
+    withFrameNanos { }
+    scrollToPage(page)
 }
 
 /**
@@ -203,10 +218,14 @@ fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, 
             var speed = 0f
             var last = 0L
             var pinching = false
+            var ended = false
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (!on || event.changes.count { it.pressed } < 2) {
-                    if (pinching) break // a finger left: the pinch is over, the other one does nothing until it lifts
+                if (ended || !on || event.changes.count { it.pressed } < 2) {
+                    if (!pinching) continue
+                    // a finger left: the pinch is over, and the other one is ours until it lifts, or it would slide the tab pager or scroll the grid
+                    if (!ended) { ended = true; end(scale, speed) }
+                    event.changes.forEach { it.consume() }
                     continue
                 }
                 if (!pinching) { pinching = true; scale = start() }
@@ -219,7 +238,7 @@ fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, 
                 scaled(scale, Offset(c.x / size.width, c.y / size.height))
                 event.changes.forEach { it.consume() }
             } while (event.changes.any { it.pressed })
-            if (pinching) end(scale, speed)
+            if (pinching && !ended) end(scale, speed)
         }
     }
 }
@@ -236,7 +255,7 @@ fun PeriodsGrid(
     top: Dp,
     bottom: Dp,
     wordmark: @Composable () -> Unit,
-    onOpen: (Period) -> Unit,
+    onOpen: (Period, Tile?) -> Unit, // the photo tapped in a month's collage; null: the tile (a year's, or a month's name)
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -252,7 +271,7 @@ fun PeriodsGrid(
             item(key = p.key, span = { GridItemSpan(maxLineSpan) }, contentType = "period") {
                 // 8 dp above, 24 under the last tile of a year (mockup `.places.all`)
                 PeriodTile(
-                    p, layout = i, year = years, onClick = { onOpen(p) },
+                    p, layout = i, year = years, onClick = { onOpen(p, null) }, onPhoto = if (years) null else { t -> onOpen(p, t) },
                     modifier = Modifier.testTag("period-${p.key}").padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (years || i in lastOfYear) 24.dp else 0.dp),
                 )
             }
@@ -265,15 +284,16 @@ fun PeriodsGrid(
  * like a place cover. The collage [layout] turns every tile (4 layouts), so neighbors differ; the best photo is always the big one.
  */
 @Composable
-fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onPhoto: ((Tile) -> Unit)? = null) {
     val label = "${p.name}${if (year) "" else " ${p.year}"}, ${p.count} photos"
     Box(modifier.fillMaxWidth().aspectRatio(3f / 2f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick)) {
         // one label for the tile, whatever its parts say
         Box(Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = label }) {
-            Collage(p.covers, layout)
+            Collage(p.covers, layout, onPhoto)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
             val shadow = with(LocalDensity.current) { TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1.dp.toPx()), 2.dp.toPx())) }
-            Column(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
+            // with tappable photos the name is the way to the month; the gradient takes no taps, so the photos under it do
+            Column(Modifier.align(Alignment.BottomStart).then(if (onPhoto != null) Modifier.clickable(onClick = onClick) else Modifier).padding(8.dp)) {
                 Text(
                     p.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = (if (year) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge).merge(shadow),
@@ -286,11 +306,15 @@ fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: () -> Unit, modif
 
 /** The covers in a 2 dp grid: 3 photos in one of 4 layouts, 2 side by side, 1 whole. */
 @Composable
-private fun Collage(covers: List<Tile>, layout: Int) {
+private fun Collage(covers: List<Tile>, layout: Int, onPhoto: ((Tile) -> Unit)?) {
     val gap = Arrangement.spacedBy(2.dp)
     // the best photo is the big cell, and so are the 1 or 2 of a small month: a grid tile's picture would be soft there
     @Composable
-    fun cell(i: Int, m: Modifier) = Thumb(covers[i].copy(duration = null, motion = false), m, big = i == 0 || covers.size < 3) // no badge on a cover
+    fun cell(i: Int, m: Modifier) = Thumb( // no badge on a cover
+        covers[i].copy(duration = null, motion = false),
+        m.testTag("cover-${covers[i].id}").then(if (onPhoto != null) Modifier.clickable { onPhoto(covers[i]) } else Modifier),
+        big = i == 0 || covers.size < 3,
+    )
     when {
         covers.isEmpty() -> {}
         covers.size == 1 -> cell(0, Modifier.fillMaxSize())

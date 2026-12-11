@@ -1,5 +1,9 @@
 package app.memoria
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onFirst
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -764,6 +768,18 @@ class LayoutJumpTest {
         assertEquals(ZoomLevel.Months, zoom)
         assertSame("wordmark after the pinch", wordmark, rule.onNodeWithText("Memoria Photo").top())
         assertSame("tile edge after the pinch", 16.dp, rule.onNodeWithTag("period-m1").getUnclippedBoundsInRoot().left)
+    }
+
+    /** A tap on a photo in a month zooms in about the finger and settles: afterwards the days grid is at scale 1, its tiles a third of the width. */
+    @Test fun photos_tapZoom_endsAtRest() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var zoom by mutableStateOf(ZoomLevel.Months)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        rule.onAllNodes(SemanticsMatcher("cover") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("cover-") == true }, useUnmergedTree = true).onFirst().performClick()
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Days, zoom)
+        assertEquals("tile width after the tap zoom", (360f - 2f) / 3f, rule.onNodeWithTag("tile-1").width().value, 0.5f)
     }
 
     /** The tag scores arrive after the first frame and may swap a tile's covers: the tile and its text stay where they are. */

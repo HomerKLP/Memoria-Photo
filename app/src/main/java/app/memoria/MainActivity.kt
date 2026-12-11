@@ -330,6 +330,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         onSearch = { push(Screen.Search) },
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
+                                        onPinchStart = { scope.launch { tabPager.backToSettled() } },
                                     )
                                     else LibraryScreen(
                                         onOpenSearch = { push(Screen.Search) },
