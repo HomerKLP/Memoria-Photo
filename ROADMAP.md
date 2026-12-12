@@ -15,6 +15,7 @@
 11. **Regenerate the baseline profile** on the emulator (the file is from 2026-10-23 and the code changed a lot), then check cold start with `make perf`. Cold start is ~30 ms up since 2026-11-04, cause unknown (`bugs.md`).
 12. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 13. **Search: two people at once, and a results grid** instead of one list of hits.
+14. **Places redesign** (low prio, the user's ask, 2026-12-12): a new Places screen with its own grouping (the spot and big-city questions below feed the rules); a custom icon in Details' location line when the place is a known kind (beach, mountains, city, …); maybe a custom screen for popular places. Mockup first.
 
 ## Later
 
