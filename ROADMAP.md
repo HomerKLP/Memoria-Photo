@@ -2,8 +2,8 @@
 
 ## Open, most important first
 
-1. **Clustered photos**: alike photos (a burst, near copies, the same scene) show as one tile in the grid; tapping it opens the cluster. The tagger vectors exist, so no new index run. Shares its distance code with the duplicates finder, deletes nothing. Mockup first.
-2. **Immersive grid**: the Photos grid with no date headings, a wall of photos only; the date shows on the month slider or somewhere else. Decide where, then mockup.
+1. **Clustered photos**: alike photos (a burst, near copies, the same scene) show as one tile in the grid; tapping it opens the cluster. The tagger vectors exist, so no new index run. Shares its distance code with the duplicates finder, deletes nothing.
+2. **Immersive grid**: the Photos grid with no date headings, a wall of photos only; the date shows on the month slider or somewhere else. Decide where.
 3. **Design audit fixes** (2026-12-11). Dark `background` and `surface` are pure black (`Theme.kt:94`): soften or keep. Two shadows are black, not tinted (`Ui.kt:545`, `Ui.kt:688`). `accent` on `accent-soft` is 4.09:1 in light, under 4.5. The mockup draws 179 icon buttons at 34 px against the 48 dp rule: the app's `IconButton` is 48 dp, so check custom `clickable`s. Spacing of 6, 10, 14 and 22 appears about 2,000 times in the mockup and 90 in Compose: keep steps of 4, or allow 2. Tabular digits exist only on the player time. Five sheet thumbnails in the mockup break concentric corners (10, want 13 to 14). Then check the app's animations against the Motion rules.
 4. **Video compression.** No visible loss, not lossless. HEVC re-encode with Media3 Transformer and the hardware encoder: keep resolution and frame rate, lower the bitrate within a safe range. Keep date, GPS and rotation. Keep the original until the user approves the result (a preview with the size saved). Skip videos that are already small. Later: auto mode, compress new videos at night while charging (opt-in), AV1 where a hardware encoder exists.
 5. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
@@ -15,7 +15,7 @@
 11. **Regenerate the baseline profile** on the emulator (the file is from 2026-10-23 and the code changed a lot), then check cold start with `make perf`. Cold start is ~30 ms up since 2026-11-04, cause unknown (`bugs.md`).
 12. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 13. **Search: two people at once, and a results grid** instead of one list of hits.
-14. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places. Mockup first.
+14. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
 
 ## Later
 
