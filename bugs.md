@@ -242,3 +242,12 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
+## Indexing pays a fixed cost on every run, and the loop idles on the decode
+
+From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
+
+- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
+- Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
+
+Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait. The double decode is in "Index is slow on a Dimensity 9500".
+
