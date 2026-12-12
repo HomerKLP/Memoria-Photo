@@ -1,5 +1,5 @@
 <resources>
     <style name="Memoria" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">#1A1510</item>
     </style>
 </resources>

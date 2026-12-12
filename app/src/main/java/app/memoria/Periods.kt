@@ -388,7 +388,7 @@ private fun Collage(covers: List<Tile>, layout: Int, onPhoto: ((Tile) -> Unit)?)
 
 /**
  * The Zoom option of the Photos view menu (mockup "Photos, view menu"): a label, then Days, Months and
- * Years as icons with their names under them, in a pill with the Tabs look. The squares get fewer and bigger as the level zooms out.
+ * Years as icons with their names under them; only the highlight is drawn, no fill behind the three. The squares get fewer and bigger as the level zooms out.
  * The highlight slides to the pick; the menu stays open, so you can step between levels.
  */
 @Composable
@@ -396,7 +396,8 @@ fun ZoomPicker(level: ZoomLevel, onLevel: (ZoomLevel) -> Unit, modifier: Modifie
     val at by animateFloatAsState(level.ordinal.toFloat(), MotionSpec.move(), label = "zoomPicker")
     Column(modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Zoom", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.fillMaxWidth().height(68.dp).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(4.dp).selectableGroup()) {
+        // no fill behind the three: only the highlight shows
+        Box(Modifier.fillMaxWidth().height(68.dp).padding(4.dp).selectableGroup()) {
             Box(
                 Modifier.fillMaxWidth(1f / 3).fillMaxHeight()
                     // one segment wide; the pill moves by the animated position. The tag and the background come after the move, or they stay behind

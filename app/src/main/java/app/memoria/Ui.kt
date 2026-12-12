@@ -545,7 +545,7 @@ fun MonthSlider(
                 Modifier.align(Alignment.TopEnd)
                     .offset(y = trackY(months.size, now, maxHeight, sliderPad) - 12.dp)
                     .padding(end = 1.dp).size(24.dp).testTag("monthKnob")
-                    .shadow(2.dp, CircleShape, clip = false, spotColor = Color.Black.copy(alpha = 0.3f))
+                    .shadow(2.dp, CircleShape, clip = false, spotColor = pillShadow)
                     .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), CircleShape)
                     .padding(3.dp).background(accent, CircleShape)
             )
@@ -691,7 +691,7 @@ fun Menu(
             Column(
                 Modifier.align(Alignment.TopEnd).padding(top = top, end = end)
                     .widthIn(min = 248.dp).width(IntrinsicSize.Max) // a long label stays on one line
-                    .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = Color.Black.copy(alpha = 0.5f))
+                    .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = pillShadow)
                     .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(16.dp))
                     .padding(vertical = 8.dp)
                     // a tap on the menu itself must not reach the dismiss layer behind it

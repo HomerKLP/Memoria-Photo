@@ -22,8 +22,8 @@
   --accent: #8E5008;
   --accent-soft: #F3DCB2;
   --on-accent: #fff;
-  --raised: #FBF6EC; /* menus and dialogs */
-  --float: rgba(251, 246, 236, .94); /* the pinned month and the floating tab bar */
+  --raised: #F3EADA; /* menus and dialogs: the same as --surface */
+  --float: rgba(243, 234, 218, .94); /* the pinned month and the floating tab bar */
   --danger: #B3261E;
   --viewer: #120E0A;
   --on-viewer: #F4ECE1;
@@ -38,8 +38,8 @@
 /* Dark is black: #000 for OLED, warm dark cards, a lighter honey. The viewer and player keep their own colors. */
 :root[data-theme="dark"], .force-dark {
   --page: #1C1712;
-  --bg: #000;
-  --surface: #262019;
+  --bg: #1A1510;
+  --surface: #2E2721;
   --line: #3D332A;
   --fg: #F4ECE1;
   --muted: #A89A8A;
@@ -53,7 +53,7 @@
 }
 .force-dark { color: var(--fg); } /* one phone shown dark on a light page */
 :is([data-theme="dark"], .force-dark) .scrim { background: rgba(0, 0, 0, .6); }
-[data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .3); }
+[data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(26, 21, 16, .85), 0 2px 6px rgba(70, 45, 20, .45); }
 [data-theme="dark"] :is(.kbd, .kbd + .gesture) { background: var(--surface); }
 [data-theme="dark"] .kbd i { background: var(--line); box-shadow: none; }
 [data-theme="dark"] .notif { background: var(--surface); }
@@ -146,7 +146,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .slider { position: absolute; top: 150px; bottom: 92px; right: 0; width: 28px; z-index: 3; opacity: 0; transition: opacity .25s ease; touch-action: none; }
 .slider.on { opacity: 1; }
 .slider .rail { position: absolute; right: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--line); }
-.slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(0, 0, 0, .3); }
+.slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(70, 45, 20, .45); }
 .slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 14px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
 
 /* Photos, top bar gone: the photos run under a plain transparent status bar, the month pins just below it */
@@ -157,7 +157,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .icon-btn.open { background: var(--accent-soft); }
 .opt { display: grid; gap: 8px; padding: 12px 16px 16px; }
 .opt > b { font-size: 13px; font-weight: 500; color: var(--muted); }
-.seg { display: flex; padding: 4px; border-radius: 34px; background: var(--surface); }
+.seg { display: flex; padding: 4px; border-radius: 34px; } /* no fill: only the highlight shows */
 .seg button { flex: none; width: 72px; height: 60px; border: 0; border-radius: 30px; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 500; display: grid; place-items: center; align-content: center; gap: 4px; }
 .seg button.on { background: var(--accent-soft); color: var(--fg); }
 .seg svg.i { width: 20px; height: 20px; }
@@ -520,7 +520,7 @@ figure.land { width: calc(760px * var(--z)); }
 .kbd + .gesture { background: #E6DCCB; }
 
 /* Menu: drops from a top bar's More, over the screen, no dim */
-.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
+.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(70, 45, 20, .45); display: grid; }
 .phone .menu { position: absolute; top: 88px; right: 8px; z-index: 3; }
 .phone.land .menu { top: 56px; }
 .mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 16px; text-align: left; white-space: nowrap; }
@@ -647,7 +647,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Tabular digits on live counters, as built: selection count, index and download progress, Help recognize (<a href="#digits-new">Tabular digits</a>).</p>
+  <p class="latest">Photos view menu: no fill behind Days, Months and Years, only the highlight, in both themes (<a href="#photos-view-menu">Photos, view menu</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -729,7 +729,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was, zooming in about the finger (<a href="#motion">tap zoom</a>). The tile and its name take no taps. Scrolled, the <a href="#slider-part">month slider</a> fades in on the right edge, with one stop per month. With animations off, it fades (swap).</figcaption>
+      <figcaption>Photos, months: one full-width tile per month, a collage of its 3 best photos (favorites first, then the tagger's nicest). Pinch scales the grid and springs to the nearest level on release. Tap a photo to zoom into its days (tap zoom). The month slider fades in when you scroll.</figcaption>
     </figure>
     <figure id="photos-years">
       <div class="phone">
@@ -768,7 +768,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, view button: a plain top bar button in the top right corner, with Search on its left, the same on Days, Months and Years. It opens a menu with the options that change the grid. Today there is one, Zoom. It is part of the top bar, so it scrolls away with it and returns at the top. Pinch works everywhere.</figcaption>
+      <figcaption>Photos, view button: a three-dots button in the top right, with Search on its left, on Days, Months and Years. It opens a menu of options that change the grid; today only Zoom. It scrolls away with the top bar.</figcaption>
     </figure>
     <figure id="photos-view-menu">
       <div class="phone">
@@ -792,7 +792,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, view menu, here open on Months: the shared Menu drops under the button. A label, then Days, Months and Years as icons with their names under them, in a pill with the Tabs look. The squares get fewer and bigger as the level zooms out. The button is tinted while its menu is open. A pick zooms like a pinch release (<a href="#motion">tap zoom</a>): the highlight slides over, then the menu closes. A tap outside, Back or a swipe to Library closes it too. From the top, a pick lands at the top, so the button stays. Later options join under Zoom, each with its own label.</figcaption>
+      <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom, then the menu closes. A tap outside, Back or a swipe to Library also closes it.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -1212,7 +1212,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, playing: it plays in the viewer itself, on the phone's hardware decoder. The controls fade 2 s after the last touch. Pinch zooms the video 1x to 6x and it springs back to 1x when the fingers lift, so the next swipe is never stuck; a double tap still seeks.</figcaption>
+      <figcaption>Video, playing: it plays in the viewer, on the phone's hardware decoder. The controls fade 2 s after the last touch. Pinch zooms 1x to 6x and springs back to 1x on release. A double tap seeks.</figcaption>
     </figure>
     <figure id="player-clean">
       <div class="phone dark viewer">
@@ -1727,7 +1727,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover; a long name ends with …. Long press a tile and drag it to move it, like on People: it lifts (bigger, with a shadow) and the order is saved on drop. New album stays last.</figcaption>
+      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover. Long press and drag a tile to move it, like People: it lifts and the order is saved on drop. New album stays last.</figcaption>
     </figure>
     <figure id="album">
       <div class="phone has-slider">
@@ -2892,7 +2892,7 @@ Photos: …/files/test</div>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
-      <li><b>tap zoom</b>: a tap that changes the Photos level (a photo in a month, a year) is a pinch release without the finger. The grid grows to 1.2 about the finger in quick while the new level crossfades in (swap), then settles back to 1. A second tap restarts from where it is. A pick in the view menu does the same about the middle of the grid: zooming out shrinks it to 1/1.2 first, zooming in grows it to 1.2. The highlight slides over (move), and the menu closes after that.</li>
+      <li><b>tap zoom</b>: a tap that changes the Photos level is a pinch release without the finger. The grid grows to 1.2 about the finger (quick) while the new level crossfades in (swap), then settles to 1. A second tap restarts from where it is. A view menu pick does the same about the middle: zooming out shrinks to 1/1.2 first. The highlight slides over (move), then the menu closes.</li>
     </ul>
   </article>
 
