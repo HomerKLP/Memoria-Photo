@@ -116,6 +116,8 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .status { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 2px; font-weight: 500; font-size: 13px; }
 .status svg.i { width: 16px; height: 16px; }
 .appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 16px; }
+/* the Photos wordmark bar as built: 64 dp (the title's line plus 36), 8 dp at the right edge */
+.appbar:has(.wordmark) { min-height: 56px; padding-right: 8px; }
 .wordmark { font: 700 22px/1 var(--display); letter-spacing: -.01em; }
 .wordmark span { color: var(--accent); font-weight: 500; }
 .appbar h2 { margin: 0; font: 700 22px/1 var(--display); }
@@ -781,7 +783,7 @@ figure.land { width: calc(760px * var(--z)); }
           </div>
         </div>
         <div class="scroll" id="photos-zoom-months-list"></div>
-        <div class="menu" role="menu" style="min-width:0">
+        <div class="menu" role="menu" style="min-width:0; top:97px">
           <div class="opt" role="group" aria-label="Zoom"><b>Zoom</b><div class="seg"><button aria-pressed="false"><svg class="i"><use href="#i-level-days"/></svg>Days</button><button class="on" aria-pressed="true"><svg class="i"><use href="#i-level-months"/></svg>Months</button><button aria-pressed="false"><svg class="i"><use href="#i-level-years"/></svg>Years</button></div></div>
         </div>
         <div class="bottom">

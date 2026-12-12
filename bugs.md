@@ -28,6 +28,15 @@ Fix idea: cut pet pictures from the full decode (one more decode per pet photo).
 
 Fix idea: for `plays or card`, accept any error whose code is not a file/container error, or treat this row as `card` on an emulator.
 
+## Indexing pays a fixed cost on every run, and the loop idles on the decode
+
+From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
+
+- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
+- Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
+
+Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait. The double decode is in "Index is slow on a Dimensity 9500".
+
 ## Regroup reads every face vector on each save
 
 Each save (`regroup`, `Regroup.kt`) reads `faceVecs()`, every face with its vector, in one transaction, so a rename waits for it. Before the row-write fix (2026-11-18) a save with nothing new took 613-824 ms on the phone (debug): grouping 265-372, the row rewrite ~350-450. After it: 313-539 ms, grouping 201-395, so the read and the person rows are now 112-144 ms.
@@ -244,12 +253,3 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
 - 2026-12-13 Photos: the first zoom to Months after a cold start changed the covers 3 times in ~100 ms (near-twin photos, a blank tile, the final photos), because the tagger vectors loaded at that zoom. They load when the timeline does now (checked on the debug build with screen recordings). Left: `periods` runs 3 times on the main thread per pick (6 to 13 ms, one late frame); see `docs/perf.md`.
-## Indexing pays a fixed cost on every run, and the loop idles on the decode
-
-From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
-
-- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
-- Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
-
-Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait. The double decode is in "Index is slow on a Dimensity 9500".
-
