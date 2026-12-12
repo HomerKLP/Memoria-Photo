@@ -163,7 +163,7 @@ fun HelpRecognizeContent(
     onNotFace: (FaceVec) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Help recognize", total?.let { "${min(at + 1, it)} of $it" }, onBack = onBack) {
+        TopBar("Help recognize", total?.let { "${min(at + 1, it)} of $it" }, onBack = onBack, tabularSubtitle = true) {
             if (current != null) TextButton(onSkip, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Skip") }
         }
         if (total != null && current == null) EmptyState(

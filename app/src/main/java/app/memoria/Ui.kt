@@ -211,15 +211,17 @@ fun TopBar(
     leading: @Composable () -> Unit = {},
     onTitle: (() -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
+    tabularSubtitle: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(Modifier.testTag("topBar").fillMaxWidth().padding(start = 4.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(painterResource(backIcon), backLabel) }
         leading()
         Column(Modifier.weight(1f).then(if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // the selection count is live: tabular digits, so "selected" does not move as the number changes
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = if (title.endsWith(" selected")) "tnum" else null), color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // "\u00A0" and not "": an empty string may measure to nothing and the line would collapse
-            if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = if (tabularSubtitle) "tnum" else null), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }

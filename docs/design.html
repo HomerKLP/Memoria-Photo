@@ -19,7 +19,7 @@
   --line: #E4D6BF;
   --fg: #2B2118;
   --muted: #6F604F;
-  --accent: #9A5A0A;
+  --accent: #8E5008;
   --accent-soft: #F3DCB2;
   --on-accent: #fff;
   --raised: #FBF6EC; /* menus and dialogs */
@@ -543,6 +543,12 @@ figure.land { width: calc(760px * var(--z)); }
 .parts .lede { margin: 0; color: var(--muted); }
 .part { border: 1px solid var(--line); border-radius: 20px; background: var(--bg); padding: 20px; display: grid; gap: 14px; }
 .part > h3 { margin: 0; font: 700 17px/1.2 var(--display); }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cmp > div { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.cmp > div > b { font-size: 13px; font-weight: 700; }
+.cmp .cnt { font: 700 20px/1.2 var(--display); }
+.cmp .live { font-size: 14px; }
+.cmp .tn { font-variant-numeric: tabular-nums; }
 .part p { margin: 0; color: var(--muted); font-size: 13px; }
 .part ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
 .part .note, .part .answers.selbar { margin: 0; padding: 12px 14px; border-radius: 16px; border-top: 0; }
@@ -641,7 +647,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos view button: a three-dots button in the top bar opens a menu, Zoom first (<a href="#photos-view-menu">Photos, view menu</a>).</p>
+  <p class="latest">Tabular digits on live counters, as built: selection count, index and download progress, Help recognize (<a href="#digits-new">Tabular digits</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2821,6 +2827,33 @@ Photos: …/files/test</div>
       <li>Hide content below the list, never above it. A bar appearing at the bottom does not move the top.</li>
       <li>Every screen with modes gets a mockup per mode (list, selecting, empty) so the jump is easy to see.</li>
     </ul>
+  </article>
+
+  <article class="part" id="digits-new">
+    <h3>Tabular digits</h3>
+    <div class="cmp">
+      <div>
+        <b>Normal digits</b>
+        <div class="cnt">1 selected</div>
+        <div class="cnt">4 selected</div>
+        <div class="cnt">7 selected</div>
+        <div class="cnt">8 selected</div>
+        <div class="live">Downloading · 11 of 88 MB</div>
+        <div class="live">Downloading · 44 of 88 MB</div>
+        <div class="live">Downloading · 77 of 88 MB</div>
+      </div>
+      <div class="tn">
+        <b>Tabular digits, used</b>
+        <div class="cnt">1 selected</div>
+        <div class="cnt">4 selected</div>
+        <div class="cnt">7 selected</div>
+        <div class="cnt">8 selected</div>
+        <div class="live">Downloading · 11 of 88 MB</div>
+        <div class="live">Downloading · 44 of 88 MB</div>
+        <div class="live">Downloading · 77 of 88 MB</div>
+      </div>
+    </div>
+    <p>Live counters use tabular digits (selection count, index and download progress, player time). Sizes and other static numbers stay as they are.</p>
   </article>
 </section>
 

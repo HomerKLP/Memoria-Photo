@@ -602,7 +602,7 @@ fun PhotosContent(
                 IconButton({ onSelectBack?.invoke() ?: selection?.clear() }) { Icon(painterResource(R.drawable.ic_close), "Cancel") }
                 Column(Modifier.weight(1f)) {
                     // The picker shows "Add to <name>" with the count under it; the tab shows "N selected"
-                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall)
+                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = if (titleWhileSelecting == null) "tnum" else null))
                     Text(
                         if (titleWhileSelecting != null) "${selectedIds.size} selected · ${formatBytes(pickedSize)}" else formatBytes(pickedSize),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

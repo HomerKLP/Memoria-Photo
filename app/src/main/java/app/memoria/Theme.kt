@@ -51,7 +51,7 @@ private val soft = Color(0xFFF3DCB2)
 private val muted = Color(0xFF6F604F)
 
 private val lightColors = lightColorScheme(
-    primary = Color(0xFF9A5A0A),
+    primary = Color(0xFF8E5008),
     onPrimary = Color.White,
     primaryContainer = soft,
     onPrimaryContainer = fg,
