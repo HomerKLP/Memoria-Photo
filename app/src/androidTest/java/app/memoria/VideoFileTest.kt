@@ -130,8 +130,8 @@ class VideoPlayTest(private val name: String, private val row: Map<String, Strin
         val error = played.error
         when (row["expect"]) {
             "card" -> assertNotNull("$name must fail to play, so the viewer shows the card", error)
-            // only the decoder may refuse it (the 4xxx codes); a file or container error is a real bug
-            "plays or card" -> if (error != null) assertTrue("$name: ${error.errorCodeName}", error.errorCode in 4000..4999)
+            // a decoder may refuse it with a 4xxx code, or fail at init: the emulator's 10-bit HEVC does (a runtime error); a file or container error is a real bug
+            "plays or card" -> if (error != null) assertTrue("$name: ${error.errorCodeName}", error.errorCode in 4000..4999 || error.errorCode == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK)
                 else assertEquals("$name shape", shapeOf(row), played.aspect, 0.01f)
             else -> {
                 assertNull("$name: ${error?.errorCodeName}", error)

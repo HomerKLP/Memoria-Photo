@@ -767,7 +767,9 @@ class LayoutJumpTest {
         rule.waitForIdle()
         assertEquals(ZoomLevel.Months, zoom)
         assertSame("wordmark after the pinch", wordmark, rule.onNodeWithText("Memoria Photo").top())
-        assertSame("tile edge after the pinch", 16.dp, rule.onNodeWithTag("period-m1").getUnclippedBoundsInRoot().left)
+        // `period-m1` is the grid item, full width; the tile inside its 16 dp margin is the edge that moves with a scale
+        // (the fake tiles have date 0, so their month is January 1970, whatever the header says)
+        assertSame("tile edge after the pinch", 16.dp, rule.onNodeWithContentDescription("January 1970, 9 photos").getUnclippedBoundsInRoot().left)
     }
 
     /** A tap on a photo in a month zooms in about the finger and settles: afterwards the days grid is at scale 1, its tiles a third of the width. */
