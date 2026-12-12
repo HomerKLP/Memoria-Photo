@@ -2,6 +2,16 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
+## First zoom out to Months stutters on a cold start
+
+Seen 2026-12-12 on the test phone: the first pinch from Days to Months right after a cold start drops frames, like a heavy job on the main thread. Not measured yet.
+
+Steps:
+1. Force-stop the app and open it.
+2. Pinch out from Days to Months.
+
+Fix ideas: trace it with Perfetto on the release build. Suspects: `periods` and `pickCovers` run on the main thread in `zoomTo` and `remember`, and `coverVectors` reads ~800 `photo_vector` rows when the level opens.
+
 ## `make layout` passes when no test ran
 
 If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
@@ -126,6 +136,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
+- 2026-12-12 Photos view menu stayed open under Library after a swipe, and Back closed it unseen. A tab swipe now closes it (`away` from the tab pager); `swipe_withTheViewMenuOpen_closesIt`.
 - 2026-12-11 `NavigationTest#swipe_movesBetweenTabs` failed 3 times (CI 2026-12-03, emulator 2026-12-06 and 12-09): "Search is not displayed" after the swipe back to Photos. The swipe dragged at the screen's center, and once `library load` finished the Albums row sat there; a row keeps horizontal drags, so the tab never flipped. The swipe runs along the top bar now (144 px), and `swipe_afterTheLibraryLoads_movesBetweenTabs` pins the loaded case.
 - 2026-12-09 Grid tiles were the camera's EXIF preview: soft, mirrored, sometimes another frame, so the viewer jumped on open. Each tile is made from the file and saved in the cache folder (`ThumbCacheTest`, `ThumbDiskTest`, `PhotoFileTest`); built, release check open (above).
 - 2026-11-19 Viewer sideways: a pull down showed the grid laid out sideways until the phone turned back. The picture leaves on black now, then the window turns upright and the grid fades in (`turning`, `reveal`, `OrientationTest`).

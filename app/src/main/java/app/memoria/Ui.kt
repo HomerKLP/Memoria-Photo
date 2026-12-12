@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -666,7 +667,10 @@ class MenuItem(val icon: Int, val label: String, val dividerBefore: Boolean = fa
  * the right edge: 8 dp under More, 56 dp under the Filter icon (one 48 dp button further in).
  */
 @Composable
-fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp) {
+fun Menu(
+    expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem> = emptyList(), modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp,
+    extra: @Composable ColumnScope.() -> Unit = {}, // own content under the items (the Photos view menu's zoom pill)
+) {
     // Starts at the state it is first drawn in, so a preview or a layout test shows it at rest
     val shown = remember { MutableTransitionState(expanded) }
     shown.targetState = expanded
@@ -706,6 +710,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifi
                         if (item.checked) Icon(painterResource(R.drawable.ic_check), "On", Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
+                extra()
             }
         }
     }

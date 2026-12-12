@@ -191,6 +191,91 @@ class BehaviorTest {
         assertEquals(ZoomLevel.Months, zoom)
     }
 
+    @Test fun photos_viewButton_pickMonths_zoomsAndClosesTheMenu() {
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.onNodeWithText("Days").assertIsSelected()
+        rule.onNodeWithText("Months").performClick()
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Months, zoom)
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
+    @Test fun photos_viewMenu_pickCurrentLevel_onlyCloses() {
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Months, onZoom = { zooms += it }) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Months").assertIsSelected()
+        rule.onNodeWithText("Months").performClick()
+        rule.waitForIdle()
+        assertTrue(zooms.isEmpty())
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
+    /** Days to Years skips a level, and the button is still there for the next pick. The scroll itself is a `LayoutJumpTest` case: Robolectric does not apply the grid's scroll request. */
+    @Test fun photos_viewMenu_everyLevel_keepsTheButton() {
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(monthsOf(false), selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        for ((label, level) in listOf("Years" to ZoomLevel.Years, "Months" to ZoomLevel.Months, "Days" to ZoomLevel.Days)) {
+            rule.onNodeWithContentDescription("View options").performClick()
+            rule.onNodeWithText(label).performClick()
+            rule.waitForIdle()
+            assertEquals(level, zoom)
+            rule.onNodeWithContentDescription("View options").assertIsDisplayed()
+        }
+    }
+
+    @Test fun photos_viewMenu_highlight_sitsUnderTheCurrentLevel() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Months) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.waitForIdle()
+        assertEquals(
+            rule.onNodeWithText("Months").getUnclippedBoundsInRoot().left.value,
+            rule.onNodeWithTag("zoomHighlight", useUnmergedTree = true).getUnclippedBoundsInRoot().left.value, 0.5f,
+        )
+    }
+
+    @Test fun photos_viewMenu_tabPagerMoves_closesItForGood() {
+        var away by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), away = away) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.runOnIdle { away = true }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.runOnIdle { away = false }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
+    @Test fun photos_withoutSelection_hasNoViewButton() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline) } } }
+
+        rule.onNodeWithContentDescription("View options").assertDoesNotExist()
+    }
+
+    @Test fun photos_viewMenu_selectMode_closesItForGood() {
+        val selection = PhotoSelection()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.runOnIdle { selection.start(tile(1)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.runOnIdle { selection.clear() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
     // fingers closing from 200 px apart to 80, or opening from 80 to 200, around the middle of the node
     private fun TouchInjectionScope.pinchIn() = pinch(Offset(centerX - 100, centerY), Offset(centerX - 40, centerY), Offset(centerX + 100, centerY), Offset(centerX + 40, centerY))
     private fun TouchInjectionScope.pinchOut() = pinch(Offset(centerX - 40, centerY), Offset(centerX - 100, centerY), Offset(centerX + 40, centerY), Offset(centerX + 100, centerY))

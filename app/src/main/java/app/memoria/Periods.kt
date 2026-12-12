@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +14,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.pager.PagerState
@@ -39,16 +46,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.content.Context
+import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -356,6 +368,46 @@ private fun Collage(covers: List<Tile>, layout: Int, onPhoto: ((Tile) -> Unit)?)
                     cell(2, Modifier.weight(1f).fillMaxHeight())
                 }
                 cell(0, Modifier.weight(3f).fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * The Zoom option of the Photos view menu (mockup "Photos, view menu"): a label, then Days, Months and
+ * Years as icons with their names under them, in a pill with the Tabs look. The squares get fewer and bigger as the level zooms out.
+ * The highlight slides to the pick; the menu stays open, so you can step between levels.
+ */
+@Composable
+fun ZoomPicker(level: ZoomLevel, onLevel: (ZoomLevel) -> Unit, modifier: Modifier = Modifier) {
+    val at by animateFloatAsState(level.ordinal.toFloat(), MotionSpec.move(), label = "zoomPicker")
+    Column(modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Zoom", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.fillMaxWidth().height(68.dp).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(4.dp).selectableGroup()) {
+            Box(
+                Modifier.fillMaxWidth(1f / 3).fillMaxHeight()
+                    // one segment wide; the pill moves by the animated position. The tag and the background come after the move, or they stay behind
+                    .layout { m, c -> m.measure(c).let { p -> layout(p.width, p.height) { p.place((at * p.width).roundToInt(), 0) } } }
+                    .testTag("zoomHighlight")
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                for ((to, icon, name) in listOf(
+                    Triple(ZoomLevel.Days, R.drawable.ic_level_days, "Days"),
+                    Triple(ZoomLevel.Months, R.drawable.ic_level_months, "Months"),
+                    Triple(ZoomLevel.Years, R.drawable.ic_level_years, "Years"),
+                )) {
+                    val on = to == level
+                    val tint = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(on, role = Role.RadioButton) { onLevel(to) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    ) {
+                        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = tint)
+                        // the same weight on and off, so the label never changes width
+                        Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = tint)
+                    }
+                }
             }
         }
     }

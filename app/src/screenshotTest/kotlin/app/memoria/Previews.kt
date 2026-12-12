@@ -1187,6 +1187,19 @@ private fun zoomItems(): List<TimelineItem> {
 @Composable
 fun PhotosMonths() = MemoriaTheme { Surface { PhotosContent(remember { zoomItems() }, zoom = ZoomLevel.Months) } }
 
+/** Photos, view menu (mockup "Photos, view menu"): the three-dots button in the top bar, its menu open on Zoom, here on Months. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosViewMenu() = MemoriaTheme {
+    Surface {
+        Box {
+            PhotosContent(remember { zoomItems() }, selection = PhotoSelection(), zoom = ZoomLevel.Months)
+            Menu(true, onDismiss = {}, top = 64.dp, extra = { ZoomPicker(ZoomLevel.Months, {}) })
+        }
+    }
+}
+
 /** Photos, years (mockup "Photos, years"): the same tile with the biggest text. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)

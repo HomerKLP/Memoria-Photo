@@ -754,6 +754,46 @@ class LayoutJumpTest {
         }
     }
 
+    /** The view menu floats over the grid: opening and closing it moves neither the wordmark, the button nor the tiles. */
+    @Test fun photos_viewMenu_openingAndClosing_movesNothing() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection()) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        val button = rule.onNodeWithContentDescription("View options").top()
+        val tile = rule.onNodeWithTag("tile-1").top()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        assertSame("wordmark with the menu open", wordmark, rule.onNodeWithText("Memoria Photo").top())
+        assertSame("button with the menu open", button, rule.onNodeWithContentDescription("View options").top())
+        assertSame("tile with the menu open", tile, rule.onNodeWithTag("tile-1").top())
+        rule.onNodeWithText("Days").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        assertSame("tile after the menu closes", tile, rule.onNodeWithTag("tile-1").top())
+    }
+
+    /** Zooming through the menu from the top: the wordmark and the button sit where they were at every level. */
+    @Test fun photos_viewMenu_zoomFromTheTop_keepsWordmarkAndButtonPut() {
+        // 6 months, a tile each: more than a screen of month tiles, or a scroll to the first month has nowhere to go
+        val items: List<TimelineItem> = (6 downTo 1).flatMap { m ->
+            val date = java.time.LocalDate.of(2026, m, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            listOf(Header("m$m", "month $m", true), Header("d$m", "day $m", false), tile(m * 10L).copy(date = date))
+        }
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        val button = rule.onNodeWithContentDescription("View options").top()
+        for (label in listOf("Months", "Years", "Days")) {
+            rule.onNodeWithContentDescription("View options").performClick()
+            rule.onNodeWithText(label).performClick()
+            rule.waitForIdle()
+            assertSame("wordmark at $label", wordmark, rule.onNodeWithText("Memoria Photo").top())
+            assertSame("button at $label", button, rule.onNodeWithContentDescription("View options").top())
+        }
+    }
+
     /** A pinch scales the grid under the fingers; once it ends and settles the grid is back at scale 1: the wordmark and the tile edge sit where they should. */
     @Test fun photos_pinch_endsAtRest() {
         val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
@@ -770,6 +810,45 @@ class LayoutJumpTest {
         // `period-m1` is the grid item, full width; the tile inside its 16 dp margin is the edge that moves with a scale
         // (the fake tiles have date 0, so their month is January 1970, whatever the header says)
         assertSame("tile edge after the pinch", 16.dp, rule.onNodeWithContentDescription("January 1970, 9 photos").getUnclippedBoundsInRoot().left)
+    }
+
+    /** A menu pick zooms like a pinch release: zooming out shrinks the grid first, then it settles at scale 1 with the wordmark where it was. */
+    @Test fun photos_viewMenu_pickZoomingOut_shrinksThenEndsAtRest() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Months").performClick()
+        rule.mainClock.advanceTimeBy(60)
+        // the fake tiles have date 0, so their month is January 1970; the tile inside its 16 dp margin is the edge that moves with a scale
+        assertTrue("shrunk first", rule.onNodeWithContentDescription("January 1970, 9 photos").getUnclippedBoundsInRoot().left > 16.dp)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Months, zoom)
+        assertSame("tile edge at rest", 16.dp, rule.onNodeWithContentDescription("January 1970, 9 photos").getUnclippedBoundsInRoot().left)
+        assertSame("wordmark at rest", wordmark, rule.onNodeWithText("Memoria Photo").top())
+    }
+
+    /** The other way: zooming in grows the grid first, then it settles at scale 1. */
+    @Test fun photos_viewMenu_pickZoomingIn_growsThenEndsAtRest() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var zoom by mutableStateOf(ZoomLevel.Months)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Days").performClick()
+        rule.mainClock.advanceTimeBy(60)
+        assertTrue("grown first", rule.onNodeWithTag("tile-1").getUnclippedBoundsInRoot().left < 0.dp)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Days, zoom)
+        assertSame("tile edge at rest", 0.dp, rule.onNodeWithTag("tile-1").getUnclippedBoundsInRoot().left)
     }
 
     /** A tap on a photo in a month zooms in about the finger and settles: afterwards the days grid is at scale 1, its tiles a third of the width. */

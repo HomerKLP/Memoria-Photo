@@ -43,15 +43,17 @@ help:
 	@echo "make check       unit + shot-check, no device (the quick gate)"
 
 # No pipes here: a pipe hides gradle's exit code, and a failed build would install the old APK.
+# The app starts with the launcher intent, like the icon: a task made by a plain `am start -n` is not the icon's task,
+# so a tap on the icon later opens a second MainActivity on the grid instead of returning to the open screen.
 install:
 	./gradlew :app:assembleDebug
 	$(ADB) $(PHONE) install -r app/build/outputs/apk/debug/app-debug.apk
-	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity
 
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.
 jump:
-	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
 
 apk:
 	./gradlew :app:assembleRelease
@@ -64,10 +66,10 @@ apk:
 release: apk
 	$(ADB) $(PHONE) install -r $(APK)
 	# A fresh install runs uncompiled, every frame ~2x slower, until Android compiles it overnight; compile it now with the profile.
-	$(ADB) $(PHONE) shell am start -W -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria/.MainActivity
 	$(ADB) $(PHONE) shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n app.memoria/androidx.profileinstaller.ProfileInstallReceiver
 	$(ADB) $(PHONE) shell cmd package compile -f -m speed-profile app.memoria
-	$(ADB) $(PHONE) shell am start -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria/.MainActivity
 
 # run-as only works on a debug build; checked first so a failed read never overwrites the local copy.
 # The last copy moves to db/prev-<time>/ first: pulling a wiped phone must not replace the only backup.
