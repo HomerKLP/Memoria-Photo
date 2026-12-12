@@ -2,16 +2,6 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
-## First zoom out to Months stutters on a cold start
-
-Seen 2026-12-12 on the test phone: the first pinch from Days to Months right after a cold start drops frames, like a heavy job on the main thread. Not measured yet.
-
-Steps:
-1. Force-stop the app and open it.
-2. Pinch out from Days to Months.
-
-Fix ideas: trace it with Perfetto on the release build. Suspects: `periods` and `pickCovers` run on the main thread in `zoomTo` and `remember`, and `coverVectors` reads ~800 `photo_vector` rows when the level opens.
-
 ## `make layout` passes when no test ran
 
 If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
@@ -253,6 +243,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
+- 2026-12-13 Photos: the first zoom to Months after a cold start changed the covers 3 times in ~100 ms (near-twin photos, a blank tile, the final photos), because the tagger vectors loaded at that zoom. They load when the timeline does now (checked on the debug build with screen recordings). Left: `periods` runs 3 times on the main thread per pick (6 to 13 ms, one late frame); see `docs/perf.md`.
 ## Indexing pays a fixed cost on every run, and the loop idles on the decode
 
 From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.

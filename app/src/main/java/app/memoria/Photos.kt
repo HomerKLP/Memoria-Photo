@@ -262,11 +262,17 @@ fun PhotosScreen(
         )
         return
     }
-    val covers by produceState(lastCovers, photosZoom, items) {
+    // loaded at any level, so the first zoom to months already has the vectors and its covers do not swap
+    val covers by produceState(lastCovers, items) {
         val all = items
-        if (photosZoom != ZoomLevel.Days && all != null) {
-            val scores = tagScores(scoredTags(context).second)
-            value = (scores to coverVectors(context, coverPoolIds(all, scores))).also { lastCovers = it }
+        if (all != null) {
+            // off the main thread: tagScores and coverPoolIds took 9 and 20 ms of it at start-up
+            value = withContext(Dispatchers.Default) {
+                val rows = scoredTags(context).second
+                val scores = traced("tagScores") { tagScores(rows) }
+                val pool = traced("coverPoolIds") { coverPoolIds(all, scores) }
+                scores to coverVectors(context, pool)
+            }.also { lastCovers = it }
         }
     }
     // total bytes of the picked tiles, for the select top bar
@@ -389,7 +395,7 @@ fun PhotosContent(
         }
     }
     // A pinch lands on the month (or year) at the top of the level it leaves, so the same photos stay in view
-    val zoomTo = { target: ZoomLevel ->
+    val zoomTo = { target: ZoomLevel -> traced("zoomTo") {
         val months = periods(list, scores, years = false)
         val top = if (level == ZoomLevel.Days) monthKeyAt(list, grid.firstVisibleItemIndex - 1)
         else active.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active.firstVisibleItemIndex }?.key as? String
@@ -401,7 +407,7 @@ fun PhotosContent(
             ZoomLevel.Years -> yearsGrid.requestScrollToItem(if (at == null) 0 else 1 + months.map { it.year }.distinct().indexOf(at.year))
         }
         onZoom(target)
-    }
+    } }
     // the grid follows the fingers; on release it springs back to 1, and a new level crossfades in meanwhile
     var pinchScale by remember { mutableFloatStateOf(1f) }
     var pinchOrigin by remember { mutableStateOf(TransformOrigin.Center) }

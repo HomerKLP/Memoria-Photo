@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.content.Context
+import android.os.Trace
 import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.YearMonth
@@ -137,13 +138,23 @@ private fun monthGroups(items: List<TimelineItem>): List<Triple<String, YearMont
 }
 
 /** The timeline as month tiles, or as year tiles when [years] is set. Newest first, like the timeline. */
-fun periods(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>>, years: Boolean, vectors: Map<Long, FloatArray> = emptyMap()): List<Period> {
+fun periods(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>>, years: Boolean, vectors: Map<Long, FloatArray> = emptyMap()): List<Period> = traced("periods") {
     val months = monthGroups(items)
-    return if (years) months.groupBy({ it.second.year }, { it.third }).map { (y, groups) ->
+    if (years) months.groupBy({ it.second.year }, { it.third }).map { (y, groups) ->
         val tiles = groups.flatten()
         Period("y$y", y, y.toString(), tiles.size, pickCovers(tiles, scores, vectors))
     } else months.map { (key, ym, tiles) ->
         Period(key, ym.year, monthOnly.format(ym), tiles.size, pickCovers(tiles, scores, vectors))
+    }
+}
+
+/** Names [block] in a Perfetto trace (`bench/perf.py --trace`). */
+inline fun <T> traced(name: String, block: () -> T): T {
+    Trace.beginSection(name)
+    try {
+        return block()
+    } finally {
+        Trace.endSection()
     }
 }
 
@@ -156,8 +167,10 @@ fun coverPoolIds(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>
 
 /** The tagger vectors of [ids], for [pickCovers]' twin check. A photo with none (not read yet, or unreadable) is never a twin. */
 suspend fun coverVectors(context: Context, ids: Set<Long>): Map<Long, FloatArray> = withContext(Dispatchers.IO) {
-    val dao = Db.get(context).index()
-    ids.chunked(500).flatMap { dao.vectorsOf(Tagger.VERSION, it) }.associate { it.photoId to it.vector }
+    traced("coverVectors") {
+        val dao = Db.get(context).index()
+        ids.chunked(500).flatMap { dao.vectorsOf(Tagger.VERSION, it) }.associate { it.photoId to it.vector }
+    }
 }
 
 /** Item index of [year]'s heading in the months grid: the wordmark, then each newer year's heading and months. */

@@ -1,7 +1,8 @@
-"""Speed numbers from the phone: cold start, janky frames per screen, memory, blank grid tiles and Library's time to show covers, on the installed release build.
+"""Speed numbers from the phone: cold start, janky frames per screen and per zoom pick, memory, blank grid tiles and Library's time to show covers, on the installed release build.
 
 Only taps, swipes and dumpsys, nothing is installed or removed, so the app's data stays. Works in the light and the dark theme.
-Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID]
+Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom]
+--trace also records a Perfetto trace of the first run's zoom-pick part into testdata/out/ (it stays local: it names the app's threads and files).
 """
 import argparse
 import html
@@ -13,6 +14,17 @@ import sys
 import time
 
 PKG = "app.memoria"
+TRACE_ON_PHONE = "/data/misc/perfetto-traces/memoria-perf.pftrace"
+TRACE_CONFIG = f"""buffers {{ size_kb: 131072 fill_policy: RING_BUFFER }}
+duration_ms: 120000
+data_sources {{ config {{ name: "linux.ftrace" ftrace_config {{
+  ftrace_events: "sched/sched_switch" ftrace_events: "sched/sched_waking" ftrace_events: "power/cpu_frequency"
+  atrace_categories: "gfx" atrace_categories: "view" atrace_categories: "wm" atrace_categories: "am" atrace_categories: "input"
+  atrace_apps: "{PKG}"
+}} }} }}
+data_sources {{ config {{ name: "android.surfaceflinger.frametimeline" }} }}
+data_sources {{ config {{ name: "linux.process_stats" process_stats_config {{ scan_all_processes_on_start: true }} }} }}
+"""
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 DEV = ["-d"]  # the USB phone; --serial picks another device
 
@@ -39,12 +51,17 @@ def blank_share(raw, y1, y2):
     return area.count(PLACEHOLDER[edge]) * 4 * 100 / len(area)
 
 
-def tap_text(text):
-    m = re.search(rf'text="{re.escape(text)}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
-    if not m:
-        sys.exit(f'"{text}" is not on the screen')
-    x1, y1, x2, y2 = map(int, m.groups())
-    sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+SEEN = {}  # label -> where it was tapped; the view menu and its button never move
+
+
+def tap_text(text, attr="text", cache=False):
+    if not (cache and (text, attr) in SEEN):
+        m = re.search(rf'{attr}="{re.escape(text)}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
+        if not m:
+            sys.exit(f'"{text}" is not on the screen')
+        x1, y1, x2, y2 = map(int, m.groups())
+        SEEN[text, attr] = (x1 + x2) // 2, (y1 + y2) // 2
+    sh("input tap %d %d" % SEEN[text, attr])
     time.sleep(1.5)
 
 
@@ -174,31 +191,86 @@ def open_viewer():
     return 'content-desc="Details"' in screen()
 
 
-def run(rows):
+def trace_start():
+    out = subprocess.run([ADB, *DEV, "shell", f"perfetto --background --txt -c - -o {TRACE_ON_PHONE}"], input=TRACE_CONFIG, capture_output=True, text=True, check=True).stdout
+    return int(re.search(r"\d+", out).group())
+
+
+def trace_stop(pid):
+    """Stops the recording we started (by its pid), pulls the file, returns its path."""
+    sh(f"kill -INT {pid}")
+    for _ in range(20):  # perfetto writes the file out before it exits
+        if str(pid) not in sh(f"ps -p {pid} -o PID 2>/dev/null; true"):
+            break
+        time.sleep(0.5)
+    os.makedirs("testdata/out", exist_ok=True)
+    path = time.strftime("testdata/out/perf-%Y%m%d-%H%M%S.pftrace")
+    subprocess.run([ADB, *DEV, "pull", TRACE_ON_PHONE, path], capture_output=True, check=True)
+    sh(f"rm {TRACE_ON_PHONE}")
+    return path
+
+
+def measure(rows, name, action, reset=True):
+    if PKG not in sh("dumpsys window | grep mCurrentFocus"):
+        sys.exit("The app is not on screen any more; stopped so no tap lands elsewhere.")
+    if reset:
+        sh(f"dumpsys gfxinfo {PKG} reset")
+    if action() is False:
+        return
+    time.sleep(1)
+    rows.setdefault(name, []).append(frames())
+
+
+def pick(rows, name, level):
+    """Opens the view menu and picks [level]. Only the pick's frames go to row [name], not the menu opening."""
+    tap_text("View options", "content-desc", cache=True)
+    if name:
+        measure(rows, name, lambda: tap_text(level, cache=True))
+    else:
+        tap_text(level, cache=True)
+
+
+def to_top():
+    """Scrolls up until the top bar, with the view button, is back."""
+    for _ in range(12):
+        if 'content-desc="View options"' in screen():
+            return
+        fling(1, up=False)
+    sys.exit("Could not scroll back to the top.")
+
+
+def run(rows, trace=False, zoom_only=False):
+    # the view menu's zoom picks, the first right after a cold start (the stutter in bugs.md); the menu opens before the frames reset
+    pid = trace_start() if trace else None
+    cold_start()
+    time.sleep(2)
+    pick(rows, "Days > Months, after cold start", "Months")
+    pick(rows, "Months > Years", "Years")
+    pick(rows, "Years > Months", "Months")
+    measure(rows, "Months, scroll", fling)
+    to_top()
+    pick(rows, "Months > Days", "Days")
+    pick(rows, "Days > Years", "Years")
+    pick(rows, "Years > Days", "Days")
+    if pid:
+        print("trace:", trace_stop(pid))
+
     start = cold_start()
     rows.setdefault("Cold start", []).append({"first frame ms": start[0], "timeline ms": start[1]})
 
-    def measure(name, action, reset=True):
-        if PKG not in sh("dumpsys window | grep mCurrentFocus"):
-            sys.exit("The app is not on screen any more; stopped so no tap lands elsewhere.")
-        if reset:
-            sh(f"dumpsys gfxinfo {PKG} reset")
-        if action() is False:
-            return
-        time.sleep(1)
-        rows.setdefault(name, []).append(frames())
-
-    measure("Photos, first scroll", fling, reset=False)  # frames since launch: the first-load stutter
-    measure("Photos, scroll", fling)
+    measure(rows, "Photos, first scroll", fling, reset=False)  # frames since launch: the first-load stutter
+    measure(rows, "Photos, scroll", fling)
+    if zoom_only:
+        return
     rows.setdefault("Memory after 8 flings", []).append({"native heap MB": native_mb()})
-    measure("Library, open + scroll", lambda: (tap_text("Library"), fling(2)))
+    measure(rows, "Library, open + scroll", lambda: (tap_text("Library"), fling(2)))
     for title in ("Albums", "Places", "Categories"):
         x, y = see_all_xy(title)  # found before the reset, so the scrolling to it is not counted
-        measure(f"{title}, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
+        measure(rows, f"{title}, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
         sh("input keyevent KEYCODE_BACK")
         time.sleep(1)
     x, y = see_all_xy("People & pets")  # scrolls back to the top first
-    measure("People, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
+    measure(rows, "People, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
     sh("input keyevent KEYCODE_BACK")
     tap_text("Photos")
 
@@ -211,9 +283,9 @@ def run(rows):
             time.sleep(0.8)
 
     n = len(rows.get("Viewer, open + 3 swipes", []))
-    measure("Viewer, open + 3 swipes", viewer)
+    measure(rows, "Viewer, open + 3 swipes", viewer)
     if len(rows.get("Viewer, open + 3 swipes", [])) > n:  # no Back after: the next run force-stops anyway
-        measure("Details, open", lambda: sh(f"input swipe {W // 2} {H * 7 // 10} {W // 2} {H * 3 // 10} 250"))
+        measure(rows, "Details, open", lambda: sh(f"input swipe {W // 2} {H * 7 // 10} {W // 2} {H * 3 // 10} 250"))
     # frame times miss slow loading, so also count tiles still blank while the grid flies by
     rows.setdefault("Photos, blank on cold fling", []).append({"worst %": blank_grid()})
     (first, second), steps = library_load()
@@ -226,6 +298,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--serial")
+    p.add_argument("--trace", action="store_true")
+    p.add_argument("--zoom", action="store_true", help="only cold start, the zoom picks and the Photos scroll (~1 min a run)")
     a = p.parse_args()
     if a.serial:
         DEV[:] = ["-s", a.serial]
@@ -244,7 +318,7 @@ def main():
     rows = {}
     for i in range(a.runs):
         print(f"run {i + 1}/{a.runs}")
-        run(rows)
+        run(rows, trace=a.trace and i == 0, zoom_only=a.zoom)
 
     print(f"\nmedian of {a.runs} runs")
     for name, runs in rows.items():

@@ -8,6 +8,20 @@ Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB fil
 record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
+## 2026-12-13: view menu zoom picks (0.19.0)
+
+`uv run bench/perf.py --zoom --trace`, median of 3 runs on the test phone. Trace of run 1 has `periods`, `zoomTo` and `coverVectors` slices.
+
+- Each pick to Months or Years: ~55 frames, 1 late (1.8%), p99 17 to 36 ms. The first pick after a cold start has p99 36 ms; the warm ones 17 to 27 ms.
+- Scrolling is clean: Months 0% janky, Photos 0.2 to 0.4%.
+- Cold start: first frame 145 ms, timeline 230 ms.
+- The late frames line up with `periods` on the main thread, 3 times per pick: 6 to 10 ms in `zoomTo`, 6 to 8 ms in the new level's `remember`, 6 to 13 ms when the cover vectors arrive (twice, while the old and new level crossfade).
+- `coverVectors` takes 22 to 32 ms on the IO thread. Not a problem.
+- Screen recordings of a cold start and one Months pick (120 fps, and the user's): the frames are fine (two hitches, 17 ms at 80 ms after the tap, 25 ms at 450 ms), but the covers change 3 times in ~100 ms: near-twin photos, a blank tile, the final photos. Frame times miss this. The cause was that the vectors loaded at the first zoom. They load with the timeline now: a recording on the debug build shows the final covers from the first frame, no blank tile.
+- Loading the cover vectors at start-up first ran on the main thread: `tagScores` 9 ms and `coverPoolIds` 20 ms, 4 late frames around 0.5 to 0.8 s after launch. On `Dispatchers.Default` it is 14, 21 and 20 ms (`coverVectors`) off the main thread, with only the app's first 2 frames late. Cold start 138 ms to first frame, 182 ms to the timeline; Photos first scroll 0.44% janky.
+- The pick now runs `periods` twice on the main thread (12 and 11 ms), one late frame.
+- Open, only if it shows: take month keys without covers in `zoomTo`, cache `periods` per level, pick covers off the main thread.
+
 ## 2026-12-12: Photos pinch zoom (0.19.0)
 
 Trace: 17 s on the test phone, pinching between days, months and years by hand.
