@@ -221,13 +221,20 @@ fun pinchShown(level: ZoomLevel, scale: Float): Float {
 }
 
 /**
- * A pinch's first finger may have slid the tab pager. Once the second finger cancels that drag, the pager settles
- * on the nearest page (Library, if it went past half), so one frame later this takes it back to the page it left.
+ * A pinch's first finger may have slid the tab pager, or stopped a swipe still settling. Once the second finger cancels that
+ * drag, the pager settles on the nearest page, so one frame later this takes it to [page]: where [Modifier.pagerFingerDown] saw it.
  */
-suspend fun PagerState.backToSettled() {
-    val page = settledPage
+suspend fun PagerState.backToSettled(page: Int) {
     withFrameNanos { }
     scrollToPage(page)
+}
+
+/** As the first finger lands (Initial pass, before the pager reacts), writes the page the pager rests on, or flings to, into [page]. */
+fun Modifier.pagerFingerDown(pager: PagerState, page: IntArray): Modifier = pointerInput(pager) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        page[0] = if (pager.isScrollInProgress) pager.targetPage else pager.settledPage
+    }
 }
 
 /**

@@ -167,6 +167,7 @@ class MainActivity : FragmentActivity() {
 fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump? = null) {
     // the tab under the opened screens: page 0 Photos, 1 Library; a swipe or a tab tap slides between them
     val tabPager = rememberPagerState { 2 }
+    val tabPageAtTouch = remember { intArrayOf(0) } // where the tab pager was heading when a finger landed, for a pinch
     // the screens opened over the tab, oldest first; Back closes the last one
     var stack by rememberSaveable { mutableStateOf(emptyList<Screen>()) }
     val tabs = rememberSaveableStateHolder() // keeps each tab's scroll while the other one is open, and each open screen's
@@ -314,7 +315,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                         // tabs are side by side, so they slide side by side with the finger (mockup "Tabs" swipe); a push
                         // would read as going deeper. Both stay built, so a swipe never builds Library mid-slide. Each tab
                         // keeps clear of the system bars itself: Photos runs its grid under both, behind the floating tabs.
-                        HorizontalPager(tabPager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
+                        HorizontalPager(tabPager, Modifier.fillMaxSize().pagerFingerDown(tabPager, tabPageAtTouch), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
                             val t = if (page == 0) "photos" else "library"
                             // The tab out of view stays out of TalkBack and focus, as when only one tab was built. Focus
                             // landing there makes the pager slide to it (closing Search on Library went back to Photos).
@@ -330,7 +331,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         onSearch = { push(Screen.Search) },
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
-                                        onPinchStart = { scope.launch { tabPager.backToSettled() } },
+                                        onPinchStart = { scope.launch { tabPager.backToSettled(tabPageAtTouch[0]) } },
                                         away = tabPager.isScrollInProgress || tabPager.currentPage != 0, // a swipe closes the view menu
                                     )
                                     else LibraryScreen(

@@ -119,6 +119,16 @@ Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%
 
 Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
 
+## Pinch on Photos while it slides out to Library
+- Found in the code 2026-12-13, not seen on the phone. Before the pager fix of that day it bounced back to Photos.
+- Steps: flick from Photos to Library, then at once pinch on the left edge, where Photos is still in view.
+- Result: the grid zooms behind the sliding page and the pager ends on Library.
+- Fix idea: turn the pinch off when the page noted at touch (`pagerFingerDown`) is not Photos.
+
+## To check on the phone: pinch right after a page change
+- Tab button: tap Photos on Library, then pinch at once. The pager reports the button's target page, so the 2026-12-13 fix should cover it. No test yet.
+- Viewer: swipe to the next photo, then pinch at once. A zoom sets `zoomed`, which stops the pager, and the next page change resets it. The pager may stop between two photos.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -253,3 +263,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
 - 2026-12-13 Photos: the first zoom to Months after a cold start changed the covers 3 times in ~100 ms (near-twin photos, a blank tile, the final photos), because the tagger vectors loaded at that zoom. They load when the timeline does now (checked on the debug build with screen recordings). Left: `periods` runs 3 times on the main thread per pick (6 to 13 ms, one late frame); see `docs/perf.md`.
+- 2026-12-13 Photos: a pinch right after a quick swipe from Library sent the tab pager back to Library. The swipe was still settling, so the pager still counted Library as its page. `pagerFingerDown` (`Periods.kt`) now notes the page it heads for when a finger lands (`BehaviorTest`, red first).
