@@ -648,7 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Spacing on a 4 grid in Photos and months: month gap 12, slider inset 12, tile badge insets 4 and 8 (<a href="#photos-months">Photos, months</a>, <a href="#slider-part">month slider</a>).</p>
+  <p class="latest">Motion: the settle spring has a small bounce (0.8), and a photo closing into its tile makes the tile bounce (<a href="#motion">Motion</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2878,8 +2878,9 @@ Photos: …/files/test</div>
     <h3>Curve and spring</h3>
     <ul>
       <li>Every tween uses cubic-bezier(.2, 0, 0, 1). One curve, no per-screen easing.</li>
-      <li><b>settle</b>: stiffness 400, damping 1. No bounce, no overshoot, anywhere.</li>
-      <li><b>photo</b>: the viewer's photo, open and close. The same spring at stiffness 800, so it leaves in 220 ms, still from rest.</li>
+      <li><b>settle</b>: stiffness 400, damping 0.8. A small bounce, 1.5% past the target, once.</li>
+      <li><b>photo</b>: the viewer's photo, open and close without a tile to land in. Stiffness 800, damping 1: no bounce, it leaves in 220 ms, still from rest.</li>
+      <li><b>landing</b>: the viewer's photo closing into its tile. Stiffness 300, damping 0.7. The photo touches the tile at about 200 ms and the viewer leaves; the tile goes on with the same spring at the same speed, about 5% smaller and back.</li>
       <li>A spring is only for a finger's release: the details sheet, a pull-down that lets go, the photo growing out of its tile.</li>
     </ul>
   </article>

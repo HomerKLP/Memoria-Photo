@@ -214,7 +214,7 @@ fun Viewer(
     val barIcons = APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS
     val appDark by rememberUpdatedState(ThemeMode.current.dark(isSystemInDarkTheme()))
     // 0: the photo sits in its grid tile, 1: full screen. It grows on open and shrinks back on close.
-    val shown = remember { Animatable(0f) }
+    val shown = remember { Animatable(0f).apply { updateBounds(0f, null) } } // floor 0: the landing spring stops at the tile
     // A spring from rest: the old front-loaded 300 ms curve did half the motion in one frame, so it looked skipped
     LaunchedEffect(Unit) { shown.animateTo(1f, MotionSpec.photo()) }
     // false: no tile on screen to grow from or land in (or the photo is zoomed), so the photo fades instead
@@ -240,7 +240,8 @@ fun Viewer(
     val dark by remember { derivedStateOf { backdrop() > 0.5f } }
     // Swipe up: the black details panel rides up from the bottom edge while the photo moves into a
     // full-width square at the top (docs/design.html "Viewer, swiped up"). up = how far the panel is out, in px.
-    val up = remember { Animatable(0f, visibilityThreshold = 1f) } // 1 px: the spring's long tail would keep the bottom bar away
+    val up = remember { Animatable(0f, visibilityThreshold = 1f).apply { updateBounds(0f, null) } } // 1 px: the spring's long tail would keep the bottom bar away; never under 0: a bounce there flipped `details` twice
+    var landV by remember { mutableStateOf<Float?>(null) } // the speed it touched its tile at, for the tile's bounce
     var detailsOpen by remember { mutableStateOf(false) } // where the panel settles
     var dragFrom by remember { mutableFloatStateOf(0f) } // where the sheet was when the finger went down
     val details by remember { derivedStateOf { up.value > 0f || detailsOpen } }
@@ -267,7 +268,9 @@ fun Viewer(
             window.insetsController?.setSystemBarsAppearance(if (appDark) 0 else barIcons, barIcons)
             window.insetsController?.show(WindowInsets.Type.systemBars())
             window.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
+            val left = viewerTile
             viewerTile = null
+            landV?.let { v -> left?.let { landing = Landing(it, v) } }
             if (editedIn) viewerEdits++
         }
     }
@@ -364,11 +367,11 @@ fun Viewer(
         pill = dir
         scope.launch { delay(450); if (pill == dir) pill = 0 }
     }
-    fun settle(to: Float) {
+    fun settle(to: Float, velocity: Float = 0f) { // velocity: the finger's, down is positive; the panel's `up` grows the other way
         detailsOpen = to > 0f
-        scope.launch { up.animateTo(to, MotionSpec.settle()) }
+        scope.launch { up.animateTo(to, MotionSpec.settle(), -velocity) }
     }
-    fun settle(open: Boolean) = settle(if (open) openUp() else 0f)
+    fun settle(open: Boolean, velocity: Float = 0f) = settle(if (open) openUp() else 0f, velocity)
     // A zoomed photo owns every finger, so the pager and the vertical swipes wait. Reset when the page changes.
     var zoomed by remember { mutableStateOf(false) }
     LaunchedEffect(pager.currentPage) { zoomed = false }
@@ -387,7 +390,12 @@ fun Viewer(
             // no tile to land in: a dragged photo slides off, a still one fades
             if (!fly && dragY.value > 0f) dragY.animateTo(screenH, MotionSpec.move())
             // Back is the reverse of forward: the same spring as the open, so the close does not start at full speed
-            else shown.animateTo(0f, MotionSpec.photo())
+            // lands in its tile: the spring stops at the first touch and the tile finishes the bounce, so the viewer leaves at once
+            else if (fly) {
+                var v = 0f
+                shown.animateTo(0f, MotionSpec.landing()) { if (value > 0f) v = velocity }
+                landV = v
+            } else shown.animateTo(0f, MotionSpec.photo())
             if (turning) {
                 shown.snapTo(0f) // off the screen by now, and the turn must not reshape it
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -491,7 +499,7 @@ fun Viewer(
                         when {
                             // a pull past the threshold or a downward flick closes; anything else eases back into place
                             dragY.value > dismissAt || (dragY.value > 0f && velocity > flingAt) -> close()
-                            dragY.value > 0f -> scope.launch { dragY.animateTo(0f, MotionSpec.settle()) }
+                            dragY.value > 0f -> scope.launch { dragY.animateTo(0f, MotionSpec.settle(), velocity) }
                             up.value >= sheetMax() -> {
                                 detailsOpen = true
                                 // a flick keeps the list going and it coasts to a stop, at the latest at either end
@@ -507,18 +515,19 @@ fun Viewer(
                                     up.value > rest / 2f -> rest
                                     else -> 0f
                                 }
-                                settle(to)
+                                settle(to, velocity)
                             }
                             up.value > 0f -> settle(
                                 if (abs(velocity) > flingAt) velocity < 0f
                                 else if (detailsOpen) up.value > openUp() - openAt else up.value > openAt,
+                                velocity,
                             )
                             else -> detailsOpen = false // the panel was dragged all the way down
                         }
                     },
                 ),
         ) {
-            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !zoomed && !details, key = { list[it].id }) { i ->
+            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !zoomed && !details && !closing, key = { list[it].id }) { i ->
                 // inView takes the open and close motion, the drag and the details; the video shows on the page
                 // whose file the player holds, so a leaving video slides out still playing
                 val inView = i == pager.currentPage

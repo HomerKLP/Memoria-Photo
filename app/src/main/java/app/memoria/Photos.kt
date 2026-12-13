@@ -124,6 +124,11 @@ val tileSpots = HashMap<Long, LayoutCoordinates>()
 /** The photo open in the viewer; its tile stays empty, since the viewer draws it. */
 var viewerTile by mutableStateOf<Long?>(null)
 
+/** The viewer just left a photo in its tile at [velocity] (of `shown`, per second): the tile finishes the bounce. */
+class Landing(val id: Long, val velocity: Float, val at: Long = System.currentTimeMillis())
+
+var landing by mutableStateOf<Landing?>(null)
+
 /**
  * A tab-tap scroll to the top is running. Tiles that fly by don't start a thumbnail decode; they load
  * once it settles, so the fly-by stays cheap instead of decoding (and dropping frames) on the way up.
