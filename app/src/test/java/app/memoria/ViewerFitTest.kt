@@ -56,6 +56,20 @@ class ViewerFitTest {
     @Test fun dragDownHalfTheScreenShrinksTo70Percent() =
         assertEquals(androidx.compose.ui.geometry.Rect(150f, 1825f, 850f, 2175f) to null, photoMotion(fit, screen, null, null, 1f, 1000f))
 
+    // arc: halfway through, sideways is 42.5% done and up-down 57.5%, so the path bends a little; the ends are the same
+    @Test fun arcBendsThePathButKeepsItsEnds() {
+        val (a0, _) = photoMotion(fit, screen, tile, tile, 0f, 0f, arc = true)
+        val (a1, _) = photoMotion(fit, screen, tile, tile, 0.5f, 0f, arc = true)
+        val (b0, _) = photoMotion(fit, screen, tile, tile, 0f, 0f)
+        val (b1, _) = photoMotion(fit, screen, tile, tile, 0.5f, 0f)
+        val c0 = a0.center
+        val end = androidx.compose.ui.geometry.Rect(0f, 750f, 1000f, 1250f).center
+        assertEquals(b0, a0)
+        assertEquals(c0.x + (end.x - c0.x) * 0.425f, a1.center.x, 0.01f)
+        assertEquals(c0.y + (end.y - c0.y) * 0.575f, a1.center.y, 0.01f)
+        assertEquals(b1.size, a1.size)
+    }
+
     // zoomToFocusPan: a 1000x500 photo on a 1000x2000 screen (it fits by width, so it cannot pan up/down)
     private val box = androidx.compose.ui.geometry.Size(1000f, 2000f)
 

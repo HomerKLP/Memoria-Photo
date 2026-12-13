@@ -129,6 +129,9 @@ class Landing(val id: Long, val velocity: Float, val at: Long = System.currentTi
 
 var landing by mutableStateOf<Landing?>(null)
 
+/** How far the viewer is open, 0 to 1; the page under it blurs with it. */
+var viewerOpen by mutableFloatStateOf(0f)
+
 /**
  * A tab-tap scroll to the top is running. Tiles that fly by don't start a thumbnail decode; they load
  * once it settles, so the fly-by stays cheap instead of decoding (and dropping frames) on the way up.

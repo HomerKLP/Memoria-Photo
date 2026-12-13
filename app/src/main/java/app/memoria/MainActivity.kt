@@ -298,7 +298,17 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // Parallax: the tab moves a quarter to the left and darkens while a screen slides over it
     val pushed by opened.animateFloat({ MotionSpec.move() }, label = "push") { if (it != null) 1f else 0f }
     Box(Modifier.fillMaxSize()) {
-        Box(if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier) {
+        Box(
+            (if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {
+                // the page behind the viewer blurs and shrinks a little as it opens (the system's launcher does)
+                val b = viewerOpen.coerceIn(0f, 1f)
+                if (b > 0f) {
+                    renderEffect = androidx.compose.ui.graphics.BlurEffect(40f * b, 40f * b, androidx.compose.ui.graphics.TileMode.Clamp)
+                    scaleX = 1f - 0.04f * b
+                    scaleY = scaleX
+                }
+            },
+        ) {
             Box(
                 Modifier.graphicsLayer { translationX = -pushed * size.width / 4 }
                     .drawWithContent { drawContent(); drawRect(Color.Black, alpha = underDim * pushed) }

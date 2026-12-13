@@ -238,6 +238,7 @@ fun Viewer(
         }
     }
     val dark by remember { derivedStateOf { backdrop() > 0.5f } }
+    LaunchedEffect(Unit) { snapshotFlow { backdrop() }.collect { viewerOpen = it } }
     // Swipe up: the black details panel rides up from the bottom edge while the photo moves into a
     // full-width square at the top (docs/design.html "Viewer, swiped up"). up = how far the panel is out, in px.
     val up = remember { Animatable(0f, visibilityThreshold = 1f).apply { updateBounds(0f, null) } } // 1 px: the spring's long tail would keep the bottom bar away; never under 0: a bounce there flipped `details` twice
@@ -268,6 +269,7 @@ fun Viewer(
             window.insetsController?.setSystemBarsAppearance(if (appDark) 0 else barIcons, barIcons)
             window.insetsController?.show(WindowInsets.Type.systemBars())
             window.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
+            viewerOpen = 0f
             val left = viewerTile
             viewerTile = null
             landV?.let { v -> left?.let { landing = Landing(it, v) } }

@@ -648,7 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Motion: the settle spring has a small bounce (0.8), and a photo closing into its tile makes the tile bounce (<a href="#motion">Motion</a>).</p>
+  <p class="latest">Motion: the viewer opens like the system (rounded corners, the page behind blurs) and ends with the tile bounce (<a href="#motion">Motion</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2894,6 +2894,7 @@ Photos: …/files/test</div>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
+      <li><b>viewer open and close</b>: the photo's window gets rounded corners on the way (up to 20 dp, square at the tile and at full screen), and the page behind it blurs up to 40 px and shrinks 4%. The close ends with the tile bounce (landing).</li>
       <li><b>tap zoom</b>: a tap that changes the Photos level is a pinch release without the finger. The grid grows to 1.2 about the finger (quick) while the new level crossfades in (swap), then settles to 1. A second tap restarts from where it is. A view menu pick does the same about the middle: zooming out shrinks to 1/1.2 first. The highlight slides over (move), then the menu closes.</li>
     </ul>
   </article>
@@ -2902,7 +2903,7 @@ Photos: …/files/test</div>
     <h3>Cost</h3>
     <ul>
       <li>Animate the graphics layer only: alpha, translation, scale, elevation. The GPU draws them and nothing re-lays out.</li>
-      <li>Never animate size, padding, text size or blur. Each frame would lay out or redraw the screen.</li>
+      <li>Never animate size, padding or text size. Each frame would lay out the screen.</li>
       <li>Never read an animated value in composition. The layer reads it, so the screen does not recompose.</li>
       <li>A list that moves uses animateItem. Never hand-animate a row.</li>
       <li>One full-screen picture is allowed: the theme circle. Nothing else copies the screen.</li>
