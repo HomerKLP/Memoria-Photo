@@ -12,12 +12,6 @@ Steps:
 
 Fix idea: cut pet pictures from the full decode (one more decode per pet photo).
 
-## VideoPlayTest flakes on the 10-bit HEVC clip
-
-`make layout` on the API 37 emulator once failed `plays_asItsRowSays[videos/video_hevc10.mp4]` with `ERROR_CODE_FAILED_RUNTIME_CHECK` (1004); the rerun of `VideoPlayTest` was 11/11 green. The row (`plays or card`) allows only 4000-4999 as "the decoder refused it", and the emulator's 10-bit HEVC path sometimes reports 1004 instead.
-
-Fix idea: for `plays or card`, accept any error whose code is not a file/container error, or treat this row as `card` on an emulator.
-
 ## Indexing pays a fixed cost on every run, and the loop idles on the decode
 
 From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
@@ -117,7 +111,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
-- 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts the `tests=` of the result XMLs newer than its start and fails on 0. Checked: `T=NoSuchTestXyz` fails, a one-test run passes. A lock for two runs at once is not built.
+- 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts the `tests=` of the result XMLs newer than its start and fails on 0, or on a `testRunFailed` case (a run that crashed or hit `INSTRUMENTATION_FAILED` still gets BUILD SUCCESSFUL). Checked: `T=NoSuchTestXyz` fails, a one-test run passes. A lock for two runs at once is not built.
 - 2026-12-13 Cold start read ~30 ms slower than on 2026-11-04 (184 / 230 ms on 11-26). Not seen again: the release build of 12-13 reads 140 / 189 ms (`make perf --zoom`, median of 3), faster than 11-04 (151 / 201). Not checked on a build with `0a2ae76`.
 - 2026-12-13 A pinch on the part of Photos still in view, while the tab pager slid to Library, zoomed the grid behind the page. The pinch is off when the pager's target at touch is not Photos (`canPinch`); `photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid`, checked on the phone.
 - 2026-12-12 Photos view menu stayed open under Library after a swipe, and Back closed it unseen. A tab swipe now closes it (`away` from the tab pager); `swipe_withTheViewMenuOpen_closesIt`.
