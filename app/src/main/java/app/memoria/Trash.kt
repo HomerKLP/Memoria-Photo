@@ -162,6 +162,6 @@ fun TrashTile(
         // TileImage, not Thumb: it records the tile's spot, so the viewer grows out of it and shrinks back
         TileImage(t.tile, Modifier.fillMaxSize(), selecting = selecting, selected = on, heart = false)
         val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
-        Text("${t.daysLeft} days", Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 5.dp), style = shadow)
+        Text("${t.daysLeft} days", Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 4.dp), style = shadow)
     }
 }

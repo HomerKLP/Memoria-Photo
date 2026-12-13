@@ -257,7 +257,7 @@ fun SearchBar(onClick: () -> Unit) {
 @Composable
 fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, hint: String? = null, chevron: Boolean = true) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // with a hint, the hint shrinks and ends with …, not the title
@@ -318,20 +318,20 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
         Modifier.testTag("peopleRow").nestedScroll(keepDrag).fillMaxWidth().padding(bottom = 2.dp),
         state = state,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // null = still loading: same-size grey circles, so nothing below moves when the faces arrive
         if (faces == null) items(5) {
             Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("", style = MaterialTheme.typography.labelMedium, minLines = 1)
             }
         }
         items(faces.orEmpty().take(12), key = { it.id }) { p ->
             Column(Modifier.animateItem(fadeInSpec = if (loaded) MotionSpec.swap() else null).width(72.dp).clickable { onOpen(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 FaceImage(p.cover, Modifier.size(72.dp).clip(CircleShape))
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 // empty line for unnamed people too: the row's height follows the visible items, so it jumped while scrolling
                 Text(p.name.orEmpty(), style = MaterialTheme.typography.labelMedium, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -347,7 +347,7 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
                 ) {
                     Icon(painterResource(R.drawable.ic_person), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(if (finding) "Finding faces…" else "No people yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -437,12 +437,12 @@ fun CoverTile(cover: Tile?, label: String, note: String, modifier: Modifier = Mo
 /** Favorites, Videos, Locked folder, Trash. */
 @Composable
 fun Shortcuts(onOpenFavorites: () -> Unit, onOpenVideos: () -> Unit, onOpenTrash: () -> Unit, onOpenLocked: () -> Unit, favorites: Int, videos: Int, trash: Int) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Shortcut(R.drawable.ic_favorite, "Favorites", favorites.toString(), Modifier.weight(1f), onOpenFavorites)
             Shortcut(R.drawable.ic_video, "Videos", videos.toString(), Modifier.weight(1f), onOpenVideos)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Shortcut(R.drawable.ic_lock, "Locked folder", "Private", Modifier.weight(1f), onOpenLocked)
             Shortcut(R.drawable.ic_trash, "Trash", if (trash == 0) "Empty" else trash.toString(), Modifier.weight(1f), onOpenTrash)
         }

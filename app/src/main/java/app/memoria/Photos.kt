@@ -548,7 +548,7 @@ fun PhotosContent(
                                     val all = selecting && day.isNotEmpty() && day.all { it.id in selectedIds }
                                     // the circle is an overlay: the header keeps its height, so the photos under it never move
                                     Box(Modifier.fillMaxWidth().testTag("dayHeader").animateItem()) {
-                                        Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+                                        Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
                                         if (selecting) DayCircle(all, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
                                             if (all) selection?.remove(day.map { it.id }) else selection?.addAll(day)
                                         }

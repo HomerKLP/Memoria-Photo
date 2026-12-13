@@ -425,7 +425,7 @@ fun EmptyState(icon: Int, title: String, text: String, modifier: Modifier = Modi
 private val sliderWidth = 28.dp
 
 /** The rail keeps this gap at the top and the bottom of the slider box (mockup: `.rail` top and bottom 10px). */
-private val sliderPad = 10.dp
+private val sliderPad = 12.dp
 
 /** The slider box ends this far above the grid's bottom, clear of the bar (mockup: 33px above it). */
 private val sliderBottom = 33.dp
@@ -554,7 +554,7 @@ fun MonthSlider(
                     Modifier.align(Alignment.TopEnd)
                         .offset(y = trackY(months.size, i, maxHeight, sliderPad) - 16.dp)
                         .padding(end = 30.dp).height(32.dp)
-                        .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 14.dp),
+                        .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(months.getOrNull(i).orEmpty(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)

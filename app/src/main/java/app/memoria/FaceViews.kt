@@ -97,8 +97,7 @@ internal fun PickFace(face: FaceVec, faceSize: Dp, picked: Boolean, lifted: Bool
 
 /**
  * Circular face, the name if any, and the photo count. 68 dp by default (Hidden people).
- * [tight] is the People screen's and Merge with's card (mockup `.tight`): 6 dp under the face and the
- * count right under the name, no gap. [showName] / [showCount] hide a line without losing the space,
+ * The name sits 8 dp under the face and the count right under the name (mockup `.pcard`). [showName] / [showCount] hide a line without losing the space,
  * for the unnamed grid (faces only). [picked]: accent ring and check (Merge with). [lifted]: being dragged, a bit bigger with a shadow (mockup `.pcard.lifted`).
  */
 @Composable
@@ -107,7 +106,6 @@ internal fun PersonCard(
     modifier: Modifier = Modifier,
     faceSize: Dp = 68.dp,
     picked: Boolean = false,
-    tight: Boolean = false,
     showName: Boolean = true,
     showCount: Boolean = true,
     lifted: Boolean = false,
@@ -121,7 +119,7 @@ internal fun PersonCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PickFace(p.cover, faceSize, picked, lifted)
-        if (showName || showCount) Spacer(Modifier.height(if (tight) 6.dp else 8.dp))
+        if (showName || showCount) Spacer(Modifier.height(8.dp))
         // 1.25 line height like the mockup: the plain Text default (a 24 sp line) left a big gap between name and count
         if (showName && !p.name.isNullOrBlank()) Text(p.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
         if (showCount) Text("${p.photos}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

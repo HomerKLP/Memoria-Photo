@@ -168,11 +168,11 @@ fun MergeContent(
         LazyVerticalGrid(
             GridCells.Fixed(4), Modifier.height(320.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(shown, key = { it.id }) { PersonCard(it, faceSize = 68.dp, picked = it.id == picked?.id, tight = true) { onPick(it) } }
+            items(shown, key = { it.id }) { PersonCard(it, faceSize = 68.dp, picked = it.id == picked?.id) { onPick(it) } }
         }
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp))
                     .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(26.dp))

@@ -333,8 +333,8 @@ fun PeopleContent(
                         Note(R.drawable.ic_info, "Tap one, then Show person or Show pet in More", Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp))
                     }
                     items(hidden.chunked(4), key = { it.first().id }) { row ->
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            row.forEach { PersonCard(it, Modifier.weight(1f), tight = true) { onOpenPerson(it.id) } }
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { PersonCard(it, Modifier.weight(1f)) { onOpenPerson(it.id) } }
                             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -376,7 +376,7 @@ fun PeopleContent(
                 LazyVerticalGrid(
                     GridCells.Fixed(15), Modifier.weight(1f), state = gridState,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     data?.let { d ->
                         if (d.unsure.isNotEmpty()) item("review", { GridItemSpan(maxLineSpan) }) {
@@ -394,7 +394,7 @@ fun PeopleContent(
                                         // no moving while selecting: a tap picks
                                         Modifier.longPressDraggableHandle(enabled = sel == null, onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
                                             .fillMaxWidth().padding(vertical = 7.dp).testTag("namedCard"),
-                                        faceSize = 96.dp, picked = sel?.contains(it.id) == true, tight = true, lifted = lifted,
+                                        faceSize = 96.dp, picked = sel?.contains(it.id) == true, lifted = lifted,
                                     ) { if (sel != null) toggle(it.id) else if (!reorder.isAnyItemDragging) onOpenPerson(it.id) } // a lift dropped in place is not a tap
                                 }
                             }
@@ -407,7 +407,7 @@ fun PeopleContent(
                                 // an unnamed card never moves, so its long press is free to start select mode
                                 PersonCard(
                                     it, Modifier.animateItem(fadeInSpec = fadeIn).padding(vertical = 4.dp).testTag("unnamedCard"), faceSize = 56.dp,
-                                    picked = sel?.contains(it.id) == true, tight = true, showName = false, showCount = false,
+                                    picked = sel?.contains(it.id) == true, showName = false, showCount = false,
                                     onLongClick = { if (sel == null) onSelect(listOf(it.id)) else toggle(it.id) },
                                 ) { if (sel != null) toggle(it.id) else onOpenPerson(it.id) }
                             }

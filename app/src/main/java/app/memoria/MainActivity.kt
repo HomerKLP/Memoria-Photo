@@ -568,7 +568,7 @@ private const val underDim = 0.2f
 fun Shortcut(icon: Int, name: String, info: String, modifier: Modifier, onClick: (() -> Unit)?) {
     Row(
         modifier.alpha(if (onClick == null) 0.38f else 1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(enabled = onClick != null) { onClick?.invoke() }.padding(14.dp),
+            .clickable(enabled = onClick != null) { onClick?.invoke() }.padding(16.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)

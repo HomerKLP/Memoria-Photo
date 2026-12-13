@@ -102,7 +102,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
         if (selecting) {
             // the circle covers the heart while selecting (mockup "Tile")
             Box(
-                Modifier.align(Alignment.TopStart).padding(6.dp).size(22.dp).clip(CircleShape)
+                Modifier.align(Alignment.TopStart).padding(8.dp).size(22.dp).clip(CircleShape)
                     .then(
                         if (selected) Modifier.background(MaterialTheme.colorScheme.primary)
                         else Modifier.border(2.dp, Color.White, CircleShape),

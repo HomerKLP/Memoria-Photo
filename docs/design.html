@@ -115,7 +115,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 .status { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 2px; font-weight: 500; font-size: 13px; }
 .status svg.i { width: 16px; height: 16px; }
-.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 16px; }
+.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 8px 4px 16px; }
 /* the Photos wordmark bar as built: 64 dp (the title's line plus 36), 8 dp at the right edge */
 .appbar:has(.wordmark) { min-height: 56px; padding-right: 8px; }
 .wordmark { font: 700 22px/1 var(--display); letter-spacing: -.01em; }
@@ -138,7 +138,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .day small { color: var(--muted); font-weight: 400; font-size: 13px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; }
 .tile { aspect-ratio: 1; max-width: 100%; position: relative; }
-.dur { position: absolute; top: 5px; right: 6px; display: flex; align-items: center; gap: 1px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.dur { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 1px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .dur svg.i { width: 14px; height: 14px; }
 .fav { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .35); display: grid; place-items: center; }
 .fav svg.i { width: 10px; height: 10px; fill: #fff; }
@@ -147,9 +147,9 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .phone.has-slider { position: relative; }
 .slider { position: absolute; top: 150px; bottom: 92px; right: 0; width: 28px; z-index: 3; opacity: 0; transition: opacity .25s ease; touch-action: none; }
 .slider.on { opacity: 1; }
-.slider .rail { position: absolute; right: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--line); }
+.slider .rail { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--line); }
 .slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(70, 45, 20, .45); }
-.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 14px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
+.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 16px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
 
 /* Photos, top bar gone: the photos run under a plain transparent status bar, the month pins just below it */
 .phone.float > .status { position: absolute; top: 0; left: 0; right: 0; z-index: 3; }
@@ -166,14 +166,14 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 /* Library tab */
 .search { margin: 2px 16px 4px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
-.head { display: flex; justify-content: space-between; align-items: center; padding: 22px 16px 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; padding: 24px 16px 12px; }
 .head h3 { margin: 0; font: 700 18px/1.2 var(--display); }
 .head a { color: var(--accent); font-weight: 500; font-size: 13px; text-decoration: none; display: flex; align-items: center; }
 .head a svg.i { width: 18px; height: 18px; }
 .head .hint { color: var(--muted); font-size: 12px; min-width: 0; padding-left: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row { display: flex; gap: 14px; overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none; }
+.row { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none; }
 .row::-webkit-scrollbar { display: none; }
-.person { flex: none; width: 72px; display: grid; justify-items: center; gap: 6px; font-size: 13px; text-align: center; }
+.person { flex: none; width: 72px; display: grid; justify-items: center; gap: 8px; font-size: 13px; text-align: center; }
 .person.wide { width: auto; min-width: 72px; }
 .unnamed { color: var(--muted); }
 .face { width: var(--s, 72px); height: var(--s, 72px); flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: end center; }
@@ -210,8 +210,8 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .shots.l1 { grid-template: 1fr 1fr / 1fr 2fr; } .shots.l1 i:last-child { grid-column: 2; grid-row: 1 / 3; } /* two stacked left, big right */
 .shots.l2 { grid-template: 3fr 2fr / 1fr 1fr; } .shots.l2 i:first-child { grid-column: 1 / 3; } /* big top, two below */
 .shots.l3 { grid-template: 2fr 3fr / 1fr 1fr; } .shots.l3 i:last-child { grid-column: 1 / 3; } /* two on top, big below */
-.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 40px 16px 24px; }
-.shortcut { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); }
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 40px 16px 24px; }
+.shortcut { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); }
 .shortcut svg.i { fill: var(--accent); }
 .shortcut b { display: block; font-weight: 500; }
 /* one line each: a wrapped line makes one card taller than its neighbour */
@@ -219,19 +219,18 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .shortcut b, .shortcut span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* People screen */
-.people-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; padding: 4px 16px 24px; }
+.people-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 4px 16px 24px; }
 .pcard { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .pcard b { max-width: 100%; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard span { color: var(--muted); font-size: 12px; }
 
 /* People screen: named 3 a row, unnamed 5 a row with no text */
 .people-grid.named { grid-template-columns: repeat(3, 1fr); }
-/* Tight: the first line 6px under the face, the count right under the name */
-.people-grid.tight { row-gap: 14px; }
+/* Tight: the first line 8px under the face, the count right under the name */
 .tight .pcard { gap: 0; }
-.tight .pcard .face + * { margin-top: 6px; }
+.tight .pcard .face + * { margin-top: 8px; }
 .tight .pcard b, .tight .pcard span:not(.sel) { line-height: 1.25; }
-.people-grid.nameless { grid-template-columns: repeat(5, 1fr); gap: 8px 6px; }
+.people-grid.nameless { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 /* A named person being dragged: a bit bigger, a shadow under the face, drawn over the others */
 .pcard.lifted { transform: translate(-12px, -8px) scale(1.08); z-index: 1; }
 .pcard.lifted .face { box-shadow: 0 10px 20px -6px rgba(70, 45, 20, .55); }
@@ -276,7 +275,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 /* Grid with fewer, bigger tiles (album, person, videos) */
 .grid.big { grid-template-columns: repeat(3, 1fr); gap: 1px; }
-.vids .month { padding-bottom: 10px; }
+.vids .month { padding-bottom: 12px; }
 
 /* Bottom nav and gesture bar */
 /* Tabs and Select bar: one pill floating over the photos, no bar behind it. Fixed tab width, so bold never moves it */
@@ -488,8 +487,8 @@ figure.land { width: calc(760px * var(--z)); }
 
 /* Trash and select mode */
 .note { margin: 4px 16px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
-.left { position: absolute; left: 6px; bottom: 5px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
+.left { position: absolute; left: 4px; bottom: 4px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.sel { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
 .tile.on { padding: 8px; background-clip: content-box !important; border-radius: 20px; } /* the photo shrinks into 12px corners; !important beats the inline background */
 .tile.on .sel, .day.on .sel, .pcard.on .sel { border-color: var(--accent); background: var(--accent); }
 .tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: var(--on-accent); }
@@ -649,7 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos view menu: no fill behind Days, Months and Years, only the highlight, in both themes (<a href="#photos-view-menu">Photos, view menu</a>).</p>
+  <p class="latest">Spacing on a 4 grid in Photos and months: month gap 12, slider inset 12, tile badge insets 4 and 8 (<a href="#photos-months">Photos, months</a>, <a href="#slider-part">month slider</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -837,7 +836,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll" id="timeline-hidden"></div>
         <div class="slider on" style="top:79px; bottom:70px" aria-hidden="true">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="bottom">
           <nav>
@@ -1370,7 +1369,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="videos"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1407,7 +1406,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="favorites-grid"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1743,7 +1742,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="album-photos"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1965,7 +1964,7 @@ figure.land { width: calc(760px * var(--z)); }
 <section class="group" id="page-people">
   <h2>People &amp; pets</h2>
   <div class="phones">
-    <figure>
+    <figure id="people">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
@@ -2192,7 +2191,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="person-scrolled-list"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -2787,8 +2786,8 @@ Photos: …/files/test</div>
     <div style="position:relative; height:230px; border-radius:12px; overflow:hidden; background:linear-gradient(160deg,#9CC3E6,#E9D8B8)">
       <div class="slider on" style="top:0; bottom:0">
         <span class="rail"></span>
-        <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
-        <span class="bubble" style="top:calc(10px + (100% - 20px) * .2)">September 2026</span>
+        <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
+        <span class="bubble" style="top:calc(12px + (100% - 24px) * .2)">September 2026</span>
       </div>
     </div>
     <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months. It also works on Photos, months, with one stop per month and the same bubble (<a href="#photos-months">Photos, months</a>); never on Photos, years.</p>
