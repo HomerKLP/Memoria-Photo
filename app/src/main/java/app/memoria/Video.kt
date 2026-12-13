@@ -60,7 +60,7 @@ fun PlayerFailed(tile: Tile, onOpen: (() -> Unit)?) {
         Column(
             Modifier.padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(painterResource(R.drawable.ic_video), null, Modifier.size(48.dp), tint = onViewer.copy(alpha = 0.3f))
             Text("This video can't play here", color = onViewer, style = MaterialTheme.typography.titleLarge)

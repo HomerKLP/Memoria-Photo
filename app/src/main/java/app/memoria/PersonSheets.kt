@@ -101,7 +101,7 @@ fun ChangeCoverContent(person: Person, picked: Long?, onPick: (Long) -> Unit, on
                 Text("${faces.size} ${if (person.pet) "picture" else "face"}${if (faces.size == 1) "" else "s"}, clearest first", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         // fixed height: picking a face must not move the buttons under the grid
         LazyVerticalGrid(GridCells.Fixed(4), Modifier.height(320.dp), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp)) {
             items(faces, key = { it.id }) { f ->
@@ -110,7 +110,7 @@ fun ChangeCoverContent(person: Person, picked: Long?, onPick: (Long) -> Unit, on
                 }
             }
         }
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp))
                     .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(26.dp))
@@ -154,7 +154,7 @@ fun UnmergeContent(person: Person, parts: List<FaceVec>, picked: Set<Long>, onPi
                 Text("Pick what to split off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         // the parts never change while the sheet is open, so the grid's height (and the buttons) stay put
         LazyVerticalGrid(GridCells.Fixed(4), Modifier.heightIn(max = 320.dp), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp)) {
             items(parts, key = { it.id }) { f ->
@@ -197,7 +197,7 @@ fun NamePersonContent(person: Person, text: String, onText: (String) -> Unit, on
                 Text("${person.photos} photo${if (person.photos == 1) "" else "s"}" + if (person.pet) "" else " · ${person.faces.size} face${if (person.faces.size == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Box(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp)
                 .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp),
@@ -212,7 +212,7 @@ fun NamePersonContent(person: Person, text: String, onText: (String) -> Unit, on
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             )
         }
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp))
                     .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(26.dp))

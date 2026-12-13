@@ -396,7 +396,7 @@ fun DetailsContent(
     val time = Instant.ofEpochMilli(tile.date).atZone(zone)
     CompositionLocalProvider(LocalContentColor provides onViewer) { Column(modifier.navigationBarsPadding().padding(bottom = 24.dp)) {
         Box(
-            Modifier.padding(top = 10.dp).size(32.dp, 4.dp).align(Alignment.CenterHorizontally)
+            Modifier.padding(top = 12.dp).size(32.dp, 4.dp).align(Alignment.CenterHorizontally)
                 .background(detailsMuted.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
         )
         Text(
@@ -414,13 +414,13 @@ fun DetailsContent(
             Section(if (faces.none { it.pet }) "People" else if (faces.all { it.pet }) "Pets" else "People & pets", "Tap one to fix it")
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 faces.forEach { f ->
                     val name = f.personId?.let { names[it] }?.takeIf { it.isNotBlank() }
                     Column(Modifier.width(72.dp).clickable { onFixFace(f) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         FaceImage(f, Modifier.size(72.dp).clip(CircleShape))
-                        Text(name ?: "Add name", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = if (name == null) detailsMuted else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name ?: "Add name", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium, color = if (name == null) detailsMuted else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -458,7 +458,7 @@ private val detailsMuted = onViewer.copy(alpha = 0.62f)
 
 @Composable
 private fun Section(title: String, hint: String? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = detailsMuted)
     }
@@ -467,7 +467,7 @@ private fun Section(title: String, hint: String? = null) {
 @Composable
 private fun Line(icon: Int, title: String, subtitle: String? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {

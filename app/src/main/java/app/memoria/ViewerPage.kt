@@ -406,7 +406,7 @@ fun ViewerPage(
 private fun GesturePill(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.background(viewerBg.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.background(viewerBg.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 12.dp),
         color = onViewer,
         style = MaterialTheme.typography.titleMedium,
     )

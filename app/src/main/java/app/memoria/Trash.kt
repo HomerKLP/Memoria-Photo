@@ -121,7 +121,7 @@ fun TrashContent(
         // stays in both modes: hiding it would shift the whole grid up
         if (items.isNotEmpty()) Note(
             R.drawable.ic_info, "Items are deleted for good after 30 days",
-            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
         when {
             items.isEmpty() -> if (!loading) EmptyState(

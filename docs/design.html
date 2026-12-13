@@ -259,7 +259,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .head a.go { width: 40px; height: 40px; margin: -10px -12px -10px 0; justify-content: center; }
 .head a.go svg.i { width: 24px; height: 24px; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chip { flex: none; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .chip svg.i { width: 18px; height: 18px; color: var(--accent); }
 
 /* Filter: an icon in the top bar, left of More. The dot says a filter is on */
@@ -310,7 +310,7 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .vbar .when span { font-size: 12px; font-weight: 400; opacity: .7; }
 .stage { flex: 1; min-height: 0; display: grid; place-items: center; }
 .stage div { width: 100%; max-width: 100%; aspect-ratio: 3 / 4; }
-.actions { display: flex; justify-content: space-around; padding: 6px 8px; }
+.actions { display: flex; justify-content: space-around; padding: 8px; }
 /* Viewer: the photo fills the whole phone (behind the bars), the bars float on top and are
    transparent — a soft gradient keeps the white icons readable, no opaque strip hides the photo */
 .phone.viewer { background: var(--viewer); }
@@ -327,11 +327,11 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .photo-top > * { position: relative; }
 .info { flex: 1; min-height: 0; margin-top: -28px; border-radius: 28px 28px 0 0; position: relative; overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; --bg: var(--viewer); --fg: var(--on-viewer); --muted: rgba(244, 236, 225, .62); background: var(--bg); color: var(--fg); }
 .info::-webkit-scrollbar { display: none; }
-.grab { width: 32px; height: 4px; margin: 10px auto 0; border-radius: 2px; background: var(--muted); opacity: .4; }
+.grab { width: 32px; height: 4px; margin: 12px auto 0; border-radius: 2px; background: var(--muted); opacity: .4; }
 .date { display: grid; padding: 12px 16px 0; }
 .date b { font: 700 20px/1.25 var(--display); }
 .date span { color: var(--muted); font-size: 13px; }
-.line { display: flex; align-items: flex-start; gap: 16px; padding: 6px 16px; }
+.line { display: flex; align-items: flex-start; gap: 16px; padding: 8px 16px; }
 .line svg.i { color: var(--muted); margin-top: 2px; }
 .line div { min-width: 0; display: grid; }
 .line b { font-weight: 500; overflow-wrap: anywhere; }
@@ -348,12 +348,12 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .pscrub .track > div { background: var(--on-viewer); }
 .pscrub .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--on-viewer); box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
 /* Gesture feedback: one small pill, on the half that was tapped, over the video */
-.phone.viewer > .pbadge { position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px; background: rgba(18, 14, 10, .6); font: 700 18px/1 var(--display); white-space: nowrap; }
+.phone.viewer > .pbadge { position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%, -50%); padding: 12px 16px; border-radius: 999px; background: rgba(18, 14, 10, .6); font: 700 18px/1 var(--display); white-space: nowrap; }
 .phone.viewer > .pbadge.right { left: 74%; }
 .phone.viewer > .pbadge.left { left: 26%; }
 .phone.viewer > .pbadge.speed { top: 66px; }
 /* Viewer, motion photo: a small tag under the top bar, part of it, so it hides with the bars */
-.phone.viewer > .mtag { align-self: center; display: flex; align-items: center; gap: 4px; margin-top: 14px; padding: 3px 10px 3px 7px; border-radius: 999px; background: rgba(18, 14, 10, .45); font-size: 11px; font-weight: 500; }
+.phone.viewer > .mtag { align-self: center; display: flex; align-items: center; gap: 4px; margin-top: 14px; padding: 4px 12px 4px 8px; border-radius: 999px; background: rgba(18, 14, 10, .45); font-size: 11px; font-weight: 500; }
 .mtag svg.i { width: 14px; height: 14px; }
 /* The failed video: the frame stays behind a scrim, so the card reads on any photo */
 .phone.viewer > .viewer-dim { position: absolute; inset: 0; z-index: 1; background: rgba(18, 14, 10, .55); }
@@ -393,7 +393,7 @@ figure.land { width: calc(760px * var(--z)); }
 .subbar .title span { color: var(--muted); font-size: 12px; }
 .subbar .title b, .subbar .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subbar .title b.add { color: var(--accent); }
-.text-btn { border: 0; background: transparent; color: var(--accent); font-weight: 500; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
+.text-btn { border: 0; background: transparent; color: var(--accent); font-weight: 500; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 8px; }
 .text-btn svg.i { width: 20px; height: 20px; }
 .text-btn:hover { background: var(--surface); }
 .context { position: relative; margin: 4px 16px 0; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 16px; }
@@ -401,15 +401,15 @@ figure.land { width: calc(760px * var(--z)); }
 .ask { display: flex; align-items: center; gap: 16px; padding: 20px 16px 0; }
 .ask p { margin: 0; font: 700 28px/1.15 var(--display); text-wrap: balance; }
 .known { display: grid; gap: 8px; padding: 16px 16px 0; color: var(--muted); font-size: 12px; }
-.known div { display: flex; gap: 6px; }
-.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px 0; }
+.known div { display: flex; gap: 8px; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 16px 0; }
 .answers button { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 16px; }
 .answers .no { border: 1px solid var(--muted); background: transparent; }
 .answers .yes { border: 0; background: var(--accent); color: var(--on-accent); }
-.other { display: flex; justify-content: center; gap: 4px; padding: 10px 16px 16px; }
+.other { display: flex; justify-content: center; gap: 4px; padding: 12px 16px 16px; }
 /* Help recognize's answers: pinned at the bottom for the thumb, the main pair lowest */
 .answer-bar { border-top: 1px solid var(--line); }
-.answer-bar .other { padding: 6px 16px 0; }
+.answer-bar .other { padding: 8px 16px 0; }
 .answer-bar .answers { padding: 12px 16px; }
 .text-btn.plain { color: var(--fg); }
 .text-btn.plain svg.i { color: var(--muted); }
@@ -454,7 +454,7 @@ figure.land { width: calc(760px * var(--z)); }
 .place.none svg.i { width: 24px; height: 24px; }
 
 /* Settings */
-.set { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 6px 16px; }
+.set { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; }
 .set > svg.i { color: var(--muted); }
 .set div { flex: 1; min-width: 0; display: grid; }
 .set b { font-weight: 500; }
@@ -486,7 +486,7 @@ figure.land { width: calc(760px * var(--z)); }
 .text-btn.danger { color: var(--danger); }
 
 /* Trash and select mode */
-.note { margin: 4px 16px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
+.note { margin: 4px 16px 12px; padding: 12px 16px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
 .left { position: absolute; left: 4px; bottom: 4px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .sel { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
 .tile.on { padding: 8px; background-clip: content-box !important; border-radius: 20px; } /* the photo shrinks into 12px corners; !important beats the inline background */
@@ -552,9 +552,9 @@ figure.land { width: calc(760px * var(--z)); }
 .cmp .tn { font-variant-numeric: tabular-nums; }
 .part p { margin: 0; color: var(--muted); font-size: 13px; }
 .part ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
-.part .note, .part .answers.selbar { margin: 0; padding: 12px 14px; border-radius: 16px; border-top: 0; }
+.part .note, .part .answers.selbar { margin: 0; padding: 12px 16px; border-radius: 16px; border-top: 0; }
 
-.empty { padding: 72px 32px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--muted); }
+.empty { padding: 72px 32px; display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--muted); }
 .empty svg.i { width: 48px; height: 48px; color: var(--muted); }
 .empty b { font: 700 20px/1.2 var(--display); color: var(--fg); }
 .empty p { margin: 0; font-size: 13px; }

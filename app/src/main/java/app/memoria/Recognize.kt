@@ -189,14 +189,14 @@ fun HelpRecognizeContent(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     person.shownFaces.filter { it.sure }.sortedByDescending { it.quality }.take(5).forEach { FaceImage(it, Modifier.size(40.dp).clip(CircleShape)) }
                 }
             }
             // the answers stay at the bottom, in thumb reach; only Yes takes the accent (mockup "Help recognize")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val plain = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                 TextButton(onSomeoneElse, colors = plain) {
                     Icon(painterResource(R.drawable.ic_person), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))

@@ -393,7 +393,7 @@ fun PeopleContent(
                                         // fillMaxWidth: ReorderableItem's Box lets the card shrink to its face and sit left in the cell
                                         // no moving while selecting: a tap picks
                                         Modifier.longPressDraggableHandle(enabled = sel == null, onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                                            .fillMaxWidth().padding(vertical = 7.dp).testTag("namedCard"),
+                                            .fillMaxWidth().padding(vertical = 8.dp).testTag("namedCard"),
                                         faceSize = 96.dp, picked = sel?.contains(it.id) == true, lifted = lifted,
                                     ) { if (sel != null) toggle(it.id) else if (!reorder.isAnyItemDragging) onOpenPerson(it.id) } // a lift dropped in place is not a tap
                                 }

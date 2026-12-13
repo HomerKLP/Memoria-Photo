@@ -145,7 +145,7 @@ fun ViewerChrome(
                 .graphicsLayer { alpha = low.value }
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, viewerBg.copy(alpha = 0.62f))))
-                .windowInsetsPadding(bottomInset).padding(top = 16.dp, bottom = 6.dp),
+                .windowInsetsPadding(bottomInset).padding(top = 16.dp, bottom = 8.dp),
         ) {
             // the player line insets 8 of its own, so sideways this makes the mockup's 34
             Box(Modifier.padding(horizontal = if (land) 26.dp else 0.dp)) { playerBar?.invoke() }
@@ -191,7 +191,7 @@ fun ViewerChrome(
 @Composable
 private fun MotionTag() {
     Row(
-        Modifier.padding(top = 2.dp).background(viewerBg.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(start = 7.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+        Modifier.padding(top = 2.dp).background(viewerBg.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(R.drawable.ic_motion), null, Modifier.size(14.dp), tint = onViewer)
