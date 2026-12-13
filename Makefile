@@ -105,6 +105,7 @@ emulator:
 # The close waits until it is gone, or a run right after sees it still up and waits for it forever.
 # UI_FILTER adds runner arguments; CI sets it to split the run over 4 emulators.
 # T is a regex on "Class#method"; a comma list in `class` runs only its first item.
+# A run with 0 tests fails: Gradle says BUILD SUCCESSFUL when the emulator dies under it.
 layout:
 	@if ! $(ADB) -s $(SERIAL) get-state >/dev/null 2>&1; then \
 		trap '$(ADB) -s $(SERIAL) emu kill >/dev/null 2>&1; while $(ADB) -s $(SERIAL) get-state >/dev/null 2>&1; do sleep 1; done' EXIT; \
@@ -116,7 +117,10 @@ layout:
 	$(ADB) -s $(SERIAL) shell wm density $(DENSITY); \
 	for i in 1 2 3; do $(ADB) -s $(SERIAL) shell dumpsys window | grep -q isKeyguardShowing=false && break; \
 		$(ADB) -s $(SERIAL) shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 2; dumpsys window | grep -q isKeyguardShowing=true && { input text $(PIN); input keyevent 66; }'; sleep 3; done; \
-	ANDROID_SERIAL=$(SERIAL) ./gradlew $(TASK) $(UI_FILTER) $(if $(T),'-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*($(T)).*')
+	mkdir -p app/build; touch app/build/.layout-start; \
+	ANDROID_SERIAL=$(SERIAL) ./gradlew $(TASK) $(UI_FILTER) $(if $(T),'-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*($(T)).*') || exit $$?; \
+	n=$$(find app/build/outputs/androidTest-results/connected -name 'TEST-*.xml' -newer app/build/.layout-start -exec grep -ho '<testsuite [^>]*' {} + 2>/dev/null | grep -o ' tests="[0-9]*"' | tr -dc '0-9\n' | awk '{s += $$1} END {print s + 0}'); \
+	[ "$$n" -gt 0 ] || { echo "make layout: no test ran (the emulator died, or T matches nothing)"; exit 1; }
 
 # The behavior tests that need no device run on the JVM; `make test` runs them too.
 behavior:

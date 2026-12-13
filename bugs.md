@@ -2,16 +2,6 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
-## `make layout` passes when no test ran
-
-If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
-
-Steps:
-1. Start `make layout T=LayoutJumpTest` in one shell.
-2. Start a one-test `make layout` in another shell while the first one runs.
-
-Fix ideas: fail `make layout` when the result XML has `tests="0"` or the log has `INSTRUMENTATION_FAILED`. Use a lock file so a second run waits.
-
 ## Some People covers still look soft at 96 dp
 
 Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). 0.14.0 and 0.15.0 cut them again once (`recutNarrowThumbs`, deleted in 0.16.0); on the debug app it fixed 2185 faces in 213 s. A phone that skips both keeps them. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).
@@ -111,14 +101,6 @@ Still open:
 - Fix idea: wait for the SurfaceView swap (HDR step 2) and see if the drain still matters; or set the speed on the AudioTrack only while a finger is down, if media3 ever offers it per speed.
 - Tried 2026-11-17: `1.12.0-beta01` (the newest, one step past the stable 1.11.1) still freezes with `setEnableAudioTrackPlaybackParams(true)` (+63, +29, +27 ms per 0.5 s of play after the second pause). So a media3 bump is not the way; the comment in `Viewer.kt` says so.
 
-## Cold start is ~30 ms slower than on 2026-11-04
-
-`make perf` on the release build, 2026-11-26, with the tab swipe (median of 3 runs): first frame 184 ms, timeline 230 ms. On 2026-11-04 it read 151 / 201. The tab pager now builds Library in the first frame, which may be part of it; 3 weeks of other changes may be the rest.
-
-Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%), p99 at most 16 ms, 0% blank tiles, native heap 173 MB, Library covers 158 / 148 ms (load 150 ms). The tab swipe itself (10 swipes, `gfxinfo`): 0.32% janky, p99 8 ms.
-
-Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
-
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -135,6 +117,8 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
+- 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts the `tests=` of the result XMLs newer than its start and fails on 0. Checked: `T=NoSuchTestXyz` fails, a one-test run passes. A lock for two runs at once is not built.
+- 2026-12-13 Cold start read ~30 ms slower than on 2026-11-04 (184 / 230 ms on 11-26). Not seen again: the release build of 12-13 reads 140 / 189 ms (`make perf --zoom`, median of 3), faster than 11-04 (151 / 201). Not checked on a build with `0a2ae76`.
 - 2026-12-13 A pinch on the part of Photos still in view, while the tab pager slid to Library, zoomed the grid behind the page. The pinch is off when the pager's target at touch is not Photos (`canPinch`); `photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid`, checked on the phone.
 - 2026-12-12 Photos view menu stayed open under Library after a swipe, and Back closed it unseen. A tab swipe now closes it (`away` from the tab pager); `swipe_withTheViewMenuOpen_closesIt`.
 - 2026-12-11 `NavigationTest#swipe_movesBetweenTabs` failed 3 times (CI 2026-12-03, emulator 2026-12-06 and 12-09): "Search is not displayed" after the swipe back to Photos. The swipe dragged at the screen's center, and once `library load` finished the Albums row sat there; a row keeps horizontal drags, so the tab never flipped. The swipe runs along the top bar now (144 px), and `swipe_afterTheLibraryLoads_movesBetweenTabs` pins the loaded case.
