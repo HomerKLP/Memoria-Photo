@@ -19,11 +19,11 @@
   --line: #E4D6BF;
   --fg: #2B2118;
   --muted: #6F604F;
-  --accent: #9A5A0A;
+  --accent: #8E5008;
   --accent-soft: #F3DCB2;
   --on-accent: #fff;
-  --raised: #FBF6EC; /* menus and dialogs */
-  --float: rgba(251, 246, 236, .94); /* the pinned month and the floating tab bar */
+  --raised: #F3EADA; /* menus and dialogs: the same as --surface */
+  --float: rgba(243, 234, 218, .94); /* the pinned month and the floating tab bar */
   --danger: #B3261E;
   --viewer: #120E0A;
   --on-viewer: #F4ECE1;
@@ -38,8 +38,8 @@
 /* Dark is black: #000 for OLED, warm dark cards, a lighter honey. The viewer and player keep their own colors. */
 :root[data-theme="dark"], .force-dark {
   --page: #1C1712;
-  --bg: #000;
-  --surface: #262019;
+  --bg: #1A1510;
+  --surface: #2E2721;
   --line: #3D332A;
   --fg: #F4ECE1;
   --muted: #A89A8A;
@@ -53,7 +53,7 @@
 }
 .force-dark { color: var(--fg); } /* one phone shown dark on a light page */
 :is([data-theme="dark"], .force-dark) .scrim { background: rgba(0, 0, 0, .6); }
-[data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .3); }
+[data-theme="dark"] .slider .knob { box-shadow: 0 0 0 3px rgba(26, 21, 16, .85), 0 2px 6px rgba(70, 45, 20, .45); }
 [data-theme="dark"] :is(.kbd, .kbd + .gesture) { background: var(--surface); }
 [data-theme="dark"] .kbd i { background: var(--line); box-shadow: none; }
 [data-theme="dark"] .notif { background: var(--surface); }
@@ -115,7 +115,9 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 .status { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 2px; font-weight: 500; font-size: 13px; }
 .status svg.i { width: 16px; height: 16px; }
-.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 6px 4px 16px; }
+.appbar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 4px 8px 4px 16px; }
+/* the Photos wordmark bar as built: 64 dp (the title's line plus 36), 8 dp at the right edge */
+.appbar:has(.wordmark) { min-height: 56px; padding-right: 8px; }
 .wordmark { font: 700 22px/1 var(--display); letter-spacing: -.01em; }
 .wordmark span { color: var(--accent); font-weight: 500; }
 .appbar h2 { margin: 0; font: 700 22px/1 var(--display); }
@@ -136,7 +138,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .day small { color: var(--muted); font-weight: 400; font-size: 13px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; }
 .tile { aspect-ratio: 1; max-width: 100%; position: relative; }
-.dur { position: absolute; top: 5px; right: 6px; display: flex; align-items: center; gap: 1px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.dur { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 1px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .dur svg.i { width: 14px; height: 14px; }
 .fav { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .35); display: grid; place-items: center; }
 .fav svg.i { width: 10px; height: 10px; fill: #fff; }
@@ -145,25 +147,33 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .phone.has-slider { position: relative; }
 .slider { position: absolute; top: 150px; bottom: 92px; right: 0; width: 28px; z-index: 3; opacity: 0; transition: opacity .25s ease; touch-action: none; }
 .slider.on { opacity: 1; }
-.slider .rail { position: absolute; right: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--line); }
-.slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(0, 0, 0, .3); }
-.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 14px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
+.slider .rail { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--line); }
+.slider .knob { position: absolute; right: 4px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 2px 6px rgba(70, 45, 20, .45); }
+.slider .bubble { position: absolute; right: 30px; transform: translateY(-50%); height: 32px; padding: 0 16px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 13px; box-shadow: 0 6px 16px -6px rgba(70, 45, 20, .6); }
 
 /* Photos, top bar gone: the photos run under a plain transparent status bar, the month pins just below it */
 .phone.float > .status { position: absolute; top: 0; left: 0; right: 0; z-index: 3; }
 .phone.float .scroll::before { content: ""; display: block; height: 30px; }
 .phone.float .month { top: 30px; }
+/* View button (proposal): a plain top bar button, in the top right corner with Search on its left. It scrolls away with the bar. It opens the shared Menu with the grid's options; the first is Zoom */
+.icon-btn.open { background: var(--accent-soft); }
+.opt { display: grid; gap: 8px; padding: 12px 16px 16px; }
+.opt > b { font-size: 13px; font-weight: 500; color: var(--muted); }
+.seg { display: flex; padding: 4px; border-radius: 34px; } /* no fill: only the highlight shows */
+.seg button { flex: none; width: 72px; height: 60px; border: 0; border-radius: 30px; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 500; display: grid; place-items: center; align-content: center; gap: 4px; }
+.seg button.on { background: var(--accent-soft); color: var(--fg); }
+.seg svg.i { width: 20px; height: 20px; }
 
 /* Library tab */
 .search { margin: 2px 16px 4px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
-.head { display: flex; justify-content: space-between; align-items: center; padding: 22px 16px 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; padding: 24px 16px 12px; }
 .head h3 { margin: 0; font: 700 18px/1.2 var(--display); }
 .head a { color: var(--accent); font-weight: 500; font-size: 13px; text-decoration: none; display: flex; align-items: center; }
 .head a svg.i { width: 18px; height: 18px; }
 .head .hint { color: var(--muted); font-size: 12px; min-width: 0; padding-left: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row { display: flex; gap: 14px; overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none; }
+.row { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none; }
 .row::-webkit-scrollbar { display: none; }
-.person { flex: none; width: 72px; display: grid; justify-items: center; gap: 6px; font-size: 13px; text-align: center; }
+.person { flex: none; width: 72px; display: grid; justify-items: center; gap: 8px; font-size: 13px; text-align: center; }
 .person.wide { width: auto; min-width: 72px; }
 .unnamed { color: var(--muted); }
 .face { width: var(--s, 72px); height: var(--s, 72px); flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: end center; }
@@ -200,8 +210,8 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .shots.l1 { grid-template: 1fr 1fr / 1fr 2fr; } .shots.l1 i:last-child { grid-column: 2; grid-row: 1 / 3; } /* two stacked left, big right */
 .shots.l2 { grid-template: 3fr 2fr / 1fr 1fr; } .shots.l2 i:first-child { grid-column: 1 / 3; } /* big top, two below */
 .shots.l3 { grid-template: 2fr 3fr / 1fr 1fr; } .shots.l3 i:last-child { grid-column: 1 / 3; } /* two on top, big below */
-.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 40px 16px 24px; }
-.shortcut { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); }
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 40px 16px 24px; }
+.shortcut { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); }
 .shortcut svg.i { fill: var(--accent); }
 .shortcut b { display: block; font-weight: 500; }
 /* one line each: a wrapped line makes one card taller than its neighbour */
@@ -209,19 +219,18 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .shortcut b, .shortcut span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* People screen */
-.people-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; padding: 4px 16px 24px; }
+.people-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 4px 16px 24px; }
 .pcard { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .pcard b { max-width: 100%; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard span { color: var(--muted); font-size: 12px; }
 
 /* People screen: named 3 a row, unnamed 5 a row with no text */
 .people-grid.named { grid-template-columns: repeat(3, 1fr); }
-/* Tight: the first line 6px under the face, the count right under the name */
-.people-grid.tight { row-gap: 14px; }
+/* Tight: the first line 8px under the face, the count right under the name */
 .tight .pcard { gap: 0; }
-.tight .pcard .face + * { margin-top: 6px; }
+.tight .pcard .face + * { margin-top: 8px; }
 .tight .pcard b, .tight .pcard span:not(.sel) { line-height: 1.25; }
-.people-grid.nameless { grid-template-columns: repeat(5, 1fr); gap: 8px 6px; }
+.people-grid.nameless { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 /* A named person being dragged: a bit bigger, a shadow under the face, drawn over the others */
 .pcard.lifted { transform: translate(-12px, -8px) scale(1.08); z-index: 1; }
 .pcard.lifted .face { box-shadow: 0 10px 20px -6px rgba(70, 45, 20, .55); }
@@ -250,7 +259,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .head a.go { width: 40px; height: 40px; margin: -10px -12px -10px 0; justify-content: center; }
 .head a.go svg.i { width: 24px; height: 24px; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chip { flex: none; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .chip svg.i { width: 18px; height: 18px; color: var(--accent); }
 
 /* Filter: an icon in the top bar, left of More. The dot says a filter is on */
@@ -266,7 +275,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 
 /* Grid with fewer, bigger tiles (album, person, videos) */
 .grid.big { grid-template-columns: repeat(3, 1fr); gap: 1px; }
-.vids .month { padding-bottom: 10px; }
+.vids .month { padding-bottom: 12px; }
 
 /* Bottom nav and gesture bar */
 /* Tabs and Select bar: one pill floating over the photos, no bar behind it. Fixed tab width, so bold never moves it */
@@ -301,7 +310,7 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .vbar .when span { font-size: 12px; font-weight: 400; opacity: .7; }
 .stage { flex: 1; min-height: 0; display: grid; place-items: center; }
 .stage div { width: 100%; max-width: 100%; aspect-ratio: 3 / 4; }
-.actions { display: flex; justify-content: space-around; padding: 6px 8px; }
+.actions { display: flex; justify-content: space-around; padding: 8px; }
 /* Viewer: the photo fills the whole phone (behind the bars), the bars float on top and are
    transparent — a soft gradient keeps the white icons readable, no opaque strip hides the photo */
 .phone.viewer { background: var(--viewer); }
@@ -318,11 +327,11 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .photo-top > * { position: relative; }
 .info { flex: 1; min-height: 0; margin-top: -28px; border-radius: 28px 28px 0 0; position: relative; overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; --bg: var(--viewer); --fg: var(--on-viewer); --muted: rgba(244, 236, 225, .62); background: var(--bg); color: var(--fg); }
 .info::-webkit-scrollbar { display: none; }
-.grab { width: 32px; height: 4px; margin: 10px auto 0; border-radius: 2px; background: var(--muted); opacity: .4; }
+.grab { width: 32px; height: 4px; margin: 12px auto 0; border-radius: 2px; background: var(--muted); opacity: .4; }
 .date { display: grid; padding: 12px 16px 0; }
 .date b { font: 700 20px/1.25 var(--display); }
 .date span { color: var(--muted); font-size: 13px; }
-.line { display: flex; align-items: flex-start; gap: 16px; padding: 6px 16px; }
+.line { display: flex; align-items: flex-start; gap: 16px; padding: 8px 16px; }
 .line svg.i { color: var(--muted); margin-top: 2px; }
 .line div { min-width: 0; display: grid; }
 .line b { font-weight: 500; overflow-wrap: anywhere; }
@@ -339,12 +348,12 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .pscrub .track > div { background: var(--on-viewer); }
 .pscrub .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--on-viewer); box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
 /* Gesture feedback: one small pill, on the half that was tapped, over the video */
-.phone.viewer > .pbadge { position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px; background: rgba(18, 14, 10, .6); font: 700 18px/1 var(--display); white-space: nowrap; }
+.phone.viewer > .pbadge { position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%, -50%); padding: 12px 16px; border-radius: 999px; background: rgba(18, 14, 10, .6); font: 700 18px/1 var(--display); white-space: nowrap; }
 .phone.viewer > .pbadge.right { left: 74%; }
 .phone.viewer > .pbadge.left { left: 26%; }
 .phone.viewer > .pbadge.speed { top: 66px; }
 /* Viewer, motion photo: a small tag under the top bar, part of it, so it hides with the bars */
-.phone.viewer > .mtag { align-self: center; display: flex; align-items: center; gap: 4px; margin-top: 14px; padding: 3px 10px 3px 7px; border-radius: 999px; background: rgba(18, 14, 10, .45); font-size: 11px; font-weight: 500; }
+.phone.viewer > .mtag { align-self: center; display: flex; align-items: center; gap: 4px; margin-top: 14px; padding: 4px 12px 4px 8px; border-radius: 999px; background: rgba(18, 14, 10, .45); font-size: 11px; font-weight: 500; }
 .mtag svg.i { width: 14px; height: 14px; }
 /* The failed video: the frame stays behind a scrim, so the card reads on any photo */
 .phone.viewer > .viewer-dim { position: absolute; inset: 0; z-index: 1; background: rgba(18, 14, 10, .55); }
@@ -384,7 +393,7 @@ figure.land { width: calc(760px * var(--z)); }
 .subbar .title span { color: var(--muted); font-size: 12px; }
 .subbar .title b, .subbar .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subbar .title b.add { color: var(--accent); }
-.text-btn { border: 0; background: transparent; color: var(--accent); font-weight: 500; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
+.text-btn { border: 0; background: transparent; color: var(--accent); font-weight: 500; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 8px; }
 .text-btn svg.i { width: 20px; height: 20px; }
 .text-btn:hover { background: var(--surface); }
 .context { position: relative; margin: 4px 16px 0; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 16px; }
@@ -392,15 +401,15 @@ figure.land { width: calc(760px * var(--z)); }
 .ask { display: flex; align-items: center; gap: 16px; padding: 20px 16px 0; }
 .ask p { margin: 0; font: 700 28px/1.15 var(--display); text-wrap: balance; }
 .known { display: grid; gap: 8px; padding: 16px 16px 0; color: var(--muted); font-size: 12px; }
-.known div { display: flex; gap: 6px; }
-.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 16px 0; }
+.known div { display: flex; gap: 8px; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 16px 0; }
 .answers button { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 16px; }
 .answers .no { border: 1px solid var(--muted); background: transparent; }
 .answers .yes { border: 0; background: var(--accent); color: var(--on-accent); }
-.other { display: flex; justify-content: center; gap: 4px; padding: 10px 16px 16px; }
+.other { display: flex; justify-content: center; gap: 4px; padding: 12px 16px 16px; }
 /* Help recognize's answers: pinned at the bottom for the thumb, the main pair lowest */
 .answer-bar { border-top: 1px solid var(--line); }
-.answer-bar .other { padding: 6px 16px 0; }
+.answer-bar .other { padding: 8px 16px 0; }
 .answer-bar .answers { padding: 12px 16px; }
 .text-btn.plain { color: var(--fg); }
 .text-btn.plain svg.i { color: var(--muted); }
@@ -445,7 +454,7 @@ figure.land { width: calc(760px * var(--z)); }
 .place.none svg.i { width: 24px; height: 24px; }
 
 /* Settings */
-.set { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 6px 16px; }
+.set { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; }
 .set > svg.i { color: var(--muted); }
 .set div { flex: 1; min-width: 0; display: grid; }
 .set b { font-weight: 500; }
@@ -477,9 +486,9 @@ figure.land { width: calc(760px * var(--z)); }
 .text-btn.danger { color: var(--danger); }
 
 /* Trash and select mode */
-.note { margin: 4px 16px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
-.left { position: absolute; left: 6px; bottom: 5px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.sel { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
+.note { margin: 4px 16px 12px; padding: 12px 16px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 12px; }
+.left { position: absolute; left: 4px; bottom: 4px; color: #fff; font-weight: 500; font-size: 11px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.sel { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
 .tile.on { padding: 8px; background-clip: content-box !important; border-radius: 20px; } /* the photo shrinks into 12px corners; !important beats the inline background */
 .tile.on .sel, .day.on .sel, .pcard.on .sel { border-color: var(--accent); background: var(--accent); }
 .tile.on .sel svg.i, .day.on .sel svg.i, .pcard.on .sel svg.i { width: 16px; height: 16px; fill: var(--on-accent); }
@@ -512,7 +521,7 @@ figure.land { width: calc(760px * var(--z)); }
 .kbd + .gesture { background: #E6DCCB; }
 
 /* Menu: drops from a top bar's More, over the screen, no dim */
-.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(43, 33, 24, .5); display: grid; }
+.menu { width: max-content; min-width: 248px; padding: 8px 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: var(--fg); box-shadow: 0 12px 32px -8px rgba(70, 45, 20, .45); display: grid; }
 .phone .menu { position: absolute; top: 88px; right: 8px; z-index: 3; }
 .phone.land .menu { top: 56px; }
 .mi { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; border: 0; background: transparent; font-size: 16px; text-align: left; white-space: nowrap; }
@@ -535,11 +544,17 @@ figure.land { width: calc(760px * var(--z)); }
 .parts .lede { margin: 0; color: var(--muted); }
 .part { border: 1px solid var(--line); border-radius: 20px; background: var(--bg); padding: 20px; display: grid; gap: 14px; }
 .part > h3 { margin: 0; font: 700 17px/1.2 var(--display); }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cmp > div { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.cmp > div > b { font-size: 13px; font-weight: 700; }
+.cmp .cnt { font: 700 20px/1.2 var(--display); }
+.cmp .live { font-size: 14px; }
+.cmp .tn { font-variant-numeric: tabular-nums; }
 .part p { margin: 0; color: var(--muted); font-size: 13px; }
 .part ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
-.part .note, .part .answers.selbar { margin: 0; padding: 12px 14px; border-radius: 16px; border-top: 0; }
+.part .note, .part .answers.selbar { margin: 0; padding: 12px 16px; border-radius: 16px; border-top: 0; }
 
-.empty { padding: 72px 32px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--muted); }
+.empty { padding: 72px 32px; display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--muted); }
 .empty svg.i { width: 48px; height: 48px; color: var(--muted); }
 .empty b { font: 700 20px/1.2 var(--display); color: var(--fg); }
 .empty p { margin: 0; font-size: 13px; }
@@ -623,6 +638,9 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></symbol>
+  <symbol id="i-level-days" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></symbol>
+  <symbol id="i-level-months" viewBox="0 0 24 24"><rect x="3" y="3" width="8.5" height="8.5" rx="2"/><rect x="12.5" y="3" width="8.5" height="8.5" rx="2"/><rect x="3" y="12.5" width="8.5" height="8.5" rx="2"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="2"/></symbol>
+  <symbol id="i-level-years" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
 </svg>
 
@@ -630,7 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos, months: only the photos take a tap; the tile and its name do not (<a href="#photos-months">Photos, months</a>).</p>
+  <p class="latest">Photos view menu: a zoom pick no longer closes it; a tap anywhere else does (<a href="#photos-view-menu">Photos, view menu</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -712,7 +730,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, months: one full-width tile per month with a collage of its 3 best photos. Best: favorites first, then the tagger's nicest. The layout turns each month. Pinch: the grid scales with the fingers; on release it springs to the nearest level (settle, at the finger's speed). Tap a photo: the days, scrolled so that photo sits where the finger was, zooming in about the finger (<a href="#motion">tap zoom</a>). The tile and its name take no taps. Scrolled, the <a href="#slider-part">month slider</a> fades in on the right edge, with one stop per month. With animations off, it fades (swap).</figcaption>
+      <figcaption>Photos, months: one full-width tile per month, a collage of its 3 best photos (favorites first, then the tagger's nicest). Pinch scales the grid and springs to the nearest level on release. Tap a photo to zoom into its days (tap zoom). The month slider fades in when you scroll.</figcaption>
     </figure>
     <figure id="photos-years">
       <div class="phone">
@@ -731,6 +749,51 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Photos, years: the same tile, with the biggest text size. Tap anywhere on it: that year's months, with the same tap zoom. No month slider here: a year is one tile, so the list is short.</figcaption>
+    </figure>
+    <figure id="photos-view-button">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="scroll" id="zoom-days-list"></div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, view button: a three-dots button in the top right, with Search on its left, on Days, Months and Years. It opens a menu of options that change the grid; today only Zoom. It scrolls away with the top bar.</figcaption>
+    </figure>
+    <figure id="photos-view-menu">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn open" aria-label="View options" aria-haspopup="menu" aria-expanded="true"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="scroll" id="photos-zoom-months-list"></div>
+        <div class="menu" role="menu" style="min-width:0; top:97px">
+          <div class="opt" role="group" aria-label="Zoom"><b>Zoom</b><div class="seg"><button aria-pressed="false"><svg class="i"><use href="#i-level-days"/></svg>Days</button><button class="on" aria-pressed="true"><svg class="i"><use href="#i-level-months"/></svg>Months</button><button aria-pressed="false"><svg class="i"><use href="#i-level-years"/></svg>Years</button></div></div>
+        </div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom and the menu stays open, so you can step between levels. A tap anywhere else, Back or a swipe to Library closes it.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -773,7 +836,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll" id="timeline-hidden"></div>
         <div class="slider on" style="top:79px; bottom:70px" aria-hidden="true">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="bottom">
           <nav>
@@ -1150,7 +1213,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Video, playing: it plays in the viewer itself, on the phone's hardware decoder. The controls fade 2 s after the last touch. Pinch zooms the video 1x to 6x and it springs back to 1x when the fingers lift, so the next swipe is never stuck; a double tap still seeks.</figcaption>
+      <figcaption>Video, playing: it plays in the viewer, on the phone's hardware decoder. The controls fade 2 s after the last touch. Pinch zooms 1x to 6x and springs back to 1x on release. A double tap seeks.</figcaption>
     </figure>
     <figure id="player-clean">
       <div class="phone dark viewer">
@@ -1306,7 +1369,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="videos"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1343,7 +1406,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="favorites-grid"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1665,7 +1728,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover; a long name ends with …. Long press a tile and drag it to move it, like on People: it lifts (bigger, with a shadow) and the order is saved on drop. New album stays last.</figcaption>
+      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover. Long press and drag a tile to move it, like People: it lifts and the order is saved on drop. New album stays last.</figcaption>
     </figure>
     <figure id="album">
       <div class="phone has-slider">
@@ -1679,7 +1742,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="album-photos"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -1901,7 +1964,7 @@ figure.land { width: calc(760px * var(--z)); }
 <section class="group" id="page-people">
   <h2>People &amp; pets</h2>
   <div class="phones">
-    <figure>
+    <figure id="people">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
@@ -2128,7 +2191,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="person-scrolled-list"></div>
         <div class="slider on" aria-hidden="true" style="top:158px; bottom:47px">
           <span class="rail"></span>
-          <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
@@ -2723,8 +2786,8 @@ Photos: …/files/test</div>
     <div style="position:relative; height:230px; border-radius:12px; overflow:hidden; background:linear-gradient(160deg,#9CC3E6,#E9D8B8)">
       <div class="slider on" style="top:0; bottom:0">
         <span class="rail"></span>
-        <span class="knob" style="top:calc(10px + (100% - 20px) * .2)"></span>
-        <span class="bubble" style="top:calc(10px + (100% - 20px) * .2)">September 2026</span>
+        <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
+        <span class="bubble" style="top:calc(12px + (100% - 24px) * .2)">September 2026</span>
       </div>
     </div>
     <p>A thin rail on the right, with a knob and no ticks. It fades in on scroll and out 2 s after. Drag to jump months; it hides under 3 months. It also works on Photos, months, with one stop per month and the same bubble (<a href="#photos-months">Photos, months</a>); never on Photos, years.</p>
@@ -2766,6 +2829,33 @@ Photos: …/files/test</div>
       <li>Every screen with modes gets a mockup per mode (list, selecting, empty) so the jump is easy to see.</li>
     </ul>
   </article>
+
+  <article class="part" id="digits-new">
+    <h3>Tabular digits</h3>
+    <div class="cmp">
+      <div>
+        <b>Normal digits</b>
+        <div class="cnt">1 selected</div>
+        <div class="cnt">4 selected</div>
+        <div class="cnt">7 selected</div>
+        <div class="cnt">8 selected</div>
+        <div class="live">Downloading · 11 of 88 MB</div>
+        <div class="live">Downloading · 44 of 88 MB</div>
+        <div class="live">Downloading · 77 of 88 MB</div>
+      </div>
+      <div class="tn">
+        <b>Tabular digits, used</b>
+        <div class="cnt">1 selected</div>
+        <div class="cnt">4 selected</div>
+        <div class="cnt">7 selected</div>
+        <div class="cnt">8 selected</div>
+        <div class="live">Downloading · 11 of 88 MB</div>
+        <div class="live">Downloading · 44 of 88 MB</div>
+        <div class="live">Downloading · 77 of 88 MB</div>
+      </div>
+    </div>
+    <p>Live counters use tabular digits (selection count, index and download progress, player time). Sizes and other static numbers stay as they are.</p>
+  </article>
 </section>
 
 <section class="parts" id="motion">
@@ -2788,8 +2878,9 @@ Photos: …/files/test</div>
     <h3>Curve and spring</h3>
     <ul>
       <li>Every tween uses cubic-bezier(.2, 0, 0, 1). One curve, no per-screen easing.</li>
-      <li><b>settle</b>: stiffness 400, damping 1. No bounce, no overshoot, anywhere.</li>
-      <li><b>photo</b>: the viewer's photo, open and close. The same spring at stiffness 800, so it leaves in 220 ms, still from rest.</li>
+      <li><b>settle</b>: stiffness 400, damping 0.8. A small bounce, 1.5% past the target, once.</li>
+      <li><b>photo</b>: the viewer's photo, open and close without a tile to land in. Stiffness 800, damping 1: no bounce, it leaves in 220 ms, still from rest.</li>
+      <li><b>landing</b>: the viewer's photo closing into its tile. Stiffness 300, damping 0.7. The photo touches the tile at about 200 ms and the viewer leaves; the tile goes on with the same spring at the same speed, about 5% smaller and back.</li>
       <li>A spring is only for a finger's release: the details sheet, a pull-down that lets go, the photo growing out of its tile.</li>
     </ul>
   </article>
@@ -2803,7 +2894,8 @@ Photos: …/files/test</div>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
-      <li><b>tap zoom</b>: a tap that changes the Photos level (a photo in a month, a year) is a pinch release without the finger. The grid grows to 1.2 about the finger in quick while the new level crossfades in (swap), then settles back to 1. A second tap restarts from where it is.</li>
+      <li><b>viewer open and close</b>: the photo's window gets rounded corners on the way (up to 20 dp, square at the tile and at full screen), and the page behind it blurs up to 40 px and shrinks 4%. The close ends with the tile bounce (landing).</li>
+      <li><b>tap zoom</b>: a tap that changes the Photos level is a pinch release without the finger. The grid grows to 1.2 about the finger (quick) while the new level crossfades in (swap), then settles to 1. A second tap restarts from where it is. A view menu pick does the same about the middle: zooming out shrinks to 1/1.2 first. The highlight slides over (move); the menu stays open.</li>
     </ul>
   </article>
 
@@ -2811,9 +2903,9 @@ Photos: …/files/test</div>
     <h3>Cost</h3>
     <ul>
       <li>Animate the graphics layer only: alpha, translation, scale, elevation. The GPU draws them and nothing re-lays out.</li>
-      <li>Never animate size, padding, text size or blur. Each frame would lay out or redraw the screen.</li>
+      <li>Never animate size, padding or text size. Each frame would lay out the screen.</li>
       <li>Never read an animated value in composition. The layer reads it, so the screen does not recompose.</li>
-      <li>A list that moves uses animateItem. Never hand-animate a row.</li>
+      <li>A list that moves uses animateItem. Never hand-animate a row. It keeps Compose's default spring (no bounce), not a tween: a tile moved again mid-slide keeps its speed. The same goes for scrolls a finger can interrupt (the tab tap, scroll to a tile).</li>
       <li>One full-screen picture is allowed: the theme circle. Nothing else copies the screen.</li>
       <li>One exception: sideways, the details sheet grows through layout as it follows the finger.</li>
     </ul>
@@ -2978,6 +3070,7 @@ const secs = timeline.querySelectorAll(".month-sec");
 const timelineHidden = document.getElementById("timeline-hidden");
 timelineHidden.innerHTML = timeline.innerHTML;
 if (secs[1]) timelineHidden.scrollTop = secs[1].offsetTop + 150;
+document.getElementById("zoom-days-list").innerHTML = timeline.innerHTML;
 document.getElementById("month-demo").scrollTop = 80;
 
 const faces = ["#D9A27F", "#B9876B", "#E0B48A", "#A88C7A", "#C99A86", "#BFA27E", "#D4A99A"];
@@ -3044,8 +3137,10 @@ keepSeed(() => {
   const tile = (n, c, label, big) => `<div class="place collage lg${big ? " yr" : ""}" aria-label="${label}, ${c} photos"><div class="shots l${i++ % 4}" aria-hidden="true">${[0, 1, 2].map(() => `<i style="background:${photo()}"></i>`).join("")}</div><b>${n}</b><span>${c}</span></div>`;
   const months = [["October", 211], ["September", 164], ["August", 98], ["July", 76], ["June", 53], ["May", 120], ["April", 41], ["March", 87], ["February", 33], ["January", 64]];
   const months25 = [["December", 130], ["November", 58], ["October", 91], ["September", 77], ["August", 142], ["July", 66], ["June", 38], ["May", 84], ["April", 29], ["March", 52], ["February", 47], ["January", 98]];
-  fill("photos-months-list", [["2026", months], ["2025", months25]]
-    .map(([y, ms]) => `<section class="month-sec"><h3 class="month"><span>${y}</span></h3><div class="places all one">${ms.map(([n, c]) => tile(n, c, `${n} ${y}`)).join("")}</div></section>`).join(""));
+  const monthsHtml = [["2026", months], ["2025", months25]]
+    .map(([y, ms]) => `<section class="month-sec"><h3 class="month"><span>${y}</span></h3><div class="places all one">${ms.map(([n, c]) => tile(n, c, `${n} ${y}`)).join("")}</div></section>`).join("");
+  fill("photos-months-list", monthsHtml);
+  fill("photos-zoom-months-list", monthsHtml);
   i = 0;
   fill("photos-years-list", `<div class="places all one">${[[2026, 947], [2025, 912], [2024, 746], [2023, 604], [2022, 388], [2021, 291], [2020, 154], [2019, 97]]
     .map(([y, c]) => tile(y, c, y, true)).join("")}</div>`);

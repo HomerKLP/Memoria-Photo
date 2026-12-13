@@ -167,6 +167,7 @@ class MainActivity : FragmentActivity() {
 fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump? = null) {
     // the tab under the opened screens: page 0 Photos, 1 Library; a swipe or a tab tap slides between them
     val tabPager = rememberPagerState { 2 }
+    val tabPageAtTouch = remember { intArrayOf(0) } // where the tab pager was heading when a finger landed, for a pinch
     // the screens opened over the tab, oldest first; Back closes the last one
     var stack by rememberSaveable { mutableStateOf(emptyList<Screen>()) }
     val tabs = rememberSaveableStateHolder() // keeps each tab's scroll while the other one is open, and each open screen's
@@ -297,7 +298,17 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // Parallax: the tab moves a quarter to the left and darkens while a screen slides over it
     val pushed by opened.animateFloat({ MotionSpec.move() }, label = "push") { if (it != null) 1f else 0f }
     Box(Modifier.fillMaxSize()) {
-        Box(if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier) {
+        Box(
+            (if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {
+                // the page behind the viewer blurs and shrinks a little as it opens (the system's launcher does)
+                val b = viewerOpen.coerceIn(0f, 1f)
+                if (b > 0f) {
+                    renderEffect = androidx.compose.ui.graphics.BlurEffect(40f * b, 40f * b, androidx.compose.ui.graphics.TileMode.Clamp)
+                    scaleX = 1f - 0.04f * b
+                    scaleY = scaleX
+                }
+            },
+        ) {
             Box(
                 Modifier.graphicsLayer { translationX = -pushed * size.width / 4 }
                     .drawWithContent { drawContent(); drawRect(Color.Black, alpha = underDim * pushed) }
@@ -314,7 +325,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                         // tabs are side by side, so they slide side by side with the finger (mockup "Tabs" swipe); a push
                         // would read as going deeper. Both stay built, so a swipe never builds Library mid-slide. Each tab
                         // keeps clear of the system bars itself: Photos runs its grid under both, behind the floating tabs.
-                        HorizontalPager(tabPager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
+                        HorizontalPager(tabPager, Modifier.fillMaxSize().pagerFingerDown(tabPager, tabPageAtTouch), beyondViewportPageCount = 1, userScrollEnabled = !selection.active) { page ->
                             val t = if (page == 0) "photos" else "library"
                             // The tab out of view stays out of TalkBack and focus, as when only one tab was built. Focus
                             // landing there makes the pager slide to it (closing Search on Library went back to Photos).
@@ -330,7 +341,9 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         onSearch = { push(Screen.Search) },
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
-                                        onPinchStart = { scope.launch { tabPager.backToSettled() } },
+                                        onPinchStart = { scope.launch { tabPager.backToSettled(tabPageAtTouch[0]) } },
+                                        canPinch = { tabPageAtTouch[0] == 0 }, // a swipe to Library leaves the grid alone
+                                        away = tabPager.isScrollInProgress || tabPager.currentPage != 0, // a swipe closes the view menu
                                     )
                                     else LibraryScreen(
                                         onOpenSearch = { push(Screen.Search) },
@@ -565,7 +578,7 @@ private const val underDim = 0.2f
 fun Shortcut(icon: Int, name: String, info: String, modifier: Modifier, onClick: (() -> Unit)?) {
     Row(
         modifier.alpha(if (onClick == null) 0.38f else 1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(enabled = onClick != null) { onClick?.invoke() }.padding(14.dp),
+            .clickable(enabled = onClick != null) { onClick?.invoke() }.padding(16.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)

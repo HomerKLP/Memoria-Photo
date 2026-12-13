@@ -121,7 +121,7 @@ fun TrashContent(
         // stays in both modes: hiding it would shift the whole grid up
         if (items.isNotEmpty()) Note(
             R.drawable.ic_info, "Items are deleted for good after 30 days",
-            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
         when {
             items.isEmpty() -> if (!loading) EmptyState(
@@ -162,6 +162,6 @@ fun TrashTile(
         // TileImage, not Thumb: it records the tile's spot, so the viewer grows out of it and shrinks back
         TileImage(t.tile, Modifier.fillMaxSize(), selecting = selecting, selected = on, heart = false)
         val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
-        Text("${t.daysLeft} days", Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 5.dp), style = shadow)
+        Text("${t.daysLeft} days", Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 4.dp), style = shadow)
     }
 }

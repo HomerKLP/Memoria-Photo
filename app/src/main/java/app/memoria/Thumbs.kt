@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.util.LruCache
 import android.util.Size
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -85,9 +87,20 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
     }
     // selected: the photo shrinks to 86% with 12 dp corners, the tile keeps its size (mockup "Tile")
     val shrink by animateFloatAsState(if (selected) 1f else 0f, MotionSpec.swap(), label = "selected")
+    // The viewer landed a photo here at a speed: the tile goes on with the same spring, a little smaller and back
+    val bounce = remember { Animatable(0f) }
+    LaunchedEffect(tile.id) {
+        snapshotFlow { landing }.collect { l ->
+            if (l != null && l.id == tile.id && System.currentTimeMillis() - l.at < 500) {
+                bounce.snapTo(0f)
+                bounce.animateTo(0f, MotionSpec.landing(), l.velocity)
+            }
+        }
+    }
     Box(
         modifier.aspectRatio(1f)
             .onPlaced { spot[0] = it; if (top) tileSpots[tile.id] = it }
+            .graphicsLayer { scaleX = 1f + bounce.value; scaleY = scaleX }
             .drawWithContent { if (viewerTile != tile.id) drawContent() },
     ) {
         Thumb(
@@ -102,7 +115,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
         if (selecting) {
             // the circle covers the heart while selecting (mockup "Tile")
             Box(
-                Modifier.align(Alignment.TopStart).padding(6.dp).size(22.dp).clip(CircleShape)
+                Modifier.align(Alignment.TopStart).padding(8.dp).size(22.dp).clip(CircleShape)
                     .then(
                         if (selected) Modifier.background(MaterialTheme.colorScheme.primary)
                         else Modifier.border(2.dp, Color.White, CircleShape),

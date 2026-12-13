@@ -79,7 +79,7 @@ fun MoveToAlbumContent(
         if (naming) {
             // name field + Cancel / Move, like Name a person
             AlbumNameField(name, onName, Modifier.padding(horizontal = 16.dp))
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val off = name.trim().all { it == '.' } || taken // empty, "." and ".." become "(invalid)" in Android
                 Box(
                     Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp))

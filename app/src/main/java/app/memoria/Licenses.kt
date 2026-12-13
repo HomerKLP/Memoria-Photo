@@ -73,7 +73,7 @@ fun LicensesContent(onBack: () -> Unit = {}, onFullTexts: () -> Unit = {}) {
 private fun LicenseRow(title: String, info: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

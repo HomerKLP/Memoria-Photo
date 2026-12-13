@@ -50,6 +50,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,6 +123,14 @@ val tileSpots = HashMap<Long, LayoutCoordinates>()
 /** The photo open in the viewer; its tile stays empty, since the viewer draws it. */
 var viewerTile by mutableStateOf<Long?>(null)
 
+/** The viewer just left a photo in its tile at [velocity] (of `shown`, per second): the tile finishes the bounce. */
+class Landing(val id: Long, val velocity: Float, val at: Long = System.currentTimeMillis())
+
+var landing by mutableStateOf<Landing?>(null)
+
+/** How far the viewer is open, 0 to 1; the page under it blurs with it. */
+var viewerOpen by mutableFloatStateOf(0f)
+
 /**
  * A tab-tap scroll to the top is running. Tiles that fly by don't start a thumbnail decode; they load
  * once it settles, so the fly-by stays cheap instead of decoding (and dropping frames) on the way up.
@@ -190,6 +199,8 @@ fun PhotosScreen(
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true },
     onPinchStart: () -> Unit = {},
+    canPinch: () -> Boolean = { true },
+    away: Boolean = false,
 ) {
     val context = LocalContext.current
     val media = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -259,11 +270,17 @@ fun PhotosScreen(
         )
         return
     }
-    val covers by produceState(lastCovers, photosZoom, items) {
+    // loaded at any level, so the first zoom to months already has the vectors and its covers do not swap
+    val covers by produceState(lastCovers, items) {
         val all = items
-        if (photosZoom != ZoomLevel.Days && all != null) {
-            val scores = tagScores(scoredTags(context).second)
-            value = (scores to coverVectors(context, coverPoolIds(all, scores))).also { lastCovers = it }
+        if (all != null) {
+            // off the main thread: tagScores and coverPoolIds took 9 and 20 ms of it at start-up
+            value = withContext(Dispatchers.Default) {
+                val rows = scoredTags(context).second
+                val scores = traced("tagScores") { tagScores(rows) }
+                val pool = traced("coverPoolIds") { coverPoolIds(all, scores) }
+                scores to coverVectors(context, pool)
+            }.also { lastCovers = it }
         }
     }
     // total bytes of the picked tiles, for the select top bar
@@ -285,6 +302,8 @@ fun PhotosScreen(
         zoom = photosZoom,
         onZoom = { photosZoom = it },
         onPinchStart = onPinchStart,
+        canPinch = canPinch,
+        away = away,
         scores = covers.first,
         vectors = covers.second,
     )
@@ -313,6 +332,8 @@ fun PhotosContent(
     zoom: ZoomLevel = ZoomLevel.Days, // months and years: one tile each, covers picked by favorite, then `nice` score, then other subjects
     onZoom: (ZoomLevel) -> Unit = {},
     onPinchStart: () -> Unit = {}, // the tab pager goes back to its page: the first finger may have slid it
+    canPinch: () -> Boolean = { true }, // asked at every touch event: false while the tab pager leaves Photos
+    away: Boolean = false, // the tab pager is moving or on Library: the view menu closes, and stays closed on the way back
     scores: Map<Long, Map<String, Float>> = emptyMap(),
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
@@ -384,18 +405,19 @@ fun PhotosContent(
         }
     }
     // A pinch lands on the month (or year) at the top of the level it leaves, so the same photos stay in view
-    val zoomTo = { target: ZoomLevel ->
+    val zoomTo = { target: ZoomLevel -> traced("zoomTo") {
         val months = periods(list, scores, years = false)
         val top = if (level == ZoomLevel.Days) monthKeyAt(list, grid.firstVisibleItemIndex - 1)
         else active.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active.firstVisibleItemIndex }?.key as? String
-        val at = months.firstOrNull { it.key == top } ?: months.firstOrNull { "y${it.year}" == top }
+        // at the very top (the wordmark in view) the new level starts at its top too, so the bar and the view button stay
+        val at = if (active.firstVisibleItemIndex == 0) null else months.firstOrNull { it.key == top } ?: months.firstOrNull { "y${it.year}" == top }
         when (target) {
             ZoomLevel.Days -> grid.requestScrollToItem(if (at == null) 0 else list.indexOfFirst { it is Header && it.key == at.key } + 1)
             ZoomLevel.Months -> monthsGrid.requestScrollToItem(if (at == null) 0 else if (level == ZoomLevel.Years) yearHeadingIndex(months, at.year) else monthItemIndex(months, at.key))
             ZoomLevel.Years -> yearsGrid.requestScrollToItem(if (at == null) 0 else 1 + months.map { it.year }.distinct().indexOf(at.year))
         }
         onZoom(target)
-    }
+    } }
     // the grid follows the fingers; on release it springs back to 1, and a new level crossfades in meanwhile
     var pinchScale by remember { mutableFloatStateOf(1f) }
     var pinchOrigin by remember { mutableStateOf(TransformOrigin.Center) }
@@ -408,16 +430,20 @@ fun PhotosContent(
     val gridTopPx = with(density) { gridTop.toPx() }
     val firstRowPx = with(density) { (gridTop + monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month
     val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
-    // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom)
-    val tapZoom = { change: () -> Unit ->
+    // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom). [to] is how far the grid
+    // grows (above 1) or shrinks (below 1) before it settles; [center] zooms about the middle, for a tap that is not on the grid
+    val tapZoom = { to: Float, center: Boolean, change: () -> Unit ->
         settling?.cancel()
-        if (pinchScale == 1f) pinchOrigin = TransformOrigin(touch[0], touch[1])
+        if (pinchScale == 1f) pinchOrigin = if (center) TransformOrigin.Center else TransformOrigin(touch[0], touch[1])
         change()
         settling = scope.launch {
-            animate(pinchScale, TAP_ZOOM, 0f, MotionSpec.quick()) { x, _ -> pinchScale = x }
+            animate(pinchScale, to, 0f, MotionSpec.quick()) { x, _ -> pinchScale = x }
             animate(pinchScale, 1f, 0f, MotionSpec.settle(0.002f)) { x, _ -> pinchScale = x }
         }
     }
+    var viewMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(selecting) { if (selecting) viewMenu = false } // it must not come back when select mode ends
+    LaunchedEffect(away) { if (away) viewMenu = false }
     val wordmark = @Composable {
         Row(Modifier.fillMaxWidth().height(barH).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(buildAnnotatedString {
@@ -425,6 +451,11 @@ fun PhotosContent(
                 withStyle(SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)) { append("Photo") }
             }, Modifier.weight(1f).padding(start = 16.dp, top = 18.dp, bottom = 18.dp), style = MaterialTheme.typography.headlineSmall)
             IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), "Search") }
+            // the view button (mockup "Photos, view button"): part of the top bar, so it scrolls away with it
+            if (tabs) IconButton(
+                { viewMenu = !viewMenu },
+                colors = IconButtonDefaults.iconButtonColors(containerColor = if (viewMenu) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+            ) { Icon(painterResource(R.drawable.ic_more), "View options") }
         }
     }
     Box {
@@ -439,7 +470,7 @@ fun PhotosContent(
             Box(
                 Modifier.weight(1f).fillMaxWidth()
                     .pinchZoom(
-                        enabled = tabs && !selecting && !picker,
+                        enabled = { tabs && !selecting && !picker && canPinch() },
                         onStart = { settling?.cancel(); originSet[0] = false; onPinchStart(); pinchScale },
                         onScale = { s, at ->
                             if (!originSet[0]) { originSet[0] = true; if (pinchScale == 1f) pinchOrigin = TransformOrigin(at.x, at.y) }
@@ -482,7 +513,7 @@ fun PhotosContent(
                                 wordmark = wordmark,
                                 // a year opens its months, a month's photo opens the days at that photo, both zooming in about the finger
                                 onOpen = { p, photo ->
-                                    tapZoom {
+                                    tapZoom(TAP_ZOOM, false) {
                                         if (lvl == ZoomLevel.Years) {
                                             monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
                                             onZoom(ZoomLevel.Months)
@@ -524,7 +555,7 @@ fun PhotosContent(
                                     val all = selecting && day.isNotEmpty() && day.all { it.id in selectedIds }
                                     // the circle is an overlay: the header keeps its height, so the photos under it never move
                                     Box(Modifier.fillMaxWidth().testTag("dayHeader").animateItem()) {
-                                        Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+                                        Text(x.text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
                                         if (selecting) DayCircle(all, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
                                             if (all) selection?.remove(day.map { it.id }) else selection?.addAll(day)
                                         }
@@ -552,6 +583,21 @@ fun PhotosContent(
             }
             footer?.invoke()
         }
+        // the view menu (mockup "Photos, view menu"): Zoom for now, under the top bar's view button
+        Menu(
+            viewMenu && !selecting, { viewMenu = false },
+            top = gridTop + barH,
+            extra = {
+                ZoomPicker(level, { to ->
+                    // the menu stays open; a tap anywhere else closes it
+                    if (to != level) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        // like a pinch release: zooming out shrinks the grid first, zooming in grows it, then it settles at 1
+                        tapZoom(if (to.ordinal > level.ordinal) 1f / TAP_ZOOM else TAP_ZOOM, true) { zoomTo(to) }
+                    }
+                })
+            },
+        )
         // fade the select bar in over the wordmark, or over the pinned month when the wordmark is gone;
         // solid behind the status bar too
         Crossfade(selecting, Modifier.fillMaxWidth(), animationSpec = MotionSpec.swap(), label = "selectBar") { on ->
@@ -564,7 +610,7 @@ fun PhotosContent(
                 IconButton({ onSelectBack?.invoke() ?: selection?.clear() }) { Icon(painterResource(R.drawable.ic_close), "Cancel") }
                 Column(Modifier.weight(1f)) {
                     // The picker shows "Add to <name>" with the count under it; the tab shows "N selected"
-                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall)
+                    Text(titleWhileSelecting ?: "${selectedIds.size} selected", style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = if (titleWhileSelecting == null) "tnum" else null))
                     Text(
                         if (titleWhileSelecting != null) "${selectedIds.size} selected · ${formatBytes(pickedSize)}" else formatBytes(pickedSize),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

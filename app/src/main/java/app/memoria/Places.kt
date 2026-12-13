@@ -249,14 +249,14 @@ fun PlaceContent(
             Box(Modifier.weight(1f)) {
                 // nothing matches the filter: the empty state takes the grid's place, the icon stays
                 if (filter != Filter.All && shown.isEmpty()) FilterEmpty(filter, "This place")
-                else MonthSliderBox(grid = grid, months = months, enabled = sel == null, top = monthHeadingHeight(below = 10.dp), modifier = Modifier.fillMaxSize()) {
+                else MonthSliderBox(grid = grid, months = months, enabled = sel == null, top = monthHeadingHeight(below = 12.dp), modifier = Modifier.fillMaxSize()) {
                     LazyVerticalGrid(
                         GridCells.Fixed(3), Modifier.testTag("placeGrid"), state = grid,
                         contentPadding = PaddingValues(bottom = if (sel != null) 72.dp else 0.dp),
                         horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
                         groups.forEach { (m, tiles) ->
-                            stickyHeader(key = m, contentType = "month") { MonthHeading(m, m, grid, below = 10.dp) }
+                            stickyHeader(key = m, contentType = "month") { MonthHeading(m, m, grid, below = 12.dp) }
                             items(tiles, key = { it.id }) { t ->
                                 val on = sel != null && t.id in sel
                                 TileImage(

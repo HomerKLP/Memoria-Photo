@@ -269,6 +269,19 @@ class NavigationTest {
         assertOnPhotos()
     }
 
+    // A swipe closes the Photos view menu, and it stays closed when the swipe comes back
+    @Test fun swipe_withTheViewMenuOpen_closesIt() {
+        start()
+        assertOnPhotos()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        swipeTab(left = true)
+        assertOnLibrary()
+        swipeTab(left = false)
+        assertOnPhotos()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
     // the old flake: the same swipes with the Library already loaded, when a row sits at the screen's middle
     @Test fun swipe_afterTheLibraryLoads_movesBetweenTabs() {
         start()

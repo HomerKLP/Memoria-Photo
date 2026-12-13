@@ -48,7 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -146,14 +146,23 @@ internal fun onScreen(id: Long): Boolean = tileSpots[id]?.takeIf { it.isAttached
  * tile's [visible] part) and full screen ([t] = 1). [dragY] pulls the full-screen photo down and shrinks it.
  * [reveal] = 1: the crop is gone and the whole photo shows.
  */
-internal fun photoMotion(fit: Size, screen: Size, tile: Rect?, visible: Rect?, t: Float, dragY: Float, reveal: Float = t): Pair<Rect, Rect?> {
+internal fun photoMotion(fit: Size, screen: Size, tile: Rect?, visible: Rect?, t: Float, dragY: Float, reveal: Float = t, arc: Boolean = false): Pair<Rect, Rect?> {
     fun scaled(center: Offset, k: Float) = Rect(center - Offset(fit.width * k / 2f, fit.height * k / 2f), fit * k)
     val dragged = scaled(Offset(screen.width / 2f, screen.height / 2f + dragY), 1f - 0.3f * (dragY / (screen.height / 2f)).coerceIn(0f, 1f))
     if (tile == null || visible == null || t >= 1f) return dragged to null
     val crop = scaled(tile.center, max(tile.width / fit.width, tile.height / fit.height))
-    val rect = lerp(crop, dragged, t)
+    // arc: sideways lags and up-down leads by [arcBend] x t(1 - t), so the photo travels on a gentle curve
+    val rect = if (!arc) lerp(crop, dragged, t) else {
+        val size = lerp(crop.size, dragged.size, t)
+        val bend = arcBend * t * (1f - t)
+        val center = Offset(crop.center.x + (dragged.center.x - crop.center.x) * (t - bend), crop.center.y + (dragged.center.y - crop.center.y) * (t + bend))
+        Rect(center - Offset(size.width / 2f, size.height / 2f), size)
+    }
     return rect to lerp(visible, rect, reveal)
 }
+
+// How much the path bends: 0 is a straight line, 1 lets sideways ease in and up-down ease out (a quarter circle's look)
+private const val arcBend = 0.3f
 
 // The crop opens in the first part of the open, then the whole photo grows: a crop widening all the way looked cheap
 private const val cropOpensBy = 0.4f
@@ -266,7 +275,7 @@ fun ViewerPage(
         val visible = if (spot != null && here != null) bounds(here, spot, clip = true) else null
         if (visible == null || visible.isEmpty) return photoMotion(fit, screen, null, null, 1f, dragY())
         val full = bounds(here!!, spot!!, clip = false) ?: return photoMotion(fit, screen, null, null, 1f, dragY())
-        return photoMotion(fit, screen, full, visible, shown(), dragY(), reveal = (shown() / cropOpensBy).coerceAtMost(1f))
+        return photoMotion(fit, screen, full, visible, shown(), dragY(), reveal = (shown() / cropOpensBy).coerceAtMost(1f), arc = true)
     }
     Box(
         Modifier.fillMaxSize()
@@ -274,7 +283,12 @@ fun ViewerPage(
             .drawWithContent {
                 val fit = pageFit(IntSize(size.width.toInt(), size.height.toInt()))
                 val clip = if (fit.width == 0f) null else motion(fit, size).second
-                if (clip == null) drawContent() else clipRect(clip.left, clip.top, clip.right, clip.bottom) { this@drawWithContent.drawContent() }
+                if (clip == null) drawContent()
+                else {
+                    val corner = 20.dp.toPx() * kotlin.math.sin(Math.PI * shown()).toFloat().coerceAtLeast(0f)
+                    val path = androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(clip, androidx.compose.ui.geometry.CornerRadius(corner))) }
+                    clipPath(path) { this@drawWithContent.drawContent() }
+                }
             }
             .graphicsLayer {
                 val fit = pageFit(IntSize(size.width.toInt(), size.height.toInt()))
@@ -406,7 +420,7 @@ fun ViewerPage(
 private fun GesturePill(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.background(viewerBg.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.background(viewerBg.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 12.dp),
         color = onViewer,
         style = MaterialTheme.typography.titleMedium,
     )

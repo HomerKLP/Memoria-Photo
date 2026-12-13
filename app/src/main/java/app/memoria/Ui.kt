@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -210,15 +211,17 @@ fun TopBar(
     leading: @Composable () -> Unit = {},
     onTitle: (() -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
+    tabularSubtitle: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(Modifier.testTag("topBar").fillMaxWidth().padding(start = 4.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(painterResource(backIcon), backLabel) }
         leading()
         Column(Modifier.weight(1f).then(if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // the selection count is live: tabular digits, so "selected" does not move as the number changes
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = if (title.endsWith(" selected")) "tnum" else null), color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // "\u00A0" and not "": an empty string may measure to nothing and the line would collapse
-            if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = if (tabularSubtitle) "tnum" else null), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }
@@ -229,7 +232,7 @@ fun TopBar(
 fun Note(icon: Int, text: String, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 12.dp),
+            .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -262,7 +265,7 @@ fun ActionBar(
     val primaryContent = if (primaryEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             Modifier.weight(1f).height(52.dp).clip(CircleShape).border(1.dp, outline, CircleShape).clickable(enabled = dangerEnabled, onClick = onDanger),
@@ -412,9 +415,9 @@ fun EmptyState(icon: Int, title: String, text: String, modifier: Modifier = Modi
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
-        Text(text, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (button != null) PillButton(button, onButton, modifier = Modifier.padding(top = 10.dp))
+        Text(title, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+        Text(text, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (button != null) PillButton(button, onButton, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
@@ -422,7 +425,7 @@ fun EmptyState(icon: Int, title: String, text: String, modifier: Modifier = Modi
 private val sliderWidth = 28.dp
 
 /** The rail keeps this gap at the top and the bottom of the slider box (mockup: `.rail` top and bottom 10px). */
-private val sliderPad = 10.dp
+private val sliderPad = 12.dp
 
 /** The slider box ends this far above the grid's bottom, clear of the bar (mockup: 33px above it). */
 private val sliderBottom = 33.dp
@@ -516,7 +519,8 @@ fun MonthSlider(
     val accent = MaterialTheme.colorScheme.primary
     val line = MaterialTheme.colorScheme.outlineVariant
     val on = enabled && (visible || dragging != null)
-    val alpha by animateFloatAsState(if (on) 1f else 0f, MotionSpec.move(), label = "monthSlider")
+    val alpha = animateFloatAsState(if (on) 1f else 0f, MotionSpec.move(), label = "monthSlider")
+    val shown by remember { derivedStateOf { alpha.value > 0.01f } } // the fade redraws; only on/off recomposes
     Box(
         modifier.fillMaxSize().monthSliderDrag(
             months = if (enabled) months.size else 0,
@@ -528,7 +532,7 @@ fun MonthSlider(
     ) {
         content()
         // keep it composed while it fades out, and leave it out entirely when the slider is off
-        if (alpha > 0.01f) BoxWithConstraints(Modifier.fillMaxSize().padding(top = top + sliderTopGap, bottom = sliderBottom + bottom).alpha(alpha)) {
+        if (shown) BoxWithConstraints(Modifier.fillMaxSize().padding(top = top + sliderTopGap, bottom = sliderBottom + bottom).graphicsLayer { this.alpha = alpha.value }) {
             val now = dragging ?: current
             // rail
             Box(
@@ -542,7 +546,7 @@ fun MonthSlider(
                 Modifier.align(Alignment.TopEnd)
                     .offset(y = trackY(months.size, now, maxHeight, sliderPad) - 12.dp)
                     .padding(end = 1.dp).size(24.dp).testTag("monthKnob")
-                    .shadow(2.dp, CircleShape, clip = false, spotColor = Color.Black.copy(alpha = 0.3f))
+                    .shadow(2.dp, CircleShape, clip = false, spotColor = pillShadow)
                     .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), CircleShape)
                     .padding(3.dp).background(accent, CircleShape)
             )
@@ -551,7 +555,7 @@ fun MonthSlider(
                     Modifier.align(Alignment.TopEnd)
                         .offset(y = trackY(months.size, i, maxHeight, sliderPad) - 16.dp)
                         .padding(end = 30.dp).height(32.dp)
-                        .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 14.dp),
+                        .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(months.getOrNull(i).orEmpty(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
@@ -666,7 +670,10 @@ class MenuItem(val icon: Int, val label: String, val dividerBefore: Boolean = fa
  * the right edge: 8 dp under More, 56 dp under the Filter icon (one 48 dp button further in).
  */
 @Composable
-fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp) {
+fun Menu(
+    expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem> = emptyList(), modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp,
+    extra: @Composable ColumnScope.() -> Unit = {}, // own content under the items (the Photos view menu's zoom pill)
+) {
     // Starts at the state it is first drawn in, so a preview or a layout test shows it at rest
     val shown = remember { MutableTransitionState(expanded) }
     shown.targetState = expanded
@@ -685,7 +692,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifi
             Column(
                 Modifier.align(Alignment.TopEnd).padding(top = top, end = end)
                     .widthIn(min = 248.dp).width(IntrinsicSize.Max) // a long label stays on one line
-                    .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = Color.Black.copy(alpha = 0.5f))
+                    .shadow(12.dp, RoundedCornerShape(16.dp), spotColor = pillShadow)
                     .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(16.dp))
                     .padding(vertical = 8.dp)
                     // a tap on the menu itself must not reach the dismiss layer behind it
@@ -706,6 +713,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>, modifi
                         if (item.checked) Icon(painterResource(R.drawable.ic_check), "On", Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
+                extra()
             }
         }
     }

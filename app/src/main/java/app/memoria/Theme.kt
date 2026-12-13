@@ -51,7 +51,7 @@ private val soft = Color(0xFFF3DCB2)
 private val muted = Color(0xFF6F604F)
 
 private val lightColors = lightColorScheme(
-    primary = Color(0xFF9A5A0A),
+    primary = Color(0xFF8E5008),
     onPrimary = Color.White,
     primaryContainer = soft,
     onPrimaryContainer = fg,
@@ -69,15 +69,16 @@ private val lightColors = lightColorScheme(
     surfaceContainer = surface,
     surfaceContainerHigh = surface,
     surfaceContainerHighest = surface,
-    surfaceBright = bg,
+    surfaceBright = surface,
     outline = muted,
     outlineVariant = Color(0xFFE4D6BF),
     error = Color(0xFFB3261E),
 )
 
-// Dark is black: #000 for OLED, warm dark cards, a lighter honey
+// Dark is a soft warm brown (was #000 for OLED): warm dark cards, a lighter honey
+private val darkBg = Color(0xFF1A1510)
 private val darkFg = Color(0xFFF4ECE1)
-private val darkSurface = Color(0xFF262019)
+private val darkSurface = Color(0xFF2E2721) // the same as `raised`: cards, fields and menus match
 private val darkSoft = Color(0xFF4A3417)
 private val darkMuted = Color(0xFFA89A8A)
 private val raised = Color(0xFF2E2721)
@@ -91,9 +92,9 @@ private val darkColors = darkColorScheme(
     onSecondary = Color.Black,
     secondaryContainer = darkSoft,
     onSecondaryContainer = darkFg,
-    background = Color.Black,
+    background = darkBg,
     onBackground = darkFg,
-    surface = Color.Black,
+    surface = darkBg,
     onSurface = darkFg,
     surfaceVariant = darkSurface,
     onSurfaceVariant = darkMuted,
@@ -172,7 +173,7 @@ fun ThemeReveal(content: @Composable () -> Unit) {
 internal val onViewer = Color(0xFFF4ECE1)
 internal val viewerBg = Color(0xFF120E0A)
 internal val viewerFavorite = Color(0xFFE9A23B)
-// the brown shadow under the floating pills (mockup rgba(70, 45, 20, .45))
+// the one brown shadow: floating pills, the month knob and menus (mockup rgba(70, 45, 20, .45))
 internal val pillShadow = Color(0x73462D14)
 
 /** Settings > Theme. Kept in the app, Android is not told: a pick only swaps the colors, no config change. */

@@ -2,50 +2,18 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
-## `make layout` passes when no test ran
+## Indexing pays a fixed cost on every run, and the loop idles on the decode
 
-If two sessions run `make layout` at once, one run's exit trap kills the emulator under the other. Gradle then prints BUILD SUCCESSFUL and `make` exits 0 with 0 tests run. Seen 2026-11-30: "device 'emulator-5554' not found", and once `INSTRUMENTATION_FAILED` after `DELETE_FAILED_INTERNAL_ERROR` on a fresh emulator. The result XML says `tests="0"`.
+From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
 
-Steps:
-1. Start `make layout T=LayoutJumpTest` in one shell.
-2. Start a one-test `make layout` in another shell while the first one runs.
+- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
+- Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
 
-Fix ideas: fail `make layout` when the result XML has `tests="0"` or the log has `INSTRUMENTATION_FAILED`. Use a lock file so a second run waits.
-
-## Some People covers still look soft at 96 dp
-
-Pictures saved before 2026-11-28 have a 288 px long side, so their short side is ~224 px and the circle stretches it 1.1-1.3x (44 of 47 covers on the test phone). 0.14.0 and 0.15.0 cut them again once (`recutNarrowThumbs`, deleted in 0.16.0); on the debug app it fixed 2185 faces in 213 s. A phone that skips both keeps them. Pet pictures are cut from the 640 decode (`petFace`), so a pet cover can be 165 px wide (1.7x); left as is, the user's call. A person whose best face is 57 px in the photo gets 3.1x; the photo has no more detail. WebP quality 80 may add some blockiness (not checked).
-
-Steps:
-1. Open Library > People & pets > See all.
-2. Compare a cover with the same face in Library (72 dp, sharp).
-
-Fix idea: cut pet pictures from the full decode (one more decode per pet photo).
-
-## VideoPlayTest flakes on the 10-bit HEVC clip
-
-`make layout` on the API 37 emulator once failed `plays_asItsRowSays[videos/video_hevc10.mp4]` with `ERROR_CODE_FAILED_RUNTIME_CHECK` (1004); the rerun of `VideoPlayTest` was 11/11 green. The row (`plays or card`) allows only 4000-4999 as "the decoder refused it", and the emulator's 10-bit HEVC path sometimes reports 1004 instead.
-
-Fix idea: for `plays or card`, accept any error whose code is not a file/container error, or treat this row as `card` on an emulator.
-
-## Regroup reads every face vector on each save
-
-Each save (`regroup`, `Regroup.kt`) reads `faceVecs()`, every face with its vector, in one transaction, so a rename waits for it. Before the row-write fix (2026-11-18) a save with nothing new took 613-824 ms on the phone (debug): grouping 265-372, the row rewrite ~350-450. After it: 313-539 ms, grouping 201-395, so the read and the person rows are now 112-144 ms.
-
-Fix idea: store each person's vector sum so the linkage does not need every vector; the stored sums were dropped on 2026-11-17.
+Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
 
 ## Categories shows a blank page with no categories
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
-
-## To check on the release build: own grid tiles
-
-Tiles come from the file now (`cacheDir/thumbs-v1`, WebP q80, a background warm-up). On the test phone: `make release` (the user runs it), pause the index, `make perf`.
-- **Blank tiles on a cold fling:** run 1 starts with no saved tiles (`perf.py` prints each run), later runs read them from disk. The 2026-11-04 numbers were 0% janky and 0% blank.
-- **Native heap:** a tile is ~1.2 MB in memory (short side = a third of the screen), ~0.7 MB before, so the 128 MB tile cache holds ~100 tiles.
-- **HEIC:** the grid decodes every one itself (~240 ms cold on the MediaTek phone). Not measured on the Snapdragon 8 Elite.
-- **Video tiles:** frame 0 through `MediaMetadataRetriever`, 94 ms median cold on the debug build (88 tiles, 0 failed), ~4 ms from disk.
-- **Warm-up:** ~16 tiles/s on 1 thread (debug build): 4.6k items in ~6 min. Check on release that Android lets it run after the app closes.
 
 ## No pets on another phone (Snapdragon 8 Gen 3)
 
@@ -60,30 +28,6 @@ Steps to find out (the phone in hand):
 2. If the models load: install the debug build next to the release (own data, the release app is untouched), push a few cat photos to its `test/`, Dev tools Run on NPU, GPU and CPU, compare each `objects_<mode>.json` with `uv run bench/objects.py phone`.
 
 Fix ideas: wait for the phone (the user's call, no self-check at load). If one chip is wrong, skip it for that model, as `PetVectors` skips the NPU. If the pet model throws, keep the photo's faces and boxes and skip only the pet.
-
-## Index is slow on a Dimensity 9500 phone with HEIC photos
-
-Seen 2026-11-04, debug 0.7.0, fresh install: ~0.7-0.8 s per photo, so ~25 min for 2000 photos.
-
-Not the models. All six run on the GPU (this chip has no Qualcomm NPU, so `Net` in `Faces.kt` skips it) and nothing failed. The index does one step at a time, so the CPU decodes while the GPU waits and the other way round; ~75% of the CPU is idle.
-
-Per photo, ms, averaged over 80 photos: small decode 170, full decode 186 (only photos with faces), EXIF read in `kindOf` 31, tagger 88, objects 99, face detect 50, embed 68-290 (depends on the faces), database and people grouping ~40. Decoding is 35-50% of the total.
-
-HEIC is the slow part: the 640 px decode takes 100-166 ms, a JPEG 19-37 ms. Reading the file takes ~10 ms, and bytes, file path and content URI give the same time, so it is the codec, not file access. HEIC decodes whole, so a smaller target size does not help and the full decode costs about the same again (120-340 ms).
-
-Decode bench 2026-11-04 (12 HEIC, 6 JPEG, median ms per photo, index finished so nothing else ran):
-- HEIC: `ImageDecoder` 640 px 129, full 257. `BitmapFactory` full 130, sample 4 136: the size changes nothing, the floor is ~130 ms. `MediaMetadataRetriever` primary image 274, scaled frame returns nothing. `loadThumbnail` 9, but only 320x240.
-- JPEG: `ImageDecoder` 640 px 52, full 69. `BitmapFactory` sample 4 28, full 37.
-- avif-coder 3.0.1 (software HEVC): HEIC full 596, sampled to 640 px 430, fails on JPEG. 3-4x slower than the system decoder, so not an option.
-- Threads, `ImageDecoder` 640 px on HEIC: 143 ms per photo on 1 thread, 106 on 2, 100 on 4. The hardware decoder is shared, so one decode-ahead thread is enough.
-
-Steps: run the scan on a phone with many HEIC photos and time each step. Logcat shows no app lines on this phone (`log.ratelimit`), so debug builds also write `memoria.log` in the app's files folder (`AppLog`): the chip each model runs on, errors, and the time per step.
-
-Done 2026-11-04: the next photo's `kindOf` and 640 px decode run on a helper thread while the models work on this one (`prepare` in `Index.kt`). Same 196 photos indexed again: 128 s and 134 s without it, 101 s with it (~0.67 to ~0.52 s a photo). The loop waits 5-10 ms for a decode instead of ~170. The decode itself is unchanged, only the thread it runs on.
-
-Still open:
-- The full decode for photos with faces (~120-145 ms a photo on average) still runs in the loop, after the faces are found. The helper thread could do it early, at the price of decoding photos that turn out to have no faces.
-- A 2048 px full decode is cheaper but changes the face crops. Face quality comes first, so only with the user's OK.
 
 ## HDR video lights up slower and looks dimmer than in the phone's player
 - Seen 2026-11-15, same HLG clip: both reach the same panel peak (654 nits, SurfaceFlinger `displayBrightnessNits`), but the phone's player gets there in ~0.5 s, ours in ~4.5 s, and the user sees the phone's player brighter.
@@ -102,14 +46,6 @@ Still open:
 - Fix idea: wait for the SurfaceView swap (HDR step 2) and see if the drain still matters; or set the speed on the AudioTrack only while a finger is down, if media3 ever offers it per speed.
 - Tried 2026-11-17: `1.12.0-beta01` (the newest, one step past the stable 1.11.1) still freezes with `setEnableAudioTrackPlaybackParams(true)` (+63, +29, +27 ms per 0.5 s of play after the second pause). So a media3 bump is not the way; the comment in `Viewer.kt` says so.
 
-## Cold start is ~30 ms slower than on 2026-11-04
-
-`make perf` on the release build, 2026-11-26, with the tab swipe (median of 3 runs): first frame 184 ms, timeline 230 ms. On 2026-11-04 it read 151 / 201. The tab pager now builds Library in the first frame, which may be part of it; 3 weeks of other changes may be the rest.
-
-Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%), p99 at most 16 ms, 0% blank tiles, native heap 173 MB, Library covers 158 / 148 ms (load 150 ms). The tab swipe itself (10 swipes, `gfxinfo`): 0.32% janky, p99 8 ms.
-
-Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
-
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -126,6 +62,11 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
+- 2026-12-13 People: covers looked soft at 96 dp. Pictures cut before 0.14.0 had a 288 px long side (~224 px short, stretched 1.3x); the recut in 0.14.0/0.15.0 fixed 2185 faces. In the debug DB 35 of 47 covers now match 96 dp at 3x. The rest: 8 pets cut from the 640 decode (up to 1.75x, left as is) and 4 faces small in their photo (no more detail).
+- 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts only the result XMLs newer than the lock dir (its mtime is the run's start), and fails on 0 tests or a `testRunFailed` case (a run that crashed or hit `INSTRUMENTATION_FAILED` still gets BUILD SUCCESSFUL). One run per emulator at a time: `layout` takes `/tmp/memoria-layout-<serial>.lock` (a `mkdir`, released on exit or Ctrl-C) and a second run waits, since the AVD keeps one result XML and two runs would read each other's. Checked: `T=NoSuchTestXyz` fails, a one-test run passes, a held lock waits.
+- 2026-12-13 Cold start read ~30 ms slower than on 2026-11-04 (184 / 230 ms on 11-26). Not seen again: the release build of 12-13 reads 140 / 189 ms (`make perf --zoom`, median of 3), faster than 11-04 (151 / 201). Not checked on a build with `0a2ae76`.
+- 2026-12-13 A pinch on the part of Photos still in view, while the tab pager slid to Library, zoomed the grid behind the page. The pinch is off when the pager's target at touch is not Photos (`canPinch`); `photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid`, checked on the phone.
+- 2026-12-12 Photos view menu stayed open under Library after a swipe, and Back closed it unseen. A tab swipe now closes it (`away` from the tab pager); `swipe_withTheViewMenuOpen_closesIt`.
 - 2026-12-11 `NavigationTest#swipe_movesBetweenTabs` failed 3 times (CI 2026-12-03, emulator 2026-12-06 and 12-09): "Search is not displayed" after the swipe back to Photos. The swipe dragged at the screen's center, and once `library load` finished the Albums row sat there; a row keeps horizontal drags, so the tab never flipped. The swipe runs along the top bar now (144 px), and `swipe_afterTheLibraryLoads_movesBetweenTabs` pins the loaded case.
 - 2026-12-09 Grid tiles were the camera's EXIF preview: soft, mirrored, sometimes another frame, so the viewer jumped on open. Each tile is made from the file and saved in the cache folder (`ThumbCacheTest`, `ThumbDiskTest`, `PhotoFileTest`); built, release check open (above).
 - 2026-11-19 Viewer sideways: a pull down showed the grid laid out sideways until the phone turned back. The picture leaves on black now, then the window turns upright and the grid fades in (`turning`, `reveal`, `OrientationTest`).
@@ -242,3 +183,5 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-01 Dark theme: after the viewer closed, the status bar icons stayed black on the black app. Its close always set dark icons; now they follow the theme (`ViewerBarsTest`, red first).
 - 2026-12-02 Locked folder: tiles looked blurry on a phone whose camera writes a small EXIF preview. Lock saved MediaStore's thumbnail, that preview, as is. It now decodes the photo at tile size, and a small saved one is made again once from the locked photo (`VaultStoreTest`, red first).
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
+- 2026-12-13 Photos: the first zoom to Months after a cold start changed the covers 3 times in ~100 ms (near-twin photos, a blank tile, the final photos), because the tagger vectors loaded at that zoom. They load when the timeline does now (checked on the debug build with screen recordings). Left: `periods` runs 3 times on the main thread per pick (6 to 13 ms, one late frame); see `docs/perf.md`.
+- 2026-12-13 Photos: a pinch right after a quick swipe from Library sent the tab pager back to Library. The swipe was still settling, so the pager still counted Library as its page. `pagerFingerDown` (`Periods.kt`) now notes the page it heads for when a finger lands (`BehaviorTest`, red first).

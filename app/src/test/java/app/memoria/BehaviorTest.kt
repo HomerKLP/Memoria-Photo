@@ -3,6 +3,7 @@ package app.memoria
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onFirst
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import android.net.Uri
@@ -58,6 +59,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.pinch
@@ -191,6 +193,95 @@ class BehaviorTest {
         assertEquals(ZoomLevel.Months, zoom)
     }
 
+    @Test fun photos_viewButton_pickMonths_zoomsAndKeepsTheMenuOpen() {
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.onNodeWithText("Days").assertIsSelected()
+        rule.onNodeWithText("Months").performClick()
+        rule.waitForIdle()
+        assertEquals(ZoomLevel.Months, zoom)
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        // a tap anywhere else closes it
+        rule.onRoot().performTouchInput { click(Offset(10f, height - 10f)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
+    @Test fun photos_viewMenu_pickCurrentLevel_changesNothing() {
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Months, onZoom = { zooms += it }) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Months").assertIsSelected()
+        rule.onNodeWithText("Months").performClick()
+        rule.waitForIdle()
+        assertTrue(zooms.isEmpty())
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+    }
+
+    /** Days to Years skips a level, and the button is still there for the next pick. The scroll itself is a `LayoutJumpTest` case: Robolectric does not apply the grid's scroll request. */
+    @Test fun photos_viewMenu_everyLevel_keepsTheButton() {
+        var zoom by mutableStateOf(ZoomLevel.Days)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(monthsOf(false), selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        for ((label, level) in listOf("Years" to ZoomLevel.Years, "Months" to ZoomLevel.Months, "Days" to ZoomLevel.Days)) {
+            rule.onNodeWithText(label).performClick()
+            rule.waitForIdle()
+            assertEquals(level, zoom)
+            rule.onNodeWithContentDescription("View options").assertIsDisplayed()
+        }
+    }
+
+    @Test fun photos_viewMenu_highlight_sitsUnderTheCurrentLevel() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Months) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.waitForIdle()
+        assertEquals(
+            rule.onNodeWithText("Months").getUnclippedBoundsInRoot().left.value,
+            rule.onNodeWithTag("zoomHighlight", useUnmergedTree = true).getUnclippedBoundsInRoot().left.value, 0.5f,
+        )
+    }
+
+    @Test fun photos_viewMenu_tabPagerMoves_closesItForGood() {
+        var away by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), away = away) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.runOnIdle { away = true }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.runOnIdle { away = false }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
+    @Test fun photos_withoutSelection_hasNoViewButton() {
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline) } } }
+
+        rule.onNodeWithContentDescription("View options").assertDoesNotExist()
+    }
+
+    @Test fun photos_viewMenu_selectMode_closesItForGood() {
+        val selection = PhotoSelection()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection) } } }
+
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.runOnIdle { selection.start(tile(1)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.runOnIdle { selection.clear() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertDoesNotExist()
+    }
+
     // fingers closing from 200 px apart to 80, or opening from 80 to 200, around the middle of the node
     private fun TouchInjectionScope.pinchIn() = pinch(Offset(centerX - 100, centerY), Offset(centerX - 40, centerY), Offset(centerX + 100, centerY), Offset(centerX + 40, centerY))
     private fun TouchInjectionScope.pinchOut() = pinch(Offset(centerX - 40, centerY), Offset(centerX - 100, centerY), Offset(centerX + 40, centerY), Offset(centerX + 100, centerY))
@@ -264,8 +355,9 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 pager = rememberPagerState { 2 }
                 val scope = rememberCoroutineScope()
-                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection(), onPinchStart = { scope.launch { pager.backToSettled() } }) else Box(Modifier.fillMaxSize())
+                val atTouch = remember { intArrayOf(0) }
+                HorizontalPager(pager, Modifier.fillMaxSize().pagerFingerDown(pager, atTouch)) { page ->
+                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection(), onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }) else Box(Modifier.fillMaxSize())
                 }
             } }
         }
@@ -280,6 +372,81 @@ class BehaviorTest {
         rule.waitForIdle()
         assertEquals(0, pager.currentPage)
         assertEquals(0f, pager.currentPageOffsetFraction, 0.001f)
+    }
+
+    /** A swipe from Library to Photos is still settling when the pinch lands: the pager must end on Photos, not go back. */
+    @Test fun photos_pinch_duringSwipeFromLibrary_staysOnPhotos() {
+        lateinit var pager: PagerState
+        rule.setContent {
+            MemoriaTheme { Surface {
+                pager = rememberPagerState(initialPage = 1) { 2 }
+                val scope = rememberCoroutineScope()
+                val atTouch = remember { intArrayOf(0) }
+                HorizontalPager(pager, Modifier.fillMaxSize().pagerFingerDown(pager, atTouch)) { page ->
+                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection(), onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }, canPinch = { atTouch[0] == 0 }) else Box(Modifier.fillMaxSize())
+                }
+            } }
+        }
+
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput {
+            down(0, Offset(width * 0.2f, centerY))
+            for (step in 1..3) moveTo(0, Offset(width * (0.2f + 0.1f * step), centerY)) // a quick flick: 30% of the width, the fling does the rest
+            up(0)
+        }
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnIdle { assertEquals("the swipe is still settling on Library", 1, pager.settledPage) }
+
+        rule.onNodeWithTag("photosGrid").performTouchInput {
+            down(0, Offset(centerX - 40, centerY)); down(1, Offset(centerX + 40, centerY))
+            for (step in 1..5) { moveTo(0, Offset(centerX - 40 - 12f * step, centerY)); moveTo(1, Offset(centerX + 40 + 12f * step, centerY)) }
+            up(0); up(1)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(0, pager.currentPage)
+        assertEquals(0f, pager.currentPageOffsetFraction, 0.001f)
+    }
+
+    /** A swipe from Photos to Library is still settling when a pinch lands on the part of Photos left in view: the grid must not zoom. */
+    @Test fun photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid() {
+        lateinit var pager: PagerState
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent {
+            MemoriaTheme { Surface {
+                pager = rememberPagerState { 2 }
+                val scope = rememberCoroutineScope()
+                val atTouch = remember { intArrayOf(0) }
+                HorizontalPager(pager, Modifier.fillMaxSize().pagerFingerDown(pager, atTouch)) { page ->
+                    if (page == 0) PhotosContent(
+                        timeline, selection = PhotoSelection(), onZoom = { zooms += it },
+                        onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }, canPinch = { atTouch[0] == 0 },
+                    ) else Box(Modifier.fillMaxSize())
+                }
+            } }
+        }
+
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput {
+            down(0, Offset(width * 0.8f, centerY))
+            for (step in 1..3) moveTo(0, Offset(width * (0.8f - 0.1f * step), centerY)) // a quick flick: 30% of the width, the fling does the rest
+            up(0)
+        }
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnIdle {
+            assertEquals("the swipe has not settled yet", 0, pager.settledPage)
+            assertEquals("the swipe heads for Library", 1, pager.targetPage)
+        }
+
+        rule.onRoot().performTouchInput { // Photos has slid 30% left, so its left 70% of the screen is still in view
+            // quick, or the swipe settles on Library mid-pinch and Photos leaves the screen
+            down(0, Offset(width * 0.1f, centerY)); down(1, Offset(width * 0.3f, centerY))
+            moveTo(0, Offset(width * 0.19f, centerY), 1); moveTo(1, Offset(width * 0.21f, centerY), 1)
+            up(0); up(1)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertTrue("the pinch must leave the grid alone: $zooms", zooms.isEmpty())
     }
 
     /** Spread the fingers, then slide both down: the grid stays where the spread left it, it does not slide up. */

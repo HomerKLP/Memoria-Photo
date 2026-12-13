@@ -26,11 +26,14 @@ internal object MotionSpec {
     fun <T> scroll(): TweenSpec<T> = tween(scrollMs, easing = ease)
     fun <T> reveal(): TweenSpec<T> = tween(revealMs, easing = ease)
 
-    /** A finger let go, no bounce. The threshold only decides when the spring stops. */
+    /** A finger let go, a small bounce (1.5% past the target). The threshold only decides when the spring stops. */
     fun <T> settle(visibilityThreshold: T? = null): SpringSpec<T> =
-        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
+        spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
 
     /** The viewer's photo, open and close: the same spring both ways, a little stiffer so the viewer leaves quickly. */
     fun photo(): SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 800f, visibilityThreshold = 0.004f)
+
+    /** The photo touches its tile and the tile finishes the bounce (`TileImage`): the same spring in both. */
+    fun landing(): SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 300f, visibilityThreshold = 0.01f)
 }

@@ -90,14 +90,14 @@ fun FavoritesContent(
         }
         // the Select bar floats over the grid, so nothing moves when it comes in
         Box(Modifier.weight(1f)) {
-            MonthSliderBox(grid = grid, months = months, enabled = sel == null, top = monthHeadingHeight(below = 10.dp), modifier = Modifier.fillMaxSize()) {
+            MonthSliderBox(grid = grid, months = months, enabled = sel == null, top = monthHeadingHeight(below = 12.dp), modifier = Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     GridCells.Fixed(3), Modifier.testTag("favoritesGrid"), state = grid,
                     contentPadding = PaddingValues(bottom = if (sel != null) 72.dp else 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     f?.months?.forEach { (month, tiles) ->
-                        stickyHeader(key = month, contentType = "month") { MonthHeading(month, month, grid, below = 10.dp) }
+                        stickyHeader(key = month, contentType = "month") { MonthHeading(month, month, grid, below = 12.dp) }
                         items(tiles, key = { it.id }) { t ->
                             val on = sel != null && t.id in sel
                             TileImage(

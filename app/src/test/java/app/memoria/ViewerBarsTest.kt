@@ -8,6 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -47,5 +53,21 @@ class ViewerBarsTest {
 
     @Test fun lightTheme_close_leavesDarkIcons() {
         assertEquals(APPEARANCE_LIGHT_STATUS_BARS, closeIn(ThemeMode.Light))
+    }
+
+    // The sheet and the bottom bar follow `up`: a bounce under 0 and back made them flip twice (2026-12-13)
+    @Test fun details_flickDownClose_sheetLeavesOnce() {
+        val tile = Tile(1, Uri.parse("content://media/external/images/media/1"), 0L, null)
+        rule.setContent { MemoriaTheme { Viewer(tile.id, listOf(tile), onBack = {}) } }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Details").performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("detailsSheet").performTouchInput { swipeDown(startY = top + 10f, endY = top + height * 0.3f, durationMillis = 40) }
+        val shown = (0 until 90).map {
+            rule.mainClock.advanceTimeByFrame()
+            rule.onAllNodesWithTag("detailsSheet").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("sheet shown per frame: $shown", 1, shown.zipWithNext().count { (a, b) -> a != b })
     }
 }

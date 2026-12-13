@@ -43,15 +43,17 @@ help:
 	@echo "make check       unit + shot-check, no device (the quick gate)"
 
 # No pipes here: a pipe hides gradle's exit code, and a failed build would install the old APK.
+# The app starts with the launcher intent, like the icon: a task made by a plain `am start -n` is not the icon's task,
+# so a tap on the icon later opens a second MainActivity on the grid instead of returning to the open screen.
 install:
 	./gradlew :app:assembleDebug
 	$(ADB) $(PHONE) install -r app/build/outputs/apk/debug/app-debug.apk
-	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity
 
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.
 jump:
-	$(ADB) $(PHONE) shell am start -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
 
 apk:
 	./gradlew :app:assembleRelease
@@ -64,10 +66,10 @@ apk:
 release: apk
 	$(ADB) $(PHONE) install -r $(APK)
 	# A fresh install runs uncompiled, every frame ~2x slower, until Android compiles it overnight; compile it now with the profile.
-	$(ADB) $(PHONE) shell am start -W -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria/.MainActivity
 	$(ADB) $(PHONE) shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n app.memoria/androidx.profileinstaller.ProfileInstallReceiver
 	$(ADB) $(PHONE) shell cmd package compile -f -m speed-profile app.memoria
-	$(ADB) $(PHONE) shell am start -n app.memoria/.MainActivity
+	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria/.MainActivity
 
 # run-as only works on a debug build; checked first so a failed read never overwrites the local copy.
 # The last copy moves to db/prev-<time>/ first: pulling a wiped phone must not replace the only backup.
@@ -99,22 +101,27 @@ emulator:
 	$(ADB) -s $(SERIAL) shell wm density $(DENSITY)
 	@echo "ready: $(SERIAL) at $(DENSITY) density"
 
-# Boots a headless emulator if none is up and closes it again at the end, even on failure or Ctrl-C.
-# The close waits until it is gone, or a run right after sees it still up and waits for it forever.
-# UI_FILTER adds runner arguments; CI sets it to split the run over 4 emulators.
-# T is a regex on "Class#method"; a comma list in `class` runs only its first item.
+# Headless emulator: boots it if needed, closes it after (even on Ctrl-C). One run per emulator, a second waits: the AVD keeps one result XML.
+# T is a regex on "Class#method"; UI_FILTER adds runner arguments (CI splits the run over 4 emulators).
+# 0 tests, or a `testRunFailed`, fails the run: Gradle says BUILD SUCCESSFUL when the emulator dies under it.
+# Only result XMLs newer than the lock dir count: its mtime is the start of this run.
+LAYOUT_LOCK := /tmp/memoria-layout-$(SERIAL).lock
+EADB := $(ADB) -s $(SERIAL)
 layout:
-	@if ! $(ADB) -s $(SERIAL) get-state >/dev/null 2>&1; then \
-		trap '$(ADB) -s $(SERIAL) emu kill >/dev/null 2>&1; while $(ADB) -s $(SERIAL) get-state >/dev/null 2>&1; do sleep 1; done' EXIT; \
-		echo "booting $(AVD) headless..."; \
+	@[ ! -d $(LAYOUT_LOCK) ] || echo "make layout: $(SERIAL) is busy, waiting for $(LAYOUT_LOCK)"; \
+	until mkdir $(LAYOUT_LOCK) 2>/dev/null; do sleep 5; done; \
+	trap '[ -z "$$up" ] || { $(EADB) emu kill; while $(EADB) get-state; do sleep 1; done; } >/dev/null 2>&1; rmdir $(LAYOUT_LOCK)' EXIT; \
+	if ! $(EADB) get-state >/dev/null 2>&1; then \
+		up=1; echo "booting $(AVD) headless..."; \
 		$(EMULATOR) -avd $(AVD) -no-window -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 & \
 	fi; \
-	$(ADB) -s $(SERIAL) wait-for-device; \
-	until [ "$$($(ADB) -s $(SERIAL) shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done; \
-	$(ADB) -s $(SERIAL) shell wm density $(DENSITY); \
-	for i in 1 2 3; do $(ADB) -s $(SERIAL) shell dumpsys window | grep -q isKeyguardShowing=false && break; \
-		$(ADB) -s $(SERIAL) shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 2; dumpsys window | grep -q isKeyguardShowing=true && { input text $(PIN); input keyevent 66; }'; sleep 3; done; \
-	ANDROID_SERIAL=$(SERIAL) ./gradlew $(TASK) $(UI_FILTER) $(if $(T),'-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*($(T)).*')
+	$(EADB) wait-for-device; \
+	until [ "$$($(EADB) shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; \
+	$(EADB) shell 'wm density $(DENSITY); for i in 1 2 3; do dumpsys window | grep -q isKeyguardShowing=false && break; input keyevent 224; wm dismiss-keyguard; sleep 2; dumpsys window | grep -q isKeyguardShowing=true && { input text $(PIN); input keyevent 66; }; sleep 3; done'; \
+	ANDROID_SERIAL=$(SERIAL) ./gradlew $(TASK) $(UI_FILTER) $(if $(T),'-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*($(T)).*') || exit $$?; \
+	r() { find app/build/outputs/androidTest-results/connected -name 'TEST-*.xml' -newer $(LAYOUT_LOCK) -exec grep -l "$$1" {} + | grep -q .; }; \
+	r '<testsuite [^>]*tests="[1-9]' || { echo "make layout: no test ran (the emulator died, or T matches nothing)"; exit 1; }; \
+	! r 'name="testRunFailed"' || { echo "make layout: the run did not finish (INSTRUMENTATION_FAILED or a crash)"; exit 1; }
 
 # The behavior tests that need no device run on the JVM; `make test` runs them too.
 behavior:

@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +14,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.pager.PagerState
@@ -39,16 +46,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.content.Context
+import android.os.Trace
+import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -125,13 +138,23 @@ private fun monthGroups(items: List<TimelineItem>): List<Triple<String, YearMont
 }
 
 /** The timeline as month tiles, or as year tiles when [years] is set. Newest first, like the timeline. */
-fun periods(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>>, years: Boolean, vectors: Map<Long, FloatArray> = emptyMap()): List<Period> {
+fun periods(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>>, years: Boolean, vectors: Map<Long, FloatArray> = emptyMap()): List<Period> = traced("periods") {
     val months = monthGroups(items)
-    return if (years) months.groupBy({ it.second.year }, { it.third }).map { (y, groups) ->
+    if (years) months.groupBy({ it.second.year }, { it.third }).map { (y, groups) ->
         val tiles = groups.flatten()
         Period("y$y", y, y.toString(), tiles.size, pickCovers(tiles, scores, vectors))
     } else months.map { (key, ym, tiles) ->
         Period(key, ym.year, monthOnly.format(ym), tiles.size, pickCovers(tiles, scores, vectors))
+    }
+}
+
+/** Names [block] in a Perfetto trace (`bench/perf.py --trace`). */
+inline fun <T> traced(name: String, block: () -> T): T {
+    Trace.beginSection(name)
+    try {
+        return block()
+    } finally {
+        Trace.endSection()
     }
 }
 
@@ -144,8 +167,10 @@ fun coverPoolIds(items: List<TimelineItem>, scores: Map<Long, Map<String, Float>
 
 /** The tagger vectors of [ids], for [pickCovers]' twin check. A photo with none (not read yet, or unreadable) is never a twin. */
 suspend fun coverVectors(context: Context, ids: Set<Long>): Map<Long, FloatArray> = withContext(Dispatchers.IO) {
-    val dao = Db.get(context).index()
-    ids.chunked(500).flatMap { dao.vectorsOf(Tagger.VERSION, it) }.associate { it.photoId to it.vector }
+    traced("coverVectors") {
+        val dao = Db.get(context).index()
+        ids.chunked(500).flatMap { dao.vectorsOf(Tagger.VERSION, it) }.associate { it.photoId to it.vector }
+    }
 }
 
 /** Item index of [year]'s heading in the months grid: the wordmark, then each newer year's heading and months. */
@@ -196,22 +221,29 @@ fun pinchShown(level: ZoomLevel, scale: Float): Float {
 }
 
 /**
- * A pinch's first finger may have slid the tab pager. Once the second finger cancels that drag, the pager settles
- * on the nearest page (Library, if it went past half), so one frame later this takes it back to the page it left.
+ * A pinch's first finger may have slid the tab pager, or stopped a swipe still settling. Once the second finger cancels that
+ * drag, the pager settles on the nearest page, so one frame later this takes it to [page]: where [Modifier.pagerFingerDown] saw it.
  */
-suspend fun PagerState.backToSettled() {
-    val page = settledPage
+suspend fun PagerState.backToSettled(page: Int) {
     withFrameNanos { }
     scrollToPage(page)
 }
 
+/** As the first finger lands (Initial pass, before the pager reacts), writes the page the pager rests on, or flings to, into [page]. */
+fun Modifier.pagerFingerDown(pager: PagerState, page: IntArray): Modifier = pointerInput(pager) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        page[0] = if (pager.isScrollInProgress) pager.targetPage else pager.settledPage
+    }
+}
+
 /**
  * A two-finger pinch, caught on the Initial pass: the grid and the tab pager never see those fingers (one finger stays theirs).
- * [onStart] gives the scale the pinch starts from (a settling spring may still be running), [onScale] the scale since then and the
+ * [enabled] is asked at every event, so it may read state that is not Compose state. [onStart] gives the scale the pinch starts from (a settling spring may still be running), [onScale] the scale since then and the
  * middle of the fingers (0 to 1 of the size) at every move, [onEnd] the last scale and its speed per second.
  */
 @Composable
-fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, Offset) -> Unit, onEnd: (Float, Float) -> Unit): Modifier {
+fun Modifier.pinchZoom(enabled: () -> Boolean, onStart: () -> Float, onScale: (Float, Offset) -> Unit, onEnd: (Float, Float) -> Unit): Modifier {
     val start by rememberUpdatedState(onStart)
     val scaled by rememberUpdatedState(onScale)
     val end by rememberUpdatedState(onEnd)
@@ -227,7 +259,7 @@ fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, 
             var ended = false
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (ended || !on || event.changes.count { it.pressed } < 2) {
+                if (ended || !on() || event.changes.count { it.pressed } < 2) {
                     if (!pinching) continue
                     // a finger left: the pinch is over, and the other one is ours until it lifts, or it would slide the tab pager or scroll the grid
                     if (!ended) { ended = true; end(scale, speed) }
@@ -356,6 +388,47 @@ private fun Collage(covers: List<Tile>, layout: Int, onPhoto: ((Tile) -> Unit)?)
                     cell(2, Modifier.weight(1f).fillMaxHeight())
                 }
                 cell(0, Modifier.weight(3f).fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * The Zoom option of the Photos view menu (mockup "Photos, view menu"): a label, then Days, Months and
+ * Years as icons with their names under them; only the highlight is drawn, no fill behind the three. The squares get fewer and bigger as the level zooms out.
+ * The highlight slides to the pick; the menu stays open, so you can step between levels.
+ */
+@Composable
+fun ZoomPicker(level: ZoomLevel, onLevel: (ZoomLevel) -> Unit, modifier: Modifier = Modifier) {
+    val at by animateFloatAsState(level.ordinal.toFloat(), MotionSpec.move(), label = "zoomPicker")
+    Column(modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Zoom", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // no fill behind the three: only the highlight shows
+        Box(Modifier.fillMaxWidth().height(68.dp).padding(4.dp).selectableGroup()) {
+            Box(
+                Modifier.fillMaxWidth(1f / 3).fillMaxHeight()
+                    // one segment wide; the pill moves by the animated position. The tag and the background come after the move, or they stay behind
+                    .layout { m, c -> m.measure(c).let { p -> layout(p.width, p.height) { p.place((at * p.width).roundToInt(), 0) } } }
+                    .testTag("zoomHighlight")
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                for ((to, icon, name) in listOf(
+                    Triple(ZoomLevel.Days, R.drawable.ic_level_days, "Days"),
+                    Triple(ZoomLevel.Months, R.drawable.ic_level_months, "Months"),
+                    Triple(ZoomLevel.Years, R.drawable.ic_level_years, "Years"),
+                )) {
+                    val on = to == level
+                    val tint = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(on, role = Role.RadioButton) { onLevel(to) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    ) {
+                        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = tint)
+                        // the same weight on and off, so the label never changes width
+                        Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = tint)
+                    }
+                }
             }
         }
     }
