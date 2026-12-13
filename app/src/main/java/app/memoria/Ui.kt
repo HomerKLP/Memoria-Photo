@@ -519,7 +519,8 @@ fun MonthSlider(
     val accent = MaterialTheme.colorScheme.primary
     val line = MaterialTheme.colorScheme.outlineVariant
     val on = enabled && (visible || dragging != null)
-    val alpha by animateFloatAsState(if (on) 1f else 0f, MotionSpec.move(), label = "monthSlider")
+    val alpha = animateFloatAsState(if (on) 1f else 0f, MotionSpec.move(), label = "monthSlider")
+    val shown by remember { derivedStateOf { alpha.value > 0.01f } } // the fade redraws; only on/off recomposes
     Box(
         modifier.fillMaxSize().monthSliderDrag(
             months = if (enabled) months.size else 0,
@@ -531,7 +532,7 @@ fun MonthSlider(
     ) {
         content()
         // keep it composed while it fades out, and leave it out entirely when the slider is off
-        if (alpha > 0.01f) BoxWithConstraints(Modifier.fillMaxSize().padding(top = top + sliderTopGap, bottom = sliderBottom + bottom).alpha(alpha)) {
+        if (shown) BoxWithConstraints(Modifier.fillMaxSize().padding(top = top + sliderTopGap, bottom = sliderBottom + bottom).graphicsLayer { this.alpha = alpha.value }) {
             val now = dragging ?: current
             // rail
             Box(
