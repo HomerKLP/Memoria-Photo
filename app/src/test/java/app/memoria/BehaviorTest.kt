@@ -193,7 +193,7 @@ class BehaviorTest {
         assertEquals(ZoomLevel.Months, zoom)
     }
 
-    @Test fun photos_viewButton_pickMonths_zoomsAndClosesTheMenu() {
+    @Test fun photos_viewButton_pickMonths_zoomsAndKeepsTheMenuOpen() {
         var zoom by mutableStateOf(ZoomLevel.Days)
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
 
@@ -204,10 +204,14 @@ class BehaviorTest {
         rule.onNodeWithText("Months").performClick()
         rule.waitForIdle()
         assertEquals(ZoomLevel.Months, zoom)
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        // a tap anywhere else closes it
+        rule.onRoot().performTouchInput { click(Offset(10f, height - 10f)) }
+        rule.waitForIdle()
         rule.onNodeWithText("Zoom").assertDoesNotExist()
     }
 
-    @Test fun photos_viewMenu_pickCurrentLevel_onlyCloses() {
+    @Test fun photos_viewMenu_pickCurrentLevel_changesNothing() {
         val zooms = mutableListOf<ZoomLevel>()
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = PhotoSelection(), zoom = ZoomLevel.Months, onZoom = { zooms += it }) } } }
 
@@ -216,7 +220,7 @@ class BehaviorTest {
         rule.onNodeWithText("Months").performClick()
         rule.waitForIdle()
         assertTrue(zooms.isEmpty())
-        rule.onNodeWithText("Zoom").assertDoesNotExist()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
     }
 
     /** Days to Years skips a level, and the button is still there for the next pick. The scroll itself is a `LayoutJumpTest` case: Robolectric does not apply the grid's scroll request. */
@@ -224,8 +228,8 @@ class BehaviorTest {
         var zoom by mutableStateOf(ZoomLevel.Days)
         rule.setContent { MemoriaTheme { Surface { PhotosContent(monthsOf(false), selection = PhotoSelection(), zoom = zoom, onZoom = { zoom = it }) } } }
 
+        rule.onNodeWithContentDescription("View options").performClick()
         for ((label, level) in listOf("Years" to ZoomLevel.Years, "Months" to ZoomLevel.Months, "Days" to ZoomLevel.Days)) {
-            rule.onNodeWithContentDescription("View options").performClick()
             rule.onNodeWithText(label).performClick()
             rule.waitForIdle()
             assertEquals(level, zoom)

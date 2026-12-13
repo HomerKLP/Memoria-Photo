@@ -43,6 +43,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
@@ -769,6 +770,9 @@ class LayoutJumpTest {
         assertSame("tile with the menu open", tile, rule.onNodeWithTag("tile-1").top())
         rule.onNodeWithText("Days").performClick()
         rule.waitForIdle()
+        rule.onNodeWithText("Zoom").assertIsDisplayed()
+        rule.onRoot().performTouchInput { click(Offset(10f, height - 10f)) }
+        rule.waitForIdle()
         rule.onNodeWithText("Zoom").assertDoesNotExist()
         assertSame("tile after the menu closes", tile, rule.onNodeWithTag("tile-1").top())
     }
@@ -785,8 +789,8 @@ class LayoutJumpTest {
 
         val wordmark = rule.onNodeWithText("Memoria Photo").top()
         val button = rule.onNodeWithContentDescription("View options").top()
+        rule.onNodeWithContentDescription("View options").performClick()
         for (label in listOf("Months", "Years", "Days")) {
-            rule.onNodeWithContentDescription("View options").performClick()
             rule.onNodeWithText(label).performClick()
             rule.waitForIdle()
             assertSame("wordmark at $label", wordmark, rule.onNodeWithText("Memoria Photo").top())

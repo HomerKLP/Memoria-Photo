@@ -87,7 +87,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -590,13 +589,11 @@ fun PhotosContent(
             top = gridTop + barH,
             extra = {
                 ZoomPicker(level, { to ->
-                    if (to == level) viewMenu = false
-                    else {
+                    // the menu stays open; a tap anywhere else closes it
+                    if (to != level) {
                         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         // like a pinch release: zooming out shrinks the grid first, zooming in grows it, then it settles at 1
                         tapZoom(if (to.ordinal > level.ordinal) 1f / TAP_ZOOM else TAP_ZOOM, true) { zoomTo(to) }
-                        // the highlight slides over first (move), then the menu goes
-                        scope.launch { delay(MotionSpec.moveMs.toLong()); viewMenu = false }
                     }
                 })
             },

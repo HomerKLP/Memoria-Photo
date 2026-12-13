@@ -648,7 +648,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Motion: tiles that move and scrolls a finger can interrupt keep Compose's default spring, not a tween (<a href="#motion">Motion, Cost</a>).</p>
+  <p class="latest">Photos view menu: a zoom pick no longer closes it; a tap anywhere else does (<a href="#photos-view-menu">Photos, view menu</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -793,7 +793,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom, then the menu closes. A tap outside, Back or a swipe to Library also closes it.</figcaption>
+      <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom and the menu stays open, so you can step between levels. A tap anywhere else, Back or a swipe to Library closes it.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -2895,7 +2895,7 @@ Photos: …/files/test</div>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
       <li><b>viewer open and close</b>: the photo's window gets rounded corners on the way (up to 20 dp, square at the tile and at full screen), and the page behind it blurs up to 40 px and shrinks 4%. The close ends with the tile bounce (landing).</li>
-      <li><b>tap zoom</b>: a tap that changes the Photos level is a pinch release without the finger. The grid grows to 1.2 about the finger (quick) while the new level crossfades in (swap), then settles to 1. A second tap restarts from where it is. A view menu pick does the same about the middle: zooming out shrinks to 1/1.2 first. The highlight slides over (move), then the menu closes.</li>
+      <li><b>tap zoom</b>: a tap that changes the Photos level is a pinch release without the finger. The grid grows to 1.2 about the finger (quick) while the new level crossfades in (swap), then settles to 1. A second tap restarts from where it is. A view menu pick does the same about the middle: zooming out shrinks to 1/1.2 first. The highlight slides over (move); the menu stays open.</li>
     </ul>
   </article>
 
