@@ -332,6 +332,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
                                         onPinchStart = { scope.launch { tabPager.backToSettled(tabPageAtTouch[0]) } },
+                                        canPinch = { tabPageAtTouch[0] == 0 }, // a swipe to Library leaves the grid alone
                                         away = tabPager.isScrollInProgress || tabPager.currentPage != 0, // a swipe closes the view menu
                                     )
                                     else LibraryScreen(

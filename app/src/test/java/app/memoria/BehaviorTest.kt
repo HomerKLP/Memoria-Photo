@@ -379,7 +379,7 @@ class BehaviorTest {
                 val scope = rememberCoroutineScope()
                 val atTouch = remember { intArrayOf(0) }
                 HorizontalPager(pager, Modifier.fillMaxSize().pagerFingerDown(pager, atTouch)) { page ->
-                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection(), onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }) else Box(Modifier.fillMaxSize())
+                    if (page == 0) PhotosContent(timeline, selection = PhotoSelection(), onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }, canPinch = { atTouch[0] == 0 }) else Box(Modifier.fillMaxSize())
                 }
             } }
         }
@@ -402,6 +402,47 @@ class BehaviorTest {
         rule.waitForIdle()
         assertEquals(0, pager.currentPage)
         assertEquals(0f, pager.currentPageOffsetFraction, 0.001f)
+    }
+
+    /** A swipe from Photos to Library is still settling when a pinch lands on the part of Photos left in view: the grid must not zoom. */
+    @Test fun photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid() {
+        lateinit var pager: PagerState
+        val zooms = mutableListOf<ZoomLevel>()
+        rule.setContent {
+            MemoriaTheme { Surface {
+                pager = rememberPagerState { 2 }
+                val scope = rememberCoroutineScope()
+                val atTouch = remember { intArrayOf(0) }
+                HorizontalPager(pager, Modifier.fillMaxSize().pagerFingerDown(pager, atTouch)) { page ->
+                    if (page == 0) PhotosContent(
+                        timeline, selection = PhotoSelection(), onZoom = { zooms += it },
+                        onPinchStart = { scope.launch { pager.backToSettled(atTouch[0]) } }, canPinch = { atTouch[0] == 0 },
+                    ) else Box(Modifier.fillMaxSize())
+                }
+            } }
+        }
+
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput {
+            down(0, Offset(width * 0.8f, centerY))
+            for (step in 1..3) moveTo(0, Offset(width * (0.8f - 0.1f * step), centerY)) // a quick flick: 30% of the width, the fling does the rest
+            up(0)
+        }
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnIdle {
+            assertEquals("the swipe has not settled yet", 0, pager.settledPage)
+            assertEquals("the swipe heads for Library", 1, pager.targetPage)
+        }
+
+        rule.onRoot().performTouchInput { // Photos has slid 30% left, so its left 70% of the screen is still in view
+            // quick, or the swipe settles on Library mid-pinch and Photos leaves the screen
+            down(0, Offset(width * 0.1f, centerY)); down(1, Offset(width * 0.3f, centerY))
+            moveTo(0, Offset(width * 0.19f, centerY), 1); moveTo(1, Offset(width * 0.21f, centerY), 1)
+            up(0); up(1)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertTrue("the pinch must leave the grid alone: $zooms", zooms.isEmpty())
     }
 
     /** Spread the fingers, then slide both down: the grid stays where the spread left it, it does not slide up. */

@@ -119,16 +119,6 @@ Rest of that run: every screen 0-1.04% janky (Library 1.04, the only one over 1%
 
 Fix idea: build Library one frame after the first (`beyondViewportPageCount` 0, then 1), then `make perf` again. If the cold start drops back, the pager was the cause.
 
-## Pinch on Photos while it slides out to Library
-- Found in the code 2026-12-13, not seen on the phone. Before the pager fix of that day it bounced back to Photos.
-- Steps: flick from Photos to Library, then at once pinch on the left edge, where Photos is still in view.
-- Result: the grid zooms behind the sliding page and the pager ends on Library.
-- Fix idea: turn the pinch off when the page noted at touch (`pagerFingerDown`) is not Photos.
-
-## To check on the phone: pinch right after a page change
-- Tab button: tap Photos on Library, then pinch at once. The pager reports the button's target page, so the 2026-12-13 fix should cover it. No test yet.
-- Viewer: swipe to the next photo, then pinch at once. A zoom sets `zoomed`, which stops the pager, and the next page change resets it. The pager may stop between two photos.
-
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -145,6 +135,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
 
 # Fixed
+- 2026-12-13 A pinch on the part of Photos still in view, while the tab pager slid to Library, zoomed the grid behind the page. The pinch is off when the pager's target at touch is not Photos (`canPinch`); `photos_pinch_duringSwipeToLibrary_doesNotZoomTheGrid`, checked on the phone.
 - 2026-12-12 Photos view menu stayed open under Library after a swipe, and Back closed it unseen. A tab swipe now closes it (`away` from the tab pager); `swipe_withTheViewMenuOpen_closesIt`.
 - 2026-12-11 `NavigationTest#swipe_movesBetweenTabs` failed 3 times (CI 2026-12-03, emulator 2026-12-06 and 12-09): "Search is not displayed" after the swipe back to Photos. The swipe dragged at the screen's center, and once `library load` finished the Albums row sat there; a row keeps horizontal drags, so the tab never flipped. The swipe runs along the top bar now (144 px), and `swipe_afterTheLibraryLoads_movesBetweenTabs` pins the loaded case.
 - 2026-12-09 Grid tiles were the camera's EXIF preview: soft, mirrored, sometimes another frame, so the viewer jumped on open. Each tile is made from the file and saved in the cache folder (`ThumbCacheTest`, `ThumbDiskTest`, `PhotoFileTest`); built, release check open (above).

@@ -239,11 +239,11 @@ fun Modifier.pagerFingerDown(pager: PagerState, page: IntArray): Modifier = poin
 
 /**
  * A two-finger pinch, caught on the Initial pass: the grid and the tab pager never see those fingers (one finger stays theirs).
- * [onStart] gives the scale the pinch starts from (a settling spring may still be running), [onScale] the scale since then and the
+ * [enabled] is asked at every event, so it may read state that is not Compose state. [onStart] gives the scale the pinch starts from (a settling spring may still be running), [onScale] the scale since then and the
  * middle of the fingers (0 to 1 of the size) at every move, [onEnd] the last scale and its speed per second.
  */
 @Composable
-fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, Offset) -> Unit, onEnd: (Float, Float) -> Unit): Modifier {
+fun Modifier.pinchZoom(enabled: () -> Boolean, onStart: () -> Float, onScale: (Float, Offset) -> Unit, onEnd: (Float, Float) -> Unit): Modifier {
     val start by rememberUpdatedState(onStart)
     val scaled by rememberUpdatedState(onScale)
     val end by rememberUpdatedState(onEnd)
@@ -259,7 +259,7 @@ fun Modifier.pinchZoom(enabled: Boolean, onStart: () -> Float, onScale: (Float, 
             var ended = false
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (ended || !on || event.changes.count { it.pressed } < 2) {
+                if (ended || !on() || event.changes.count { it.pressed } < 2) {
                     if (!pinching) continue
                     // a finger left: the pinch is over, and the other one is ours until it lifts, or it would slide the tab pager or scroll the grid
                     if (!ended) { ended = true; end(scale, speed) }

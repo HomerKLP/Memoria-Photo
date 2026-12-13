@@ -192,6 +192,7 @@ fun PhotosScreen(
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true },
     onPinchStart: () -> Unit = {},
+    canPinch: () -> Boolean = { true },
     away: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -294,6 +295,7 @@ fun PhotosScreen(
         zoom = photosZoom,
         onZoom = { photosZoom = it },
         onPinchStart = onPinchStart,
+        canPinch = canPinch,
         away = away,
         scores = covers.first,
         vectors = covers.second,
@@ -323,6 +325,7 @@ fun PhotosContent(
     zoom: ZoomLevel = ZoomLevel.Days, // months and years: one tile each, covers picked by favorite, then `nice` score, then other subjects
     onZoom: (ZoomLevel) -> Unit = {},
     onPinchStart: () -> Unit = {}, // the tab pager goes back to its page: the first finger may have slid it
+    canPinch: () -> Boolean = { true }, // asked at every touch event: false while the tab pager leaves Photos
     away: Boolean = false, // the tab pager is moving or on Library: the view menu closes, and stays closed on the way back
     scores: Map<Long, Map<String, Float>> = emptyMap(),
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
@@ -460,7 +463,7 @@ fun PhotosContent(
             Box(
                 Modifier.weight(1f).fillMaxWidth()
                     .pinchZoom(
-                        enabled = tabs && !selecting && !picker,
+                        enabled = { tabs && !selecting && !picker && canPinch() },
                         onStart = { settling?.cancel(); originSet[0] = false; onPinchStart(); pinchScale },
                         onScale = { s, at ->
                             if (!originSet[0]) { originSet[0] = true; if (pinchScale == 1f) pinchOrigin = TransformOrigin(at.x, at.y) }
