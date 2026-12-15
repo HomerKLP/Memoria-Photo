@@ -30,7 +30,7 @@ internal fun inPerson(face: FloatArray, people: List<FloatArray>): Boolean = peo
 /** YOLO26-M (`docs/objects.md`): person, cat and dog boxes. Reads <app files>/models/objects.tflite. */
 class ObjectDetector(
     context: Context,
-    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.NPU, Accelerator.GPU, Accelerator.CPU),
+    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.GPU, Accelerator.CPU),
 ) : AutoCloseable {
     private val net = Net(liteEnv(context), objectsFiles(context)[0], accelerators)
 
@@ -73,7 +73,7 @@ private fun overlap(a: FloatArray, b: FloatArray): Float {
 
 /**
  * DINOv2-S plus Noodle Gallery's pet layer (`docs/objects.md`): a cat or dog box -> its normalized 512 vector, to tell pets apart.
- * Reads <app files>/models/pets.tflite. No NPU: DINOv2's vectors there are only ~0.93 like the CPU's (GPU 0.996), and pets are few.
+ * Reads <app files>/models/pets.tflite.
  */
 class PetVectors(
     context: Context,

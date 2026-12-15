@@ -11,7 +11,6 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import com.google.ai.edge.litert.Accelerator
-import com.google.ai.edge.litert.BuiltinNpuAcceleratorProvider
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
 import java.io.File
@@ -287,16 +286,15 @@ class Letterbox(image: Bitmap) {
 
 private var env: Environment? = null
 
-/** One LiteRT environment for the app. Its compile cache keeps the NPU builds in the app's cache dir, so only the first load builds them. */
+/** One LiteRT environment for the app, with its compile cache in the app's cache dir. */
 @Synchronized
 fun liteEnv(context: Context): Environment = env ?: context.applicationContext.let {
-    Environment.create(it, BuiltinNpuAcceleratorProvider(it), emptyMap(), true)
+    Environment.create(it, emptyMap(), true)
 }.also { env = it }
 
 /** One model with its input and output buffers, on the first of [accelerators] the phone has and the model runs on. */
 class Net(env: Environment, file: File, accelerators: List<Accelerator>) : AutoCloseable {
-    // Only Qualcomm's NPU plugin is bundled; on other chips an NPU load quietly runs on the CPU (bugs.md).
-    private val model = open(env, file, accelerators.filter { it in env.getAvailableAccelerators() && (it != Accelerator.NPU || Build.SOC_MANUFACTURER == "QTI") })
+    private val model = open(env, file, accelerators.filter { it in env.getAvailableAccelerators() })
     private val inputs = model.createInputBuffers()
     private val outputs = model.createOutputBuffers()
 
@@ -315,7 +313,6 @@ class Net(env: Environment, file: File, accelerators: List<Accelerator>) : AutoC
 private fun open(env: Environment, file: File, accelerators: List<Accelerator>): CompiledModel {
     val on = accelerators.first()
     val options = CompiledModel.Options(on).apply {
-        if (on == Accelerator.NPU) qualcommOptions = CompiledModel.QualcommOptions(htpPerformanceMode = CompiledModel.QualcommOptions.HtpPerformanceMode.BURST)
         if (on == Accelerator.CPU) cpuOptions = CompiledModel.CpuOptions(numThreads = 4) // LiteRT's default is ~3x slower than ONNX Runtime was
     }
     return try {
@@ -333,7 +330,7 @@ private fun open(env: Environment, file: File, accelerators: List<Accelerator>):
  */
 class FacePipeline(
     context: Context,
-    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.NPU, Accelerator.GPU, Accelerator.CPU),
+    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.GPU, Accelerator.CPU),
 ) : AutoCloseable {
     private val models = File(context.getExternalFilesDir(null), "models")
     private val detector = Net(liteEnv(context), File(models, "detector_raw.tflite"), accelerators)
@@ -342,7 +339,7 @@ class FacePipeline(
 
     fun detect(lb: Letterbox): List<Face> {
         // 3 head grids (80, 40, 20 cells a side), each cell 3 anchors x 16: x, y, w, h, score, 10 landmark coords, class.
-        // Decoded here like bench/tflite.py decode: in the model it is 5-D, which the GPU can't run and the NPU builds in ~40 s.
+        // Decoded here like bench/tflite.py decode: in the model it is 5-D, which the GPU can't run.
         val rows = mutableListOf<FloatArray>()
         for ((g, out) in detector.run(lb.input).sortedByDescending { it.size }.withIndex()) {
             val side = 80 shr g

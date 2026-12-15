@@ -2517,7 +2517,6 @@ class BehaviorTest {
     @Test fun devTools_rows_fireTheirCallbacks() {
         var cpu = false
         var gpu = false
-        var npu = false
         var folder = false
         var media = false
         var back = false
@@ -2525,7 +2524,7 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 DevToolsContent(
                     busy = false, numbers = null, log = "Index SUCCEEDED",
-                    onBack = { back = true }, onRunCpu = { cpu = true }, onRunGpu = { gpu = true }, onRunNpu = { npu = true }, onIndexTest = { folder = true },
+                    onBack = { back = true }, onRunCpu = { cpu = true }, onRunGpu = { gpu = true }, onIndexTest = { folder = true },
                     onCheckMedia = { media = true },
                 )
             } }
@@ -2535,8 +2534,6 @@ class BehaviorTest {
         assertTrue(cpu)
         rule.onNodeWithText("Run on GPU").performClick()
         assertTrue(gpu)
-        rule.onNodeWithText("Run on NPU").performClick()
-        assertTrue(npu)
         rule.onNodeWithText("Index test folder").performClick()
         assertTrue(folder)
         rule.onNodeWithText("Check media files").performClick()
@@ -2548,14 +2545,13 @@ class BehaviorTest {
     @Test fun devTools_busy_runRowsDoNothing_indexStillWorks() {
         var cpu = false
         var gpu = false
-        var npu = false
         var folder = false
         var media = false
         rule.setContent {
             MemoriaTheme { Surface {
                 DevToolsContent(
                     busy = true, numbers = null, log = "",
-                    onRunCpu = { cpu = true }, onRunGpu = { gpu = true }, onRunNpu = { npu = true }, onIndexTest = { folder = true },
+                    onRunCpu = { cpu = true }, onRunGpu = { gpu = true }, onIndexTest = { folder = true },
                     onCheckMedia = { media = true },
                 )
             } }
@@ -2563,11 +2559,9 @@ class BehaviorTest {
 
         rule.onNodeWithText("Run on CPU").performClick()
         rule.onNodeWithText("Run on GPU").performClick()
-        rule.onNodeWithText("Run on NPU").performClick()
         rule.onNodeWithText("Check media files").performClick()
         assertFalse(cpu)
         assertFalse(gpu)
-        assertFalse(npu)
         assertFalse(media)
         rule.onNodeWithText("Index test folder").performClick()
         assertTrue(folder)

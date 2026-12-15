@@ -245,10 +245,10 @@ class LayoutJumpTest {
         rule.setContent { MemoriaTheme { Surface { LicensesContent() } } }
 
         val short = rule.onNodeWithText("GPL-3.0").height()
-        val long = rule.onNodeWithText("NPU support · Qualcomm's own license").height()
         val geo = rule.onNodeWithText("Town names, towns of 1,000+ only · CC BY 4.0").height()
-        assertSame("Qualcomm info line", short, long)
+        val reorder = rule.onNodeWithText("Drag to reorder lists · Apache 2.0").height()
         assertSame("GeoNames info line", short, geo)
+        assertSame("Reorderable info line", short, reorder)
     }
 
     @Test fun devTools_numbersLoaded_logStaysPut() {

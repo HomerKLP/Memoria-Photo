@@ -589,7 +589,7 @@ fun Shortcut(icon: Int, name: String, info: String, modifier: Modifier, onClick:
     }
 }
 
-/** Runs models from <app files>/models on photos in <app files>/test, writes results_cpu/gpu/npu.json, tags_*.json when tagger.tflite is there, objects_*.json when objects.tflite and pets.tflite are. */
+/** Runs models from <app files>/models on photos in <app files>/test, writes results_cpu/gpu.json, tags_*.json when tagger.tflite is there, objects_*.json when objects.tflite and pets.tflite are. */
 @Composable
 fun TestScreen(dir: File, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -627,7 +627,6 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
         onBack = onBack,
         onRunCpu = { start(Accelerator.CPU) },
         onRunGpu = { start(Accelerator.GPU) },
-        onRunNpu = { start(Accelerator.NPU) },
         onIndexTest = { index.launch(arrayOf(photos, Manifest.permission.POST_NOTIFICATIONS)) },
         onCheckMedia = {
             busy = true
@@ -654,16 +653,15 @@ fun runTest(context: Context, dir: File, on: Accelerator, log: (String) -> Unit,
     val mode = on.name.lowercase()
     var t = System.nanoTime()
     val ms = { (System.nanoTime() - t) / 1_000_000.0 }
-    val pipeline = if (on == Accelerator.NPU) FacePipeline(context) else FacePipeline(context, listOf(on))
+    val pipeline = FacePipeline(context, listOf(on))
     log("$mode: models loaded in %.0f ms".format(ms()))
     t = System.nanoTime()
-    val tagger = if (!File(File(context.getExternalFilesDir(null), "models"), "tagger.tflite").exists()) null
-        else if (on == Accelerator.NPU) Tagger(context) else Tagger(context, listOf(on))
+    val tagger = if (!File(File(context.getExternalFilesDir(null), "models"), "tagger.tflite").exists()) null else Tagger(context, listOf(on))
     if (tagger != null) log("$mode: tagger loaded in %.0f ms".format(ms()))
     val models = File(context.getExternalFilesDir(null), "models")
     t = System.nanoTime()
-    val objects = if (!File(models, "objects.tflite").exists()) null else if (on == Accelerator.NPU) ObjectDetector(context) else ObjectDetector(context, listOf(on))
-    val pets = if (objects == null || !File(models, "pets.tflite").exists()) null else if (on == Accelerator.NPU) PetVectors(context) else PetVectors(context, listOf(on))
+    val objects = if (!File(models, "objects.tflite").exists()) null else ObjectDetector(context, listOf(on))
+    val pets = if (objects == null || !File(models, "pets.tflite").exists()) null else PetVectors(context, listOf(on))
     if (pets != null) log("$mode: objects and pets loaded in %.0f ms".format(ms()))
     val photos = dir.walk().filter { it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp") }.sorted().toList()
     val results = JSONObject()

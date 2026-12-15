@@ -26,7 +26,7 @@ No cloud. No account. No trackers.
 
 - 🧠 **Knows your people:** finds every face and groups it into people, on its own.
 - 🔒 **Private by design:** photos and faces never leave the phone.
-- ⚡ **Fast on the NPU:** runs on the phone's AI chip, then GPU, then CPU.
+- ⚡ **Fast on the GPU:** runs on the phone's GPU, then CPU. NPU support is paused (see [Speed](#speed)).
 - 💛 **Free and open:** GPL-3.0. No ads, no account, no paid tier.
 
 ## Face recognition
@@ -101,11 +101,13 @@ Known gap: sound in AC-3, E-AC-3 or DTS (some `.mkv` and camcorder files) plays 
 | Face recognition, per photo | ~70 ms | ~85 ms | ~520 ms |
 | Whole photo, opening it included | ~130 ms | ~145 ms | ~580 ms |
 
-A library of 10,000 photos takes about **22 minutes** on the NPU, or about **24 minutes** on the GPU. This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each.
+A library of 10,000 photos takes about **24 minutes** on the GPU (**22 minutes** on the NPU). This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each.
 
 <sub>Measured on a Snapdragon 8 Elite. Your phone may be faster or slower, depending on its chip.</sub>
 
-The NPU is used on Snapdragon 8 Gen 1 to 8 Elite Gen 5. Other phones use the GPU, then the CPU.
+**The NPU column is an old benchmark.** The app no longer ships Qualcomm's closed NPU libraries. They were 60% of the APK (98 MB, now about 38 MB), and the NPU gave wrong or no results on some phones. The app runs on the GPU, then the CPU, the same way on every chip.
+
+Please test it on your phone and open an issue if something fails. If you want a faster scan later, you may be able to download only your chip's NPU library. The benchmark scripts in [`bench/`](bench) are kept for that.
 
 ## Install
 
@@ -157,7 +159,7 @@ The models are made from the original ONNX files by [`bench/tflite.py`](bench/tf
 
 ## Tech
 
-Kotlin · Jetpack Compose · Material 3 · Room · WorkManager · [LiteRT](https://github.com/google-ai-edge/LiteRT) (NPU, GPU, CPU) · Python bench for picking and converting models
+Kotlin · Jetpack Compose · Material 3 · Room · WorkManager · [LiteRT](https://github.com/google-ai-edge/LiteRT) (GPU, CPU) · Python bench for picking and converting models
 
 ## Credits
 
@@ -176,8 +178,4 @@ Full list in [THIRD_PARTY.md](THIRD_PARTY.md). The photos in the screenshot are 
 
 ## License
 
-[GPL-3.0](LICENSE), with one extra permission so the APK can ship Qualcomm's closed NPU libraries:
-
-> **Additional permission under GNU GPL version 3 section 7**
->
-> If you modify this Program, or any covered work, by linking or combining it with the Qualcomm QNN runtime libraries (`com.qualcomm.qti:qnn-runtime`, or a modified version of those libraries), containing parts covered by the terms of the [Qualcomm AI Stack License](https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf), the licensors of this Program grant you additional permission to convey the resulting work.
+[GPL-3.0](LICENSE).
