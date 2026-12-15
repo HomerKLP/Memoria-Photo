@@ -14,6 +14,14 @@ From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an i
 
 Fix ideas: build only the models the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
 
+## A photo edited in another app keeps its old faces and boxes
+
+The index knows a photo only by its MediaStore id. An editor that overwrites the file keeps the id, so no run sees the change. The grid tile does update (`modified` in `Timeline.kt`).
+
+Steps: crop a photo with faces in another gallery app with Save (not Save as copy), open Memoria. Its faces, boxes, tags and cluster stay those of the old picture.
+
+Fix idea: save `DATE_MODIFIED` on the photo row (new DB version). The plan treats a changed one like gone plus new, so the run drops its rows and indexes it again. Rows from before the migration fill in the value without a re-index. Answers and merges on that photo's old faces are lost, as on any re-index.
+
 ## Categories shows a blank page with no categories
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
