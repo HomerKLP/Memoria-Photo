@@ -8,6 +8,15 @@ Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB fil
 record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
+## 2026-12-16: auto-index check at app start (0.20.0)
+
+The open now checks for new photos at once on the IO thread, not 3 s later. Release build, 5 cold starts with no new photos, median. Only start-up was measured: first frame, timeline, the frames since launch with one fling, and the app's Library load.
+
+- Cold start: first frame 153 ms, timeline 238 ms. Earlier builds read 140-184 / 189-230 ms; no A/B on one build (a release build needs the key).
+- Frames since launch, with the first fling: 0.6% janky, p90 8 ms, p99 12 ms. No stutter.
+- Library load at start: 160 ms total.
+- `make perf` breaks on two script issues: the view menu stays open after a pick (fixed in `bench/perf.py`), and the blank-tile check knows only the light page colour (dark mode stops it).
+
 ## 2026-12-13: view menu zoom picks (0.19.0)
 
 `uv run bench/perf.py --zoom --trace`, median of 3 runs on the test phone. Trace of run 1 has `periods`, `zoomTo` and `coverVectors` slices.

@@ -142,6 +142,10 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .dur svg.i { width: 14px; height: 14px; }
 .fav { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .35); display: grid; place-items: center; }
 .fav svg.i { width: 10px; height: 10px; fill: #fff; }
+/* Cluster, opened: the best photo big on top (4:3), the label sits on the photo, so white on dark. Selected, the photo shrinks 8, so the label moves in 8 */
+.cluster-top { aspect-ratio: 4 / 3; margin-bottom: 1px; }
+.best { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; }
+.tile.on .best { left: 16px; bottom: 16px; }
 
 /* Timeline month slider: hidden at the top, fades in while you scroll, drag it to jump to a month */
 .phone.has-slider { position: relative; }
@@ -641,6 +645,7 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-level-days" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></symbol>
   <symbol id="i-level-months" viewBox="0 0 24 24"><rect x="3" y="3" width="8.5" height="8.5" rx="2"/><rect x="12.5" y="3" width="8.5" height="8.5" rx="2"/><rect x="3" y="12.5" width="8.5" height="8.5" rx="2"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="2"/></symbol>
   <symbol id="i-level-years" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
 </svg>
 
@@ -648,12 +653,16 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos view menu: a zoom pick no longer closes it; a tap anywhere else does (<a href="#photos-view-menu">Photos, view menu</a>).</p>
+  <p class="latest">Clustered photos proposed: a cluster tile in the Photos grid, a Group similar photos switch in the view menu, and the opened cluster with its best photo (<a href="#photos-new">Photos</a>, <a href="#cluster">Cluster</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
   <h2>Screens</h2>
   <a href="#page-photos">Photos</a>
+  <div class="sub">
+    <a href="#photos-new">Clustered photos</a>
+    <a href="#cluster">Cluster</a>
+  </div>
   <a href="#page-search">Search</a>
   <a href="#page-viewer">Viewer</a>
   <a href="#page-player">Player</a>
@@ -795,6 +804,53 @@ figure.land { width: calc(760px * var(--z)); }
       </div>
       <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom and the menu stays open, so you can step between levels. A tap anywhere else, Back or a swipe to Library closes it.</figcaption>
     </figure>
+    <figure id="photos-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="scroll" id="photos-new-list"></div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Proposal, Photos with clusters (Days): alike photos (a burst, near copies, the same scene) show as one tile, the best photo, with the stack icon and the count where a video shows its length. A tap opens the cluster. In select mode a cluster tile selects all its photos and the count counts photos. Same tile size, so nothing moves.</figcaption>
+    </figure>
+    <figure id="photos-view-menu-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="appbar" style="padding-left:16px">
+          <div class="wordmark">Memoria <span>Photo</span></div>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn open" aria-label="View options" aria-haspopup="menu" aria-expanded="true"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="scroll" id="photos-new-menu-list"></div>
+        <div class="menu" role="menu" style="min-width:0; top:97px">
+          <div class="opt" role="group" aria-label="Zoom"><b>Zoom</b><div class="seg"><button class="on" aria-pressed="true"><svg class="i"><use href="#i-level-days"/></svg>Days</button><button aria-pressed="false"><svg class="i"><use href="#i-level-months"/></svg>Months</button><button aria-pressed="false"><svg class="i"><use href="#i-level-years"/></svg>Years</button></div></div>
+          <hr>
+          <button class="mi" role="menuitemcheckbox" aria-checked="true"><svg class="i"><use href="#i-stack"/></svg>Group similar photos<span class="switch" style="margin-left:auto" aria-hidden="true"></span></button>
+        </div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Proposal, view menu with a switch under Zoom: Group similar photos, on by default. It changes Days only; Months and Years already show one tile per month or year. Off, the grid shows every photo and the tiles lose their badge.</figcaption>
+    </figure>
      <figure id="photos-access">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
@@ -889,6 +945,39 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Photos, selecting with the top bar hidden: the select bar covers the pinned month. The grid stays under your finger.</figcaption>
+    </figure>
+    <figure id="cluster">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Similar photos</b><span>5 photos · Yesterday</span></div>
+        </div>
+        <div class="scroll" id="cluster-list"></div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Cluster, opened: the best photo big on top, the other photos below in time order. The best one is the photo with the best face quality (eDifFIQA); a cluster with no faces uses its first photo. A tap opens the viewer on this cluster's photos only. The best photo is not chosen by hand.</figcaption>
+    </figure>
+    <figure id="cluster-select">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
+          <div class="title"><b>2 selected</b><span>Similar photos · 6.1 MB</span></div>
+          <button class="text-btn">Select all</button>
+        </div>
+        <div class="scroll" id="cluster-picked"></div>
+        <div class="bottom picking four">
+          <nav>
+            <button class="tab"><span class="pill"><svg class="i"><use href="#i-share"/></svg>Share</span></button>
+            <button class="tab"><span class="pill"><svg class="i"><use href="#i-heart-line"/></svg>Favorite</span></button>
+            <button class="tab"><span class="pill"><svg class="i"><use href="#i-lock"/></svg>Lock</span></button>
+            <button class="tab danger"><span class="pill"><svg class="i"><use href="#i-trash-line"/></svg>Delete</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Cluster, selecting: the same Select bar as every grid. Delete keeps the rest of the cluster; with one photo left, the tile is a plain photo again.</figcaption>
     </figure>
   </div>
 </section>
@@ -2535,10 +2624,9 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set"><div><b>Onest</b><span>All text · SIL OFL 1.1</span></div></div>
           <div class="head"><h3>Libraries</h3></div>
           <div class="set"><div><b>LiteRT</b><span>Runs the models · Apache 2.0</span></div></div>
-          <div class="set"><div><b>Qualcomm QNN libraries</b><span>NPU support · Qualcomm's own license</span></div></div>
           <div class="set"><div><b>AndroidX, Compose, Material</b><span>App code and UI · Apache 2.0</span></div></div>
           <div class="set"><div><b>Kotlin</b><span>Language and runtime · Apache 2.0</span></div></div>
-          <div class="set"><div><b>Reorderable</b><span>Drag to reorder people · Apache 2.0</span></div></div>
+          <div class="set"><div><b>Reorderable</b><span>Drag to reorder lists · Apache 2.0</span></div></div>
           <div class="head"><h3>Models</h3></div>
           <div class="set"><div><b>YOLOv5m-face</b><span>Finds faces · GPL-3.0</span></div></div>
           <div class="set"><div><b>AdaFace IR101</b><span>Face vector · MIT</span></div></div>
@@ -2565,7 +2653,6 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="head"><h3>Models</h3></div>
           <div class="set"><svg class="i"><use href="#i-play"/></svg><div><b>Run on CPU</b><span>Time the models on the test photos</span></div></div>
           <div class="set"><svg class="i"><use href="#i-play"/></svg><div><b>Run on GPU</b><span>Same photos, on the GPU</span></div></div>
-          <div class="set"><svg class="i"><use href="#i-bolt"/></svg><div><b>Run on NPU</b><span>Same photos, on the NPU</span></div></div>
           <div class="head"><h3>Index</h3></div>
           <div class="set"><svg class="i"><use href="#i-folder"/></svg><div><b>Index test folder</b><span>Pictures/MemoriaTest only</span></div></div>
           <div class="head"><h3>Media</h3></div>
@@ -3071,6 +3158,13 @@ const timelineHidden = document.getElementById("timeline-hidden");
 timelineHidden.innerHTML = timeline.innerHTML;
 if (secs[1]) timelineHidden.scrollTop = secs[1].offsetTop + 150;
 document.getElementById("zoom-days-list").innerHTML = timeline.innerHTML;
+// Clusters (proposal): the same days, a few tiles become cluster tiles. Same photo, so only the badge differs.
+for (const id of ["photos-new-list", "photos-new-menu-list"]) {
+  const list = document.getElementById(id);
+  list.innerHTML = timeline.innerHTML;
+  [[0, 2, 3], [1, 3, 5], [2, 7, 12]].forEach(([g, t, n]) => list.querySelectorAll(".grid")[g].children[t]
+    .insertAdjacentHTML("beforeend", `<span class="dur">${n}<svg class="i"><use href="#i-stack"/></svg></span>`));
+}
 document.getElementById("month-demo").scrollTop = 80;
 
 const faces = ["#D9A27F", "#B9876B", "#E0B48A", "#A88C7A", "#C99A86", "#BFA27E", "#D4A99A"];
@@ -3344,6 +3438,11 @@ const pickTiles = (n, on, vids) => Array.from({ length: n }, (_, i) => `<div cla
 const pickMonths = (ms, vids) => ms.map(([m, n, on]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${pickTiles(n, on, vids(n))}</div></section>`).join("");
 fill("videos-picked", pickMonths([["October 2026", 5, [1, 3]], ["September 2026", 7, []]], n => [...Array(n).keys()]));
 fill("favorites-picked", pickMonths([["October 2026", 4, [0, 2]], ["August 2026", 7, [5]]], () => [2]));
+// Cluster, opened and selecting: the best photo on top, 4 more below.
+keepSeed(() => {
+  fill("cluster-list", `<div class="tile cluster-top" style="background:${photo()}"><span class="best">Best</span></div><div class="grid big">${tiles(4)}</div>`);
+  fill("cluster-picked", `<div class="tile cluster-top on" style="background:${photo()}"><span class="sel">${check}</span><span class="best">Best</span></div><div class="grid big">${pickTiles(4, [2], [])}</div>`);
+});
 fill("place-picked", pickMonths([["October 2026", 5, [1]], ["September 2026", 8, [0, 3]]], () => [2]));
 fill("person-picked", document.querySelector("#person .scroll").innerHTML);
 document.querySelector("#person-picked #person-photos").innerHTML = pickMonths([["October 2026", 5, [0, 4]], ["August 2026", 4, [0]], ["March 2026", 3, []]], n => n == 5 ? [3] : n == 4 ? [2] : []);

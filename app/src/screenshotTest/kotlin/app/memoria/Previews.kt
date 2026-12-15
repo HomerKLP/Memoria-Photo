@@ -1187,7 +1187,7 @@ private fun zoomItems(): List<TimelineItem> {
 @Composable
 fun PhotosMonths() = MemoriaTheme { Surface { PhotosContent(remember { zoomItems() }, zoom = ZoomLevel.Months) } }
 
-/** Photos, view menu (mockup "Photos, view menu"): the three-dots button in the top bar, its menu open on Zoom, here on Months. */
+/** Photos, view menu (mockup "Photos, view menu"): the three-dots button in the top bar, its menu open on Zoom and the Group similar photos switch, here on Months. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)
 @Composable
@@ -1195,10 +1195,39 @@ fun PhotosViewMenu() = MemoriaTheme {
     Surface {
         Box {
             PhotosContent(remember { zoomItems() }, selection = PhotoSelection(), zoom = ZoomLevel.Months)
-            Menu(true, onDismiss = {}, top = 64.dp, extra = { ZoomPicker(ZoomLevel.Months, {}) })
+            Menu(true, onDismiss = {}, top = 64.dp, extra = { ZoomPicker(ZoomLevel.Months, {}); GroupSimilarRow(true, {}) })
         }
     }
 }
+
+/** Photos, clusters (mockup "Photos, clusters"): tile 3 stands for photos 3 to 5, with the stack icon and its count. Pairs with photos_groupSimilar_clusterTileSameSize_andSwitchMovesNothingAbove. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosClusters() = MemoriaTheme {
+    fun tile(id: Long) = Tile(id, android.net.Uri.parse("content://media/external/images/media/$id"), 0L, if (id == 7L) 42_000L else null, id == 2L)
+    val heads = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false))
+    val all: List<TimelineItem> = remember { heads + (1L..9L).map { tile(it) } }
+    val grouped: List<TimelineItem> = remember { heads + listOf(tile(1), tile(2), tile(3).copy(stack = listOf(tile(3), tile(4), tile(5))), tile(6), tile(7), tile(8), tile(9).copy(stack = (9L..20L).map { tile(it) })) }
+    Surface { PhotosContent(all, grouped = grouped, selection = PhotoSelection()) }
+}
+
+private fun clusterView(): ClusterView {
+    fun tile(id: Long) = Tile(id, android.net.Uri.parse("content://media/external/images/media/$id"), 1_760_000_000_000L + id, null, id == 2L)
+    return ClusterView(tile(3), listOf(tile(1), tile(2), tile(4), tile(5)))
+}
+
+/** Cluster (mockup "Cluster"): the best photo big with its label, the others below. Pairs with cluster_loadingToLoaded_topBarStaysPut. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun ClusterOpen() = MemoriaTheme { Surface { ClusterContent(remember { clusterView() }) } }
+
+/** Cluster, selecting (mockup "Cluster, selecting"): the best photo and one more picked, the Select bar. Pairs with cluster_selecting_keepsThePhotosPut. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun ClusterSelect() = MemoriaTheme { Surface { ClusterContent(remember { clusterView() }, pick = Pick(setOf(3L, 4L), size = 6_100_000)) } }
 
 /** Photos, years (mockup "Photos, years"): the same tile with the biggest text. */
 @PreviewTest

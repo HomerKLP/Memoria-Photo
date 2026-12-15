@@ -59,6 +59,62 @@ private fun frameSize(w: Int, h: Int): Pair<Int, Int> = when {
     else -> max(1, (640f * w / h).roundToInt()) to 640
 }
 
+/** A video's frames for the index: up to 10 keyframes with their time in ms, the long side 640, and the video's own long side. */
+internal class VideoFrames(val frames: List<Pair<Long, Bitmap>>, val side: Int)
+
+/** The slow part of a video (~156 ms a frame), so the helper thread grabs the next video's frames while the models run on this one. */
+internal fun videoFrames(context: Context, video: MediaPhoto): VideoFrames = MediaMetadataRetriever().use { mmr ->
+    mmr.setDataSource(context, ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, video.id))
+    val length = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+    val vw = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: video.width
+    val vh = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: video.height
+    val rot = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+    val (dstW, dstH) = frameSize(if (rot % 180 == 0) vw else vh, if (rot % 180 == 0) vh else vw)
+    val step = max(3000L, length / 10) // a 30 s video: every 3 s; a 2 min one: every 12 s
+    val times = if (length <= 0) listOf(0L) else (0 until 10).map { it * step }.filter { it < length }
+    // a keyframe, like the bench's --every fallback: seeking to the exact frame is slower and can fail near the end
+    val frames = times.mapNotNull { t -> mmr.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, dstW, dstH)?.let { t to it } }
+    VideoFrames(frames, max(vw, vh))
+}
+
+/** A video's faces and pets from its [v] frames: one row per track. */
+internal fun videoTracks(id: Long, v: VideoFrames, pipeline: FacePipeline, objects: Pair<ObjectDetector, PetVectors>?): List<FaceRow> {
+    val faces = mutableListOf<Tracked>()
+    val pets = mutableListOf<Tracked>()
+    var k = 1f
+    for ((t, frame) in v.frames) {
+        k = if (v.side > 0) v.side.toFloat() / max(frame.width, frame.height) else 1f
+        val lb = Letterbox(frame)
+        val boxes = objects?.first?.detect(lb).orEmpty()
+        val people = boxes.filter { it.cls == PERSON }.map { it.box }
+        if (objects != null) pets += boxes.filter { it.cls != PERSON && it.score >= 0.7f }
+            .map { b -> Tracked(t, b.box, b.score, b.score, objects.second.vector(frame, b.box), faceThumb(frame, b.box)) }
+        // docs/objects.md: no person box, no face; a face counts only inside a person box
+        if (objects == null || people.isNotEmpty()) for (f in pipeline.detect(lb)) {
+            if (objects != null && !inPerson(f.box, people)) continue
+            if (min(f.box[2] - f.box[0], f.box[3] - f.box[1]) * k < 40f) continue
+            pipeline.embed(frame, f)
+            faces += Tracked(t, f.box, f.score, f.quality!!, f.vector!!, faceThumb(frame, f.box))
+        }
+        frame.recycle()
+    }
+    return tracksOf(id, faces, false, k) + tracksOf(id, pets, true, k)
+}
+
+/** One row per track: the best frame by [Tracked.quality] (a tie keeps the earlier one) for the box, score, quality and thumb, and the top-3 vector. [k] scales a frame box to the video's own pixels. */
+private fun tracksOf(photoId: Long, items: List<Tracked>, pet: Boolean, k: Float): List<FaceRow> {
+    if (items.isEmpty()) return emptyList()
+    val order = items.sortedBy { it.t }
+    return averageLinkage(order.map { it.vector }, 0.68f).map { g ->
+        val top = g.map { order[it] }.sortedByDescending { it.quality } // stable: a tie keeps the earlier frame
+        val best = top.first()
+        FaceRow(
+            photoId = photoId, box = FloatArray(4) { best.box[it] * k }, score = best.score, landmarks = FloatArray(0),
+            vector = averageVector(top.take(3).map { it.vector }), quality = best.quality, thumb = best.thumb, pet = pet,
+        )
+    }
+}
+
 /** The mean of [vs], normalized: the top-3 track vector (bench/video.py `tracks`). */
 private fun averageVector(vs: List<FloatArray>): FloatArray {
     val s = FloatArray(vs[0].size)
@@ -72,6 +128,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val dao = Db.get(applicationContext).index()
         val testOnly = inputData.getBoolean("testOnly", false)
+        if (!testOnly) AutoIndex.missed.set(false) // the list below sees every change made so far
         // a video is indexed like a photo from the start (kind video), but with no tagger and no catch-up pass; the test folder has no videos
         val all = if (testOnly) testPhotos(applicationContext) else libraryPhotos(applicationContext) + libraryVideos(applicationContext)
         val total = all.size
@@ -91,6 +148,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (todo.isEmpty() && catchUp.isEmpty()) {
             IndexProgress.finish(applicationContext)
             placePhotos()
+            if (!testOnly) updateClusters(applicationContext, force = plan.gone.isNotEmpty())
             return savePeople() // nothing new, but the grouping code may have changed
         }
         val base = total - todo.size - catchUp.size // photos with every step done, so the bar starts there
@@ -111,6 +169,11 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         var tagCount = 0
         var catchUpCount = 0
         var nextSave = start + 30_000_000_000L
+        val prefetch = Executors.newSingleThreadExecutor() // one thread is enough: HEIC decoding tops out at ~100 ms a photo even on 4 threads
+        fun prepAhead(i: Int): Future<kotlin.Result<Prepared>>? = newPhotos.getOrNull(i)?.let { p ->
+            prefetch.submit(Callable { runCatching { prepare(applicationContext, p, towns, tagging) } })
+        }
+        val firstPrep = prepAhead(0) // the town list (~0.8 s) and the first decode run while the models load
         // a model that won't load is marked, so its photos stop starting runs on their own (AutoIndex); a run with new photos tries it again
         val prefs = applicationContext.getSharedPreferences("index", Context.MODE_PRIVATE)
         val broken = prefs.getStringSet("brokenModels", null).orEmpty().toMutableSet()
@@ -136,20 +199,16 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
         }
         prefs.edit().putStringSet("brokenModels", broken).apply()
-        val prefetch = Executors.newSingleThreadExecutor() // one thread is enough: HEIC decoding tops out at ~100 ms a photo even on 4 threads
         val times = StepTimes()
 
         /** A new photo: its decode runs on the helper thread while the models work on the last one. */
         suspend fun scanPhotos(pipeline: FacePipeline) {
-            fun ahead(i: Int): Future<kotlin.Result<Prepared>>? = newPhotos.getOrNull(i)?.let { p ->
-                prefetch.submit(Callable { runCatching { prepare(applicationContext, p, towns, tagging = tagger != null) } })
-            }
-            var next = ahead(0)
+            var next = firstPrep
             for ((i, photo) in newPhotos.withIndex()) {
                 if (isStopped) break
                 times.start()
                 val ready = next!!.get() // decoded while the last photo ran
-                next = ahead(i + 1)
+                next = prepAhead(i + 1)
                 val tag = tagger?.takeIf { photo.id !in tagged }
                 var vector: FloatArray? = null
                 var boxes: List<ObjectBoxRow>? = null // null: not boxed, the object models are not here
@@ -238,11 +297,17 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
         /** A new video: one row per face or pet track, no tagger and no boxes. */
         suspend fun scanVideos(pipeline: FacePipeline) {
-            for (video in newVideos) {
+            fun ahead(i: Int): Future<kotlin.Result<VideoFrames>>? = newVideos.getOrNull(i)?.let { v ->
+                prefetch.submit(Callable { runCatching { videoFrames(applicationContext, v) } })
+            }
+            var next = ahead(0)
+            for ((i, video) in newVideos.withIndex()) {
                 if (isStopped) break
                 times.start()
+                val ready = next!!.get() // grabbed while the models ran on the last video
+                next = ahead(i + 1)
                 val rows = try {
-                    val r = videoTracks(video, pipeline, objects)
+                    val r = videoTracks(video.id, ready.getOrThrow(), pipeline, objects)
                     times.lap(Step.Video)
                     r
                 } catch (e: Exception) {
@@ -325,6 +390,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         if (isStopped) return Result.success()
         placePhotos()
+        if (!testOnly) updateClusters(applicationContext, force = true)
         return savePeople()
     }
 
@@ -375,56 +441,6 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
      * faces 40 px+ and pets from boxes 0.7+ joined inside the video by vector at 0.68. A row keeps the top-3 vector and the best frame's box, quality and thumb.
      * Boxes come back in the video's own pixels, so the 40 px floor means the same as on a photo (a uniform scale; a rotated video still keeps the sizes right).
      */
-    private fun videoTracks(video: MediaPhoto, pipeline: FacePipeline, objects: Pair<ObjectDetector, PetVectors>?): List<FaceRow> {
-        val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, video.id)
-        val faces = mutableListOf<Tracked>()
-        val pets = mutableListOf<Tracked>()
-        var k = 1f
-        MediaMetadataRetriever().use { mmr ->
-            mmr.setDataSource(applicationContext, uri)
-            val length = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-            val vw = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: video.width
-            val vh = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: video.height
-            val rot = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-            val (dstW, dstH) = frameSize(if (rot % 180 == 0) vw else vh, if (rot % 180 == 0) vh else vw)
-            val step = max(3000L, length / 10) // a 30 s video: every 3 s; a 2 min one: every 12 s
-            val times = if (length <= 0) listOf(0L) else (0 until 10).map { it * step }.filter { it < length }
-            for (t in times) {
-                // a keyframe, like the bench's --every fallback: seeking to the exact frame is slower and can fail near the end
-                val frame = mmr.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, dstW, dstH) ?: continue
-                k = if (max(vw, vh) > 0) max(vw, vh).toFloat() / max(frame.width, frame.height) else 1f
-                val lb = Letterbox(frame)
-                val boxes = objects?.first?.detect(lb).orEmpty()
-                val people = boxes.filter { it.cls == PERSON }.map { it.box }
-                if (objects != null) pets += boxes.filter { it.cls != PERSON && it.score >= 0.7f }
-                    .map { b -> Tracked(t, b.box, b.score, b.score, objects.second.vector(frame, b.box), faceThumb(frame, b.box)) }
-                // docs/objects.md: no person box, no face; a face counts only inside a person box
-                if (objects == null || people.isNotEmpty()) for (f in pipeline.detect(lb)) {
-                    if (objects != null && !inPerson(f.box, people)) continue
-                    if (min(f.box[2] - f.box[0], f.box[3] - f.box[1]) * k < 40f) continue
-                    pipeline.embed(frame, f)
-                    faces += Tracked(t, f.box, f.score, f.quality!!, f.vector!!, faceThumb(frame, f.box))
-                }
-                frame.recycle()
-            }
-        }
-        return tracksOf(video.id, faces, false, k) + tracksOf(video.id, pets, true, k)
-    }
-
-    /** One row per track: the best frame by [Tracked.quality] (a tie keeps the earlier one) for the box, score, quality and thumb, and the top-3 vector. [k] scales a frame box to the video's own pixels. */
-    private fun tracksOf(photoId: Long, items: List<Tracked>, pet: Boolean, k: Float): List<FaceRow> {
-        if (items.isEmpty()) return emptyList()
-        val order = items.sortedBy { it.t }
-        return averageLinkage(order.map { it.vector }, 0.68f).map { g ->
-            val top = g.map { order[it] }.sortedByDescending { it.quality } // stable: a tie keeps the earlier frame
-            val best = top.first()
-            FaceRow(
-                photoId = photoId, box = FloatArray(4) { best.box[it] * k }, score = best.score, landmarks = FloatArray(0),
-                vector = averageVector(top.take(3).map { it.vector }), quality = best.quality, thumb = best.thumb, pet = pet,
-            )
-        }
-    }
-
     /** A cat or dog box with score 0.7+ (surer boxes, fewer strays among the pets) as a pet face: the DINOv2 vector, a picture cut from [small], the box in face pixels. */
     private fun petFace(photoId: Long, b: ObjectBox, small: Bitmap, pets: PetVectors, w: Int, h: Int) = FaceRow(
         photoId = photoId, box = toFull(b.box, small, w, h), score = b.score, landmarks = FloatArray(0),
@@ -471,13 +487,18 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }.getOrNull()
 
-    /** Saves people (see [regroup]); a new [GROUPING_VERSION] regroups everyone once. */
+    /** Saves people (see [regroup]); a new [GROUPING_VERSION] regroups everyone once. No new faces and no fix since the last save: no regroup. */
     private suspend fun savePeople(): Result {
         val prefs = applicationContext.getSharedPreferences("index", Context.MODE_PRIVATE)
+        val db = Db.get(applicationContext)
         val full = prefs.getInt("grouping", 0) != GROUPING_VERSION
-        regroup(Db.get(applicationContext), full = full)
-        if (full) prefs.edit().putInt("grouping", GROUPING_VERSION).apply()
-        peopleSaved.value++
+        val t = System.nanoTime()
+        if (full || prefs.getString("peopleStamp", null) != peopleStamp(db)) {
+            // one transaction: a fix saved right after the regroup changes the next stamp
+            val stamp = db.withTransaction { regroup(db, full = full); peopleStamp(db) }
+            prefs.edit().putInt("grouping", GROUPING_VERSION).putString("peopleStamp", stamp).apply()
+        } else AppLog.i("people unchanged, no regroup (checked in ${(System.nanoTime() - t) / 1_000_000} ms)")
+        peopleSaved.value++ // new tags and towns reload Places, Categories and Search too
         return Result.success()
     }
 

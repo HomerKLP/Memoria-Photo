@@ -72,12 +72,13 @@ object Models {
 
     /**
      * Checks the finished files and gives them their real name; a failed or damaged one is dropped and the row
-     * says Stopped. Hashes up to 176 MB, so off the main thread. True when this call made the models ready.
+     * says Stopped. Hashes up to 176 MB, so off the main thread. True when this call added a model.
      */
     fun settle(context: Context): Boolean {
         val ids = ids(context)
         if (ids.isEmpty()) return false
         val edit = prefs(context).edit()
+        var added = false
         for ((name, id) in ids) {
             val status = manager(context).query(DownloadManager.Query().setFilterById(id))?.use { c ->
                 if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) else null
@@ -86,12 +87,12 @@ object Models {
             if (status != DownloadManager.STATUS_SUCCESSFUL && status != DownloadManager.STATUS_FAILED && status != null) continue
             val part = File(dir(context), "$name.tflite.part")
             val good = status == DownloadManager.STATUS_SUCCESSFUL && sha256(part) == FILES.first { it.name == name }.sha256
-            if (good) part.renameTo(File(dir(context), "$name.tflite")) else edit.putBoolean("stopped", true)
+            if (good) added = part.renameTo(File(dir(context), "$name.tflite")) || added else edit.putBoolean("stopped", true)
             manager(context).remove(id) // deletes the part if it is still there; null status: cleared in the system's Downloads
             edit.remove(name)
         }
         edit.commit()
-        return modelsReady(context)
+        return added
     }
 
     private fun sha256(file: File): String {

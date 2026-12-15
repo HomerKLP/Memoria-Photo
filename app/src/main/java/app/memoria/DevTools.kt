@@ -67,7 +67,6 @@ fun DevToolsContent(
     onBack: () -> Unit = {},
     onRunCpu: () -> Unit = {},
     onRunGpu: () -> Unit = {},
-    onRunNpu: () -> Unit = {},
     onIndexTest: () -> Unit = {},
     onCheckMedia: () -> Unit = {},
 ) {
@@ -76,7 +75,6 @@ fun DevToolsContent(
         SectionHead("Models")
         SettingRow(R.drawable.ic_play, "Run on CPU", "Time the models on the test photos", onRunCpu.takeIf { !busy })
         SettingRow(R.drawable.ic_play, "Run on GPU", "Same photos, on the GPU", onRunGpu.takeIf { !busy })
-        SettingRow(R.drawable.ic_bolt, "Run on NPU", "Same photos, on the NPU", onRunNpu.takeIf { !busy })
         SectionHead("Index")
         SettingRow(R.drawable.ic_folder, "Index test folder", "Pictures/MemoriaTest only", onIndexTest)
         SectionHead("Media")

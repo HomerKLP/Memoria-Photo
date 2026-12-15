@@ -45,11 +45,11 @@ fun waitsForCharger(context: Context) =
 /** Starts, pauses and resumes the index work. Pausing cancels the worker; already-saved photos are skipped on resume. */
 object IndexControl {
     private const val WORK = "index"
-    fun start(context: Context, testOnly: Boolean) {
+    fun start(context: Context, testOnly: Boolean, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         IndexProgress.setTestOnly(context, testOnly)
         IndexProgress.setPaused(context, false)
         WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK, ExistingWorkPolicy.REPLACE,
+            WORK, policy,
             OneTimeWorkRequestBuilder<IndexWorker>().setInputData(workDataOf("testOnly" to testOnly))
                 // unplugging stops the worker, WorkManager starts it again on the next charge
                 .setConstraints(Constraints.Builder().setRequiresCharging(IndexProgress.chargingOnly(context)).build()).build(),
@@ -64,6 +64,9 @@ object IndexControl {
 
 /** Goes up after each savePeople and each fix in the viewer, so Library and People reload. */
 val peopleSaved = MutableStateFlow(0)
+
+/** Goes up when a run saved new clusters, so the Photos grid reads them again. */
+val clustersSaved = MutableStateFlow(0)
 
 /** The last two minutes of a run: "time left" follows them, so a locked phone or one slow photo does not inflate it. */
 internal object IndexSpeed {

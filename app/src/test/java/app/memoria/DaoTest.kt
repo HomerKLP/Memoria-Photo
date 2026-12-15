@@ -1,9 +1,12 @@
 package app.memoria
 
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -243,6 +246,17 @@ class DaoTest {
         assertEquals(emptyMap<Long, Float>(), dao.petPhotos())
     }
 
+    @Test fun clusters_saveOverOldRows_andFaceQualityIsTheSharpestPersonFace() = runBlocking {
+        fun face(id: Long, quality: Float, pet: Boolean = false, notFace: Boolean = false) =
+            FaceRow(id = id, photoId = 1, box = FloatArray(4), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = quality, thumb = ByteArray(0), pet = pet, notFace = notFace)
+        dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera), listOf(face(1, 0.5f), face(2, 0.7f), face(3, 0.99f, pet = true), face(4, 0.95f, notFace = true)))
+        dao.insert(PhotoRow(2, "DCIM/Camera/b.jpg", PhotoKind.camera), emptyList())
+        assertEquals(mapOf(1L to 0.7f), dao.faceQuality()) // no pets, no "Not a face", no row for a photo with no face
+        dao.replaceClusters(emptyList(), listOf(PhotoClusterRow(1, 1, 900), PhotoClusterRow(2, 1, 900)))
+        dao.replaceClusters(listOf(1L), listOf(PhotoClusterRow(2, 2, 850), PhotoClusterRow(3, 2, 850))) // 1 is gone, 2 is saved again, 3 is new
+        assertEquals(listOf(2L to 850, 3L to 850), dao.clusters().sortedBy { it.photoId }.map { it.photoId to it.stamp })
+    }
+
     @Test fun pets_areFacesButNotPhotoFaces() = runBlocking {
         dao.insert(
             PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera),
@@ -256,5 +270,20 @@ class DaoTest {
         assertEquals(listOf(1L, 2L), dao.viewerFaces(1).map { it.id }.sorted()) // the viewer shows pets too
         dao.deletePets(1)
         assertEquals(listOf(1L), dao.faceVecs().map { it.id })
+    }
+
+    @Test fun peopleStamp_changesWithEveryRegroupInput() = runBlocking {
+        fun face(id: Long, photo: Long) = FaceRow(id = id, photoId = photo, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0))
+        suspend fun stamp() = withContext(Dispatchers.IO) { peopleStamp(db) }
+        dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera), listOf(face(1, 1), face(2, 1)))
+        val stamps = mutableListOf(db.withTransaction { peopleStamp(db) }) // the worker takes it inside the regroup's transaction
+        assertEquals(stamps[0], stamp()) // nothing changed: the same stamp
+        dao.answer(AnswerRow(faceId = 2, personFace = 1, yes = true)); stamps += stamp()
+        dao.merge(MergeRow(face = 2, personFace = 1)); stamps += stamp()
+        dao.insertPerson(PersonRow(5, 1, "A", false, null, null)); stamps += stamp()
+        dao.setPerson(listOf(1L), 5); stamps += stamp()
+        dao.notFace(2); stamps += stamp()
+        dao.insert(PhotoRow(2, "DCIM/Camera/b.jpg", PhotoKind.camera), listOf(face(3, 2))); stamps += stamp()
+        assertEquals(stamps.size, stamps.toSet().size)
     }
 }

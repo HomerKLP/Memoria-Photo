@@ -13,7 +13,7 @@ fun taggerFile(context: Context) = File(File(context.getExternalFilesDir(null), 
 /** SigLIP2 B/16 vision side (`docs/tagger.md`): a photo -> its normalized 768 vector, for tags and search. Reads <app files>/models/tagger.tflite. */
 class Tagger(
     context: Context,
-    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.NPU, Accelerator.GPU, Accelerator.CPU),
+    accelerators: List<Accelerator> = if (Build.HARDWARE == "ranchu") listOf(Accelerator.CPU) else listOf(Accelerator.GPU, Accelerator.CPU),
 ) : AutoCloseable {
     private val net = Net(liteEnv(context), taggerFile(context), accelerators)
 

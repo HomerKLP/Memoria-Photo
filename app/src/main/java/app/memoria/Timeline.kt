@@ -18,8 +18,8 @@ import kotlin.math.min
 /** A row of the Photos grid: a month or day [Header], or a [Tile]. */
 sealed interface TimelineItem
 
-/** A photo or video in the timeline. duration is set for videos only. favorite is MediaStore's own flag. motion: a photo with its clip inside. modified: MediaStore's DATE_MODIFIED in seconds, so an edited file is a new thumbnail. real: the file has an EXIF date (MediaStore's DATE_TAKEN) and is not in a Screenshots folder, so chat images, memes and screenshots are not; set by the timeline only. */
-data class Tile(val id: Long, val uri: Uri, val date: Long, val duration: Long?, val favorite: Boolean = false, val vault: Boolean = false, val motion: Boolean = false, val modified: Long = 0, val real: Boolean = true) : TimelineItem
+/** A photo or video in the timeline. duration is set for videos only. favorite is MediaStore's own flag. motion: a photo with its clip inside. stack: the cluster this tile stands for in the Days grid (its photos, oldest first, this one among them); empty for a plain photo. modified: MediaStore's DATE_MODIFIED in seconds, so an edited file is a new thumbnail. real: the file has an EXIF date (MediaStore's DATE_TAKEN) and is not in a Screenshots folder, so chat images, memes and screenshots are not; set by the timeline only. */
+data class Tile(val id: Long, val uri: Uri, val date: Long, val duration: Long?, val favorite: Boolean = false, val vault: Boolean = false, val motion: Boolean = false, val modified: Long = 0, val real: Boolean = true, val stack: List<Tile> = emptyList()) : TimelineItem
 
 /** The folder of a screenshot or a screen recording, on any storage (`DCIM/Screenshots/`, `Pictures/Screenshots/`). */
 fun isScreenshotPath(relativePath: String?): Boolean = relativePath?.contains("screenshots", ignoreCase = true) == true

@@ -22,10 +22,11 @@ KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 VERSION := $(shell sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 APK := app/build/outputs/apk/release/memoria-$(VERSION).apk
 
-.PHONY: help install jump apk release pull-db push-models push-media test mockup screenshots shot-check emulator layout behavior perf check
+.PHONY: help install wifi jump apk release pull-db push-models push-media test mockup screenshots shot-check emulator layout behavior perf check
 
 help:
 	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone (USB, else Wi-Fi), open it (stops if the build fails)"
+	@echo "make wifi        phone missing from adb devices over Wi-Fi: restart the adb server (the pair survives, no re-pairing)"
 	@echo "make apk         build release, sign with the release key (asks its password), check the signer; the file to publish"
 	@echo "make release     make apk, then install on the phone, compile with the profile, open (for speed checks, keeps the data)"
 	@echo "make pull-db     copy the debug app's DB (+ -wal, -shm) to testdata/out/db/; the last copy moves to db/prev-<time>/"
@@ -49,6 +50,14 @@ install:
 	./gradlew :app:assembleDebug
 	$(ADB) $(PHONE) install -r app/build/outputs/apk/debug/app-debug.apk
 	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity
+
+# The phone gone from `adb devices` over Wi-Fi: a stale adb server loses mDNS discovery, so the pair looks lost.
+# A restart finds it again; the pair survives. Android Studio shares the server and starts a new one on its next command.
+wifi:
+	$(ADB) kill-server
+	$(ADB) start-server
+	@for i in $$(seq 15); do $(ADB) devices | awk '$$2=="device"' | grep -q . && break; sleep 1; done
+	@$(ADB) devices
 
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.

@@ -6,10 +6,22 @@ Style: one-line description, steps to reproduce, fix ideas. Code paths only when
 
 From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
 
-- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
+- Models: fixed 2026-12-16, the GPU programs are saved to disk; load 4.7 s to 1.5 s (`decisions.md`).
+- Videos: fixed 2026-12-16, the helper thread grabs the next video's frames while the models run on this one: 2.1 s to 1.35 s a video, same output (`decisions.md`). Left: frames (~1.2 s) now set the pace; a second grab thread would bring it to the models' ~0.9 s.
+- Full decode for faces: 36 ms a photo. Bench 2026-12-16 (173 library JPEGs with faces, 9.6 MP, faces 28% of the photo): full decode 79 ms, `ImageDecoder.setCrop` 68 ms, `BitmapRegionDecoder` 29 ms (no file turn, scales by halves only). ~10% of a full run, nothing a small run notices: skipped for now (the user's call).
+- Start: fixed 2026-12-16. A run started ~3.7 s after the app opened (3 s quiet wait, 1 s poll, then the check). Now the check runs at once and the first photo's decode and town list overlap the model load (`decisions.md`).
+- Save people: fixed 2026-12-16. Every run regrouped all faces (0.4-0.7 s), even one with no new faces. A hash of what the regroup reads (`peopleStamp`: faces, answers, merges, people) now skips it when nothing changed: a 53-65 ms check on the test phone.
 - Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
 
-Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
+Fix ideas: build only the models the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
+
+## A photo edited in another app keeps its old faces and boxes
+
+The index knows a photo only by its MediaStore id. An editor that overwrites the file keeps the id, so no run sees the change. The grid tile does update (`modified` in `Timeline.kt`).
+
+Steps: crop a photo with faces in another gallery app with Save (not Save as copy), open Memoria. Its faces, boxes, tags and cluster stay those of the old picture.
+
+Fix idea: save `DATE_MODIFIED` on the photo row (new DB version). The plan treats a changed one like gone plus new, so the run drops its rows and indexes it again. Rows from before the migration fill in the value without a re-index. Answers and merges on that photo's old faces are lost, as on any re-index.
 
 ## Categories shows a blank page with no categories
 
@@ -17,17 +29,17 @@ Seen on an emulator with no tagger model: the bar says "0 categories" and the pa
 
 ## No pets on another phone (Snapdragon 8 Gen 3)
 
-Seen 2026-10-31 on another phone, release 0.4.0, fresh install, scan done: the Pets category shows the owner's cat, but People & pets has no pet. The same owner's photos (sent over a messenger) on the test phone's debug app give the owner's cat (64 photos, box scores 0.73-0.99, mean 0.91) and a stray (8 photos), so the 0.7 box cut and the 6-photo rule are not the cause. No code path differs by phone.
+Since 2026-12-15 the app has no NPU libs (`decisions.md`): if the pets show on a build without them, the NPU was the cause. Seen 2026-10-31 on another phone, release 0.4.0, fresh install, scan done: the Pets category shows the owner's cat, but People & pets has no pet. The same owner's photos (sent over a messenger) on the test phone's debug app give the owner's cat (64 photos, box scores 0.73-0.99, mean 0.91) and a stray (8 photos), so the 0.7 box cut and the 6-photo rule are not the cause. No code path differs by phone.
 
 The models are downloaded. A model falls back to the next chip only when it fails to load (`open` in `Faces.kt`); errors while it runs and wrong numbers get no fallback. Likely causes (that chip: HTP V75 NPU, Adreno 750 GPU; only the test phone's 8 Elite was checked):
 - `pets.tflite` loads but throws on each run: in the main loop the whole photo becomes an error, so it loses its pets, its boxes and its faces. Only photos whose best cat box is 0.5-0.7 (no pet run) keep boxes, which fits a Pets category with no pets. Logcat shows `index <id>` errors.
 - A model runs with no error but gives wrong numbers: YOLO26-M cat scores under 0.7 but over 0.5, or broken pet vectors that never group. Logcat shows nothing.
 
 Steps to find out (the phone in hand):
-1. USB, take a new photo of the cat so a scan runs, then `adb logcat -d -s Memoria`: "objects.tflite on NPU/GPU/CPU", "pets.tflite on ...", "object models not loaded", "box <id>" errors.
-2. If the models load: install the debug build next to the release (own data, the release app is untouched), push a few cat photos to its `test/`, Dev tools Run on NPU, GPU and CPU, compare each `objects_<mode>.json` with `uv run bench/objects.py phone`.
+1. USB, take a new photo of the cat so a scan runs, then `adb logcat -d -s Memoria`: "objects.tflite on GPU/CPU", "pets.tflite on ...", "object models not loaded", "box <id>" errors.
+2. If the models load: install the debug build next to the release (own data, the release app is untouched), push a few cat photos to its `test/`, Dev tools Run on GPU and CPU, compare each `objects_<mode>.json` with `uv run bench/objects.py phone`.
 
-Fix ideas: wait for the phone (the user's call, no self-check at load). If one chip is wrong, skip it for that model, as `PetVectors` skips the NPU. If the pet model throws, keep the photo's faces and boxes and skip only the pet.
+Fix ideas: wait for the phone (the user's call, no self-check at load). If one chip is wrong, skip it for that model. If the pet model throws, keep the photo's faces and boxes and skip only the pet.
 
 ## HDR video lights up slower and looks dimmer than in the phone's player
 - Seen 2026-11-15, same HLG clip: both reach the same panel peak (654 nits, SurfaceFlinger `displayBrightnessNits`), but the phone's player gets there in ~0.5 s, ours in ~4.5 s, and the user sees the phone's player brighter.
@@ -185,3 +197,9 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-02 Photos and Favorites without access: after two no's Android stopped asking, so "Allow access" did nothing. The shared empty screen now says Open settings then and opens the app's settings page; access is checked again on return.
 - 2026-12-13 Photos: the first zoom to Months after a cold start changed the covers 3 times in ~100 ms (near-twin photos, a blank tile, the final photos), because the tagger vectors loaded at that zoom. They load when the timeline does now (checked on the debug build with screen recordings). Left: `periods` runs 3 times on the main thread per pick (6 to 13 ms, one late frame); see `docs/perf.md`.
 - 2026-12-13 Photos: a pinch right after a quick swipe from Library sent the tab pager back to Library. The swipe was still settling, so the pager still counted Library as its page. `pagerFingerDown` (`Periods.kt`) now notes the page it heads for when a finger lands (`BehaviorTest`, red first).
+- 2026-12-15 A pet merge undid itself at the next regroup. A pet's main picture can be one the user moved to it in the viewer; the grouping leaves answered pictures out, so the merge found nothing. `groupPets` now follows the picture's Yes to the picture it joined (`PeopleLogicTest`). A picture moved later onto such a pet (its Yes points at the moved main picture) was dropped the same way; fixed too. Not on the phone yet.
+- 2026-12-15 Clusters: a photo the tagger could not read (an empty vector) crashed the cluster pass when a readable photo of its day came next. The run failed before People were saved and before the stamp, so every app open ran it again. `findClusters` treats an empty vector like none (`ClustersTest`, red first). Not on the phone yet.
+- 2026-12-15 Clusters: a photo whose day changed (its date or the phone's time zone) stayed in its old group, and a group's other photos left their own day's grid. `groupClusters` now stacks only the photos in the best photo's day (`ClustersTest`, red first).
+- 2026-12-15 Photos: the viewer swiped onto a photo inside a group tile left the grid where it was, and closing had no shrink back. A group tile is now the spot of all its photos (`TileImage`), and `FollowViewer` scrolls to it (`BehaviorTest`, red first).
+- 2026-12-15 Photos: a motion photo as a group's tile drew its icon over the count, in the same corner. A group tile shows only the count, as in the mockup (`BehaviorTest`, red first).
+- 2026-12-16 Settings: a photo added while Settings was open made the Scan row say "4820 of 4820" during its run. The total loaded once per open; it now reloads when a run starts and ends (`Settings.kt`, checked on the phone, no test: the user's call).

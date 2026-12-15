@@ -154,9 +154,13 @@ fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges
     // A video pet never starts one that way either: it never shows, so no answer can point at it.
     val own = fixed.filter { it.kind != PhotoKind.video && yes[it.id] == it.id }.map { it.id }.toSet()
     val groups = (averageLinkage(pets.map { it.vector }, 0.68f).map { g -> g.map { pets[it] } } + fixed.filter { it.id in own }.map { listOf(it) }).toMutableList()
+    // a main picture the user moved here is not in the linkage: follow its Yes to the picture it joined
+    fun home(face: Long): Long { var f = face; repeat(fixed.size) { f = yes[f]?.takeIf { it != f } ?: return f }; return f }
     for (m in merges) {
-        val a = groups.indexOfFirst { g -> g.any { it.id == m.personFace } }
-        val b = groups.indexOfFirst { g -> g.any { it.id == m.face } }
+        val root = home(m.personFace)
+        val other = home(m.face)
+        val a = groups.indexOfFirst { g -> g.any { it.id == root } }
+        val b = groups.indexOfFirst { g -> g.any { it.id == other } }
         if (a < 0 || b < 0 || a == b) continue
         groups[a] = groups[a] + groups[b]
         groups.removeAt(b)
@@ -176,7 +180,8 @@ fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges
         shown.removeAt(b)
     }
     // the main picture comes before the moved ones, so a pet keeps the main picture its answers point to
-    val base = (shown + made).map { g -> g + fixed.filter { f -> f.id !in own && g.any { it.id == yes[f.id] } } }
+    val joins = yes.mapValues { home(it.value) }
+    val base = (shown + made).map { g -> g + fixed.filter { f -> f.id !in own && g.any { it.id == joins[f.id] } } }
     // a video pet joins the closest pet whose average distance to its pictures is within 0.68
     val n = base.firstOrNull()?.firstOrNull()?.vector?.size ?: 0
     val sums = base.map { g -> FloatArray(n).also { m -> g.forEach { f -> for (k in f.vector.indices) m[k] += f.vector[k] } } }

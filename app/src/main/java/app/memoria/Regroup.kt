@@ -1,6 +1,7 @@
 package app.memoria
 
 import androidx.room.withTransaction
+import java.security.MessageDigest
 
 /**
  * The old person whose faces overlap this new group the most, if it kept at least half of them.
@@ -84,4 +85,27 @@ internal fun faceWrites(old: Map<Long, Long?>, oldNear: Set<Long>, now: Map<Long
     for ((id, person) in now) if (old[id] != person) moved.getOrPut(person) { mutableListOf() } += id
     val left = old.filter { (id, person) -> person != null && id !in now }.keys.toList()
     return FaceWrites(moved, left, (near - oldNear).toList(), (oldNear - near).toList())
+}
+
+/**
+ * What [regroup] reads, as one hash: faces with their person and photo kind, answers, merges and people.
+ * The same stamp as after the last save means a regroup would save the same people. Blocking: call it off the main thread.
+ */
+fun peopleStamp(db: Db): String {
+    val sha = MessageDigest.getInstance("SHA-256")
+    for (sql in listOf(
+        "SELECT f.id, f.photoId, f.personId, f.nearSure, f.pet, p.kind FROM face f JOIN photo p ON p.id = f.photoId WHERE NOT f.notFace ORDER BY f.id",
+        "SELECT faceId, personFace, yes FROM answer ORDER BY rowid",
+        "SELECT face, personFace FROM merged ORDER BY rowid",
+        "SELECT * FROM person ORDER BY id",
+    )) {
+        db.query(sql, null).use { c ->
+            while (c.moveToNext()) {
+                for (i in 0 until c.columnCount) sha.update("${c.getString(i)}|".toByteArray())
+                sha.update('\n'.code.toByte())
+            }
+        }
+        sha.update('#'.code.toByte())
+    }
+    return sha.digest().joinToString("") { "%02x".format(it) }
 }

@@ -26,7 +26,7 @@ No cloud. No account. No trackers.
 
 - 🧠 **Knows your people:** finds every face and groups it into people, on its own.
 - 🔒 **Private by design:** photos and faces never leave the phone.
-- ⚡ **Fast on the NPU:** runs on the phone's AI chip, then GPU, then CPU.
+- ⚡ **Fast on the GPU:** runs on the phone's GPU, then CPU. NPU support is paused (see [Speed](#speed)).
 - 💛 **Free and open:** GPL-3.0. No ads, no account, no paid tier.
 
 ## Face recognition
@@ -60,6 +60,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 ## Features
 
 - **Photos:** timeline by day and month, month slider, select many with a drag. Pinch to zoom out to months and years, one collage tile each, or pick the level from the top bar menu.
+- **Similar photos:** a burst or near copies show as one tile in the grid, with the best photo (the sharpest face) on top. A tap opens them all; the top bar menu turns it off.
 - **Viewer:** zoom, swipe, details (date, time zone, place, camera, people and pets; for a video its size, frame rate, HDR, codec and sound). The viewer turns with the phone — photos and videos fill a sideways screen — while the grids stay portrait.
 - **Video:** plays in the viewer, with a seek bar, double tap ±5 s, and hold for 2x speed. HDR clips play in an HDR window.
 - **Motion photos:** an icon on the tile, and a hold on the photo plays its short clip. Separate clip copies stay hidden.
@@ -72,7 +73,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Locked folder:** photos and videos move into encrypted storage that only the phone's fingerprint or PIN opens.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
+- **Dark theme:** a soft warm brown, easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
 
@@ -101,11 +102,13 @@ Known gap: sound in AC-3, E-AC-3 or DTS (some `.mkv` and camcorder files) plays 
 | Face recognition, per photo | ~70 ms | ~85 ms | ~520 ms |
 | Whole photo, opening it included | ~130 ms | ~145 ms | ~580 ms |
 
-A library of 10,000 photos takes about **22 minutes** on the NPU, or about **24 minutes** on the GPU. This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each.
+A library of 10,000 photos takes about **24 minutes** on the GPU (**22 minutes** on the NPU). This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each.
 
 <sub>Measured on a Snapdragon 8 Elite. Your phone may be faster or slower, depending on its chip.</sub>
 
-The NPU is used on Snapdragon 8 Gen 1 to 8 Elite Gen 5. Other phones use the GPU, then the CPU.
+**The NPU column is an old benchmark.** The app no longer ships Qualcomm's closed NPU libraries. They were 60% of the APK (98 MB, now about 38 MB), and the NPU gave wrong or no results on some phones. The app runs on the GPU, then the CPU, the same way on every chip.
+
+Please test it on your phone and open an issue if something fails. If you want a faster scan later, you may be able to download only your chip's NPU library. The benchmark scripts in [`bench/`](bench) are kept for that.
 
 ## Install
 
@@ -157,7 +160,7 @@ The models are made from the original ONNX files by [`bench/tflite.py`](bench/tf
 
 ## Tech
 
-Kotlin · Jetpack Compose · Material 3 · Room · WorkManager · [LiteRT](https://github.com/google-ai-edge/LiteRT) (NPU, GPU, CPU) · Python bench for picking and converting models
+Kotlin · Jetpack Compose · Material 3 · Room · WorkManager · [LiteRT](https://github.com/google-ai-edge/LiteRT) (GPU, CPU) · Python bench for picking and converting models
 
 ## Credits
 
@@ -176,8 +179,4 @@ Full list in [THIRD_PARTY.md](THIRD_PARTY.md). The photos in the screenshot are 
 
 ## License
 
-[GPL-3.0](LICENSE), with one extra permission so the APK can ship Qualcomm's closed NPU libraries:
-
-> **Additional permission under GNU GPL version 3 section 7**
->
-> If you modify this Program, or any covered work, by linking or combining it with the Qualcomm QNN runtime libraries (`com.qualcomm.qti:qnn-runtime`, or a modified version of those libraries), containing parts covered by the terms of the [Qualcomm AI Stack License](https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf), the licensors of this Program grant you additional permission to convey the resulting work.
+[GPL-3.0](LICENSE).
