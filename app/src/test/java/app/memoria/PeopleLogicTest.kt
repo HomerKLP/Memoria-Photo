@@ -263,6 +263,27 @@ class PeopleLogicTest {
         assertEquals(listOf((1L..6L).toSet(), setOf(7L), (11L..16L).toSet()), ids(groupPets(cat + dog, listOf(AnswerRow(7, 1, false), AnswerRow(7, 7, true)))))
     }
 
+    @Test fun aPetMergeHolds_whenTheMainPictureWasMovedHereByAnAnswer() {
+        // picture 7 is the best of the cat, moved to it in the viewer (Yes to picture 1, No to the dog's main picture)
+        val cat = (1L..6L).map { pet(it, it, 1f, 0f) } + FaceVec(7, 7, floatArrayOf(0f, 0f, 50f, 50f), floatArrayOf(1f, 0f), 0.95f, PhotoKind.camera, null, pet = true)
+        val dog = (11L..16L).map { pet(it, it, 0f, 1f) }
+        val answers = listOf(AnswerRow(7, 11, false), AnswerRow(7, 1, true))
+        val (a, b) = groupPets(cat + dog, answers).sortedBy { p -> p.faces.minOf { it.id } }
+        assertEquals(7L, a.main.id)
+        // the row Merge writes: both main pictures
+        val merge = MergeRow(mergeRoot(b, emptyList()), mergeRoot(a, emptyList()))
+        assertEquals(13, groupPets(cat + dog, answers, listOf(merge)).single().faces.size)
+    }
+
+    @Test fun aPictureMovedOntoAMovedMainPicture_stillJoinsThePet() {
+        // 7 was moved to the cat and is its best picture; 8 was moved later, so its Yes points at 7, not at 1
+        val cat = (1L..6L).map { pet(it, it, 1f, 0f) } + FaceVec(7, 7, floatArrayOf(0f, 0f, 50f, 50f), floatArrayOf(1f, 0f), 0.95f, PhotoKind.camera, null, pet = true)
+        val dog = (11L..16L).map { pet(it, it, 0f, 1f) }
+        val answers = listOf(AnswerRow(7, 11, false), AnswerRow(7, 1, true), AnswerRow(8, 11, false), AnswerRow(8, 7, true))
+        val pets = groupPets(cat + pet(8, 8, 0f, 1f) + dog, answers)
+        assertEquals(8, pets.first { p -> p.faces.any { it.id == 1L } }.faces.size)
+    }
+
     @Test fun aPersonAndAPetNeverMerge() {
         val person = face(1, 1).let { Person(listOf(it), it) }
         val cat = pet(2, 2, 1f, 0f).let { Person(listOf(it), it) }
