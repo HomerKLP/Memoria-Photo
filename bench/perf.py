@@ -222,8 +222,9 @@ def measure(rows, name, action, reset=True):
 
 
 def pick(rows, name, level):
-    """Opens the view menu and picks [level]. Only the pick's frames go to row [name], not the menu opening."""
-    tap_text("View options", "content-desc", cache=True)
+    """Picks [level] in the view menu, which stays open after a pick. Only the pick's frames go to row [name], not the menu opening."""
+    if 'text="Zoom"' not in screen():
+        tap_text("View options", "content-desc", cache=True)
     if name:
         measure(rows, name, lambda: tap_text(level, cache=True))
     else:
@@ -247,6 +248,8 @@ def run(rows, trace=False, zoom_only=False):
     pick(rows, "Days > Months, after cold start", "Months")
     pick(rows, "Months > Years", "Years")
     pick(rows, "Years > Months", "Months")
+    sh("input keyevent KEYCODE_BACK")  # closes the menu, so the fling scrolls
+    time.sleep(1)
     measure(rows, "Months, scroll", fling)
     to_top()
     pick(rows, "Months > Days", "Days")
