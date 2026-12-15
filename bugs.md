@@ -6,10 +6,10 @@ Style: one-line description, steps to reproduce, fix ideas. Code paths only when
 
 From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
 
-- Models: every run opens 6 `.tflite` files and closes them again, 1.4-2.9 s (`models loaded in`). 90%+ of runs in the log are 1-8 photos and take 1-3 s, so a typical run is mostly loading.
+- Models: fixed 2026-12-16, the GPU programs are saved to disk; load 4.7 s to 1.5 s (`decisions.md`).
 - Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
 
-Fix ideas: keep the six models in a process-scoped holder with an idle timeout (60 s), and build only the ones the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
+Fix ideas: build only the models the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
 
 ## Categories shows a blank page with no categories
 

@@ -285,23 +285,47 @@ class Letterbox(image: Bitmap) {
 }
 
 private var env: Environment? = null
+private var gpuCache: File? = null
 
 /** One LiteRT environment for the app, with its compile cache in the app's cache dir. */
 @Synchronized
 fun liteEnv(context: Context): Environment = env ?: context.applicationContext.let {
+    gpuCache = gpuCacheDir(it)
     Environment.create(it, emptyMap(), true)
 }.also { env = it }
 
+/** The folder for compiled GPU programs. A new install or system update gets a new folder, so a new LiteRT or GPU driver never reads old ones. */
+private fun gpuCacheDir(context: Context): File {
+    val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    val dir = File(context.cacheDir, "gpu-$installed-${Build.FINGERPRINT.hashCode().toUInt()}")
+    context.cacheDir.listFiles { f -> f.name.startsWith("gpu-") && f != dir }?.forEach { it.deleteRecursively() }
+    // the NPU's compiled models (~480 MB), unused since the NPU libs went on 2026-12-15
+    listOf("detector", "detector_raw", "recognizer", "quality", "tagger", "objects", "pets").forEach { File(context.cacheDir, it).deleteRecursively() }
+    return dir.apply { mkdirs() }
+}
+
 /** One model with its input and output buffers, on the first of [accelerators] the phone has and the model runs on. */
-class Net(env: Environment, file: File, accelerators: List<Accelerator>) : AutoCloseable {
-    private val model = open(env, file, accelerators.filter { it in env.getAvailableAccelerators() })
-    private val inputs = model.createInputBuffers()
-    private val outputs = model.createOutputBuffers()
+class Net(private val env: Environment, private val file: File, accelerators: List<Accelerator>) : AutoCloseable {
+    private val accelerators = accelerators.filter { it in env.getAvailableAccelerators() }
+    private var model = open(env, file, this.accelerators)
+    private var inputs = model.createInputBuffers()
+    private var outputs = model.createOutputBuffers()
+    private var checked = false
 
     fun run(input: FloatArray): List<FloatArray> {
         inputs[0].writeFloat(input)
         model.run(inputs, outputs)
-        return outputs.map { it.readFloat() }
+        val out = outputs.map { it.readFloat() }
+        // a damaged GPU cache file loads with no error and gives NaN on every run, so the first run is enough to check
+        if (checked || out.all { o -> o.all { it.isFinite() } }) return out.also { checked = true }
+        AppLog.w("${file.name}: NaN out, building it again")
+        checked = true
+        close()
+        dropGpuCache(file)
+        model = open(env, file, accelerators)
+        inputs = model.createInputBuffers()
+        outputs = model.createOutputBuffers()
+        return run(input)
     }
 
     override fun close() {
@@ -310,14 +334,29 @@ class Net(env: Environment, file: File, accelerators: List<Accelerator>) : AutoC
     }
 }
 
-private fun open(env: Environment, file: File, accelerators: List<Accelerator>): CompiledModel {
+/** Deletes [file]'s compiled GPU programs, so its next load builds them again. */
+private fun dropGpuCache(file: File) = gpuCache?.listFiles { f -> f.name.startsWith("${file.name}-") }?.forEach { it.delete() }
+
+@Synchronized // two loads of one model would write the same cache file
+private fun open(env: Environment, file: File, accelerators: List<Accelerator>, cached: Boolean = true): CompiledModel {
     val on = accelerators.first()
+    val cache = gpuCache?.takeIf { cached && on == Accelerator.GPU }
     val options = CompiledModel.Options(on).apply {
         if (on == Accelerator.CPU) cpuOptions = CompiledModel.CpuOptions(numThreads = 4) // LiteRT's default is ~3x slower than ONNX Runtime was
+        // the key changes with the file, so a new download never reads the old model's programs
+        if (cache != null) gpuOptions = CompiledModel.GpuOptions(
+            serializationDir = cache.path, modelCacheKey = "${file.name}-${file.length()}-${file.lastModified()}", serializeProgramCache = true,
+        )
     }
     return try {
         CompiledModel.create(file.path, options, env).also { AppLog.i("${file.name} on $on") }
     } catch (e: Exception) {
+        // a bad cache file would send every run to the CPU: drop it and try the GPU again without it
+        if (cache != null) {
+            AppLog.w("${file.name} failed on GPU with its cache", e)
+            dropGpuCache(file)
+            return open(env, file, accelerators, cached = false)
+        }
         if (accelerators.size == 1) throw e
         AppLog.w("${file.name} failed on $on", e)
         open(env, file, accelerators.drop(1))
