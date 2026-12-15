@@ -60,6 +60,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 ## Features
 
 - **Photos:** timeline by day and month, month slider, select many with a drag. Pinch to zoom out to months and years, one collage tile each, or pick the level from the top bar menu.
+- **Similar photos:** a burst or near copies show as one tile in the grid, with the best photo (the sharpest face) on top. A tap opens them all; the top bar menu turns it off.
 - **Viewer:** zoom, swipe, details (date, time zone, place, camera, people and pets; for a video its size, frame rate, HDR, codec and sound). The viewer turns with the phone — photos and videos fill a sideways screen — while the grids stay portrait.
 - **Video:** plays in the viewer, with a seek bar, double tap ±5 s, and hold for 2x speed. HDR clips play in an HDR window.
 - **Motion photos:** an icon on the tile, and a hold on the photo plays its short clip. Separate clip copies stay hidden.
@@ -72,7 +73,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Locked folder:** photos and videos move into encrypted storage that only the phone's fingerprint or PIN opens.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **Dark theme:** black, for OLED screens. Follows the phone, or pick Light or Dark in Settings.
+- **Dark theme:** a soft warm brown, easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
 

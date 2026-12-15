@@ -151,6 +151,15 @@ Do memes and documents leak faces into People? Test phone's debug DB, 1819 faces
 - On Documents photos: 17, 15 of them in named people. A face on an ID is still that person, so dropping them would lose right faces.
 - So tags would add nothing to People today.
 
+## Clusters (2026-12-15)
+Alike photos show as one tile in the Photos grid (`Clusters.kt`). They reuse the saved vectors, so no new model and no new index run.
+- Rule: inside one day, a photo joins the run when its vector is `CLUSTER_ALIKE` (0.9) cosine or more to the photo before it. A photo with no vector (a video, an unread photo) ends the run. The same 0.9 as the twin check of the month covers (`Periods.kt`).
+- Best photo: the sharpest face (eDifFIQA, the highest `face.quality` of a person's face), else the oldest. No blur check, no eye model, no aesthetic model.
+- Saved in `photo_cluster` (DB v18): a row for every photo with a vector, `clusterId` = the best photo (or the photo itself when alone), `stamp` = `clusterStamp()`. A new `CLUSTER_ALIKE` or `CLUSTER_RULE` changes the stamp, and the next run clusters every day again from the saved vectors, with no new tagging.
+- A run clusters only the days with a photo that has no row yet, or with a cluster that lost a photo. "Find faces again" clears the table, so the best photos are picked again.
+- Test phone, debug build, 4301 photos with a vector: 1720 in 599 clusters (413 pairs, the biggest 15), so the grid shows 1121 fewer tiles. A rough check on neighbors by photo id, before the app existed, gave 388 alike pairs at 0.9 and 111 at 0.96.
+- Not checked: the 0.9 against labeled pairs. The user judges it on the phone. Each photo is compared with the one before it, so a slow change across many photos can join them (a chain).
+
 ## Open
 - A `tagger.tflite` that won't load makes every app open start a run that tags nothing. The hash check keeps a bad download off the phone; an `adb push` is not checked.
 - Videos: same model on a few frames, not benched.
