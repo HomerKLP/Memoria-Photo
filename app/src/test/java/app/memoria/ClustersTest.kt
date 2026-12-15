@@ -35,6 +35,12 @@ class ClustersTest {
         assertEquals(listOf(listOf(1L, 2L), listOf(4L, 5L)), findClusters(day, v, emptyMap()).map { it.ids })
     }
 
+    @Test fun anUnreadablePhoto_hasAnEmptyVector_endsTheRun() {
+        // the tagger could not read 3: IndexWorker saves an empty vector for it
+        val v = mapOf(1L to at(0.0), 2L to at(0.0), 3L to FloatArray(0), 4L to at(0.0), 5L to at(0.0))
+        assertEquals(listOf(listOf(1L, 2L), listOf(4L, 5L)), findClusters(day, v, emptyMap()).map { it.ids })
+    }
+
     @Test fun aNewThreshold_changesTheClusters() {
         val v = mapOf(1L to at(0.0), 2L to at(30.0)) // cosine 0.87
         assertEquals(0, findClusters(day, v, emptyMap(), alike = 0.9f).size)
@@ -102,6 +108,14 @@ class ClustersTest {
         val out = groupClusters(grid.filter { it !is Tile || it.id !in setOf(3L, 4L) }, cluster(2, 3, 4, best = 3))
         assertEquals(listOf(5L, 2L, 1L), shown(out))
         assertEquals(emptyList<Tile>(), out.filterIsInstance<Tile>().first { it.id == 2L }.stack)
+    }
+
+    @Test fun grouping_aPhotoThatMovedToAnotherDay_showsThereAlone() {
+        // 4 was clustered with 2 and 3, then its date (or the phone's time zone) moved it to the next day
+        val split = listOf(Header("m", "October 2026", true), Header("d2", "Sun, 12 Oct", false), dated(5), dated(4), Header("d", "Sat, 11 Oct", false)) + (3L downTo 1L).map(::dated)
+        val out = groupClusters(split, cluster(2, 3, 4, best = 3))
+        assertEquals(listOf(5L, 4L, 3L, 1L), shown(out))
+        assertEquals(listOf(2L, 3L), out.filterIsInstance<Tile>().first { it.id == 3L }.stack.map { it.id })
     }
 
     @Test fun grouping_rowsOfAnOldStamp_areIgnored() {

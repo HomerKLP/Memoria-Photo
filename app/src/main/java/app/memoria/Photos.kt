@@ -163,10 +163,11 @@ fun FollowViewer(grid: LazyGridState, order: List<Tile>, enabled: () -> Boolean 
     }
 }
 
-/** Scrolls until tile [id] is fully in view and not under a pinned month header. */
-private suspend fun LazyGridState.reveal(id: Long, order: List<Tile>) {
-    val at = order.indexOfFirst { it.id == id }
+/** Scrolls until the tile of [photo] (its group's tile, when the photo is in one) is fully in view and not under a pinned month header. */
+private suspend fun LazyGridState.reveal(photo: Long, order: List<Tile>) {
+    val at = order.indexOfFirst { t -> t.group.any { it.id == photo } }
     if (at < 0) return
+    val id = order[at].id
     repeat(50) {
         val info = layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.key == id }

@@ -81,17 +81,18 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
     // The Photos tab stays composed under an opened screen: its copy of a tile must not take the spot the viewer lands in
     val top = onTop()
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    DisposableEffect(tile.id, top) {
-        if (top) spot[0]?.let { tileSpots[tile.id] = it }
-        onDispose { spot[0]?.let { tileSpots.remove(tile.id, it) } }
+    val ids = remember(tile.id, tile.stack) { tile.group.map { it.id } } // a group tile is the spot of every photo in it
+    DisposableEffect(ids, top) {
+        if (top) spot[0]?.let { s -> ids.forEach { tileSpots[it] = s } }
+        onDispose { spot[0]?.let { s -> ids.forEach { tileSpots.remove(it, s) } } }
     }
     // selected: the photo shrinks to 86% with 12 dp corners, the tile keeps its size (mockup "Tile")
     val shrink by animateFloatAsState(if (selected) 1f else 0f, MotionSpec.swap(), label = "selected")
     // The viewer landed a photo here at a speed: the tile goes on with the same spring, a little smaller and back
     val bounce = remember { Animatable(0f) }
-    LaunchedEffect(tile.id) {
+    LaunchedEffect(ids) {
         snapshotFlow { landing }.collect { l ->
-            if (l != null && l.id == tile.id && System.currentTimeMillis() - l.at < 500) {
+            if (l != null && l.id in ids && System.currentTimeMillis() - l.at < 500) {
                 bounce.snapTo(0f)
                 bounce.animateTo(0f, MotionSpec.landing(), l.velocity)
             }
@@ -99,9 +100,9 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
     }
     Box(
         modifier.aspectRatio(ratio)
-            .onPlaced { spot[0] = it; if (top) tileSpots[tile.id] = it }
+            .onPlaced { s -> spot[0] = s; if (top) ids.forEach { tileSpots[it] = s } }
             .graphicsLayer { scaleX = 1f + bounce.value; scaleY = scaleX }
-            .drawWithContent { if (viewerTile != tile.id) drawContent() },
+            .drawWithContent { if (viewerTile !in ids) drawContent() },
     ) {
         Thumb(
             tile,
@@ -191,7 +192,7 @@ fun Thumb(tile: Tile, modifier: Modifier, big: Boolean = false) {
                 Icon(painterResource(R.drawable.ic_play), null, Modifier.size(14.dp), tint = Color.White)
             }
         }
-        // a cluster of photos (no video is in one): its count where a video shows its length
+        // a cluster of photos (no video is in one): its count where a video shows its length, and no motion icon in the same corner
         if (tile.stack.size > 1) {
             val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
             Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +200,7 @@ fun Thumb(tile: Tile, modifier: Modifier, big: Boolean = false) {
                 Icon(painterResource(R.drawable.ic_stack), null, Modifier.size(14.dp), tint = Color.White)
             }
         }
-        if (tile.motion) Icon(painterResource(R.drawable.ic_motion), "Motion photo", Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(14.dp), tint = Color.White)
+        if (tile.motion && tile.stack.isEmpty()) Icon(painterResource(R.drawable.ic_motion), "Motion photo", Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(14.dp), tint = Color.White)
     }
 }
 

@@ -133,6 +133,29 @@ class BehaviorTest {
         assertEquals(9, openedList?.size)
     }
 
+    @Test fun photos_viewerSwipedOntoAGroupedPhoto_followsItsGroupTile() {
+        // 1, 2 and 3 are one group far down the grid, shown as 2; the viewer swipes from 90 onto the hidden 1
+        val items = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (90L downTo 1L).map { tile(it) }
+        val grouped = groupClusters(items, (1L..3L).map { PhotoClusterRow(it, 2L, clusterStamp()) })
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, grouped = grouped) } } }
+        viewerTile = 90L
+        rule.waitForIdle()
+        viewerTile = 1L
+        rule.waitForIdle()
+        rule.onNodeWithTag("tile-2").assertIsDisplayed()
+        assertTrue(onScreen(1L)) // the viewer shrinks the photo back into the group tile
+        viewerTile = null
+    }
+
+    @Test fun photos_aGroupTileOfAMotionPhoto_showsOnlyTheCount() {
+        // the count and the motion icon share the top right corner
+        val items = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false), tile(3), tile(2).copy(motion = true), tile(1))
+        val grouped = groupClusters(items, (1L..3L).map { PhotoClusterRow(it, 2L, clusterStamp()) })
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, grouped = grouped) } } }
+        rule.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Motion photo", useUnmergedTree = true).assertCountEquals(0)
+    }
+
     @Test fun photos_months_tile_takesNoTapOfItsOwn() {
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, zoom = ZoomLevel.Months) } } }
 

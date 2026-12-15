@@ -26,7 +26,7 @@ fun findClusters(day: List<Tile>, vectors: Map<Long, FloatArray>, quality: Map<L
         run = mutableListOf()
     }
     for (t in day.asReversed()) {
-        val v = vectors[t.id]
+        val v = vectors[t.id]?.takeIf { it.isNotEmpty() } // empty: the tagger could not read it
         if (v == null) { end(); continue }
         val before = run.lastOrNull()?.let { vectors[it] }
         if (before == null || dot(v, before) < alike) end()
@@ -47,19 +47,25 @@ val Tile.group: List<Tile> get() = stack.ifEmpty { listOf(this) }
 
 /**
  * The Days grid with each cluster as one tile: its best photo, where that photo sits, with the cluster in [Tile.stack]. The others leave the grid.
- * A cluster with one photo left on the phone is a plain photo, and so is every photo of a row with an old stamp.
+ * A cluster with one photo left on the phone is a plain photo, and so is every photo of a row with an old stamp. A photo whose day changed since
+ * (its date, or the phone's time zone) is not in the stack: it shows alone in its new day.
  */
 fun groupClusters(items: List<TimelineItem>, rows: List<PhotoClusterRow>): List<TimelineItem> {
     val stamp = clusterStamp()
     val byPhoto = rows.filter { it.stamp == stamp }.associate { it.photoId to it.clusterId }
     val tiles = items.filterIsInstance<Tile>().associateBy { it.id }
-    val covers = HashMap<Long, Tile>() // cluster id to its tile, for the clusters with 2 photos or more here
+    val dayOf = HashMap<Long, String>()
+    var day = ""
+    for (x in items) if (x is Header) { if (!x.month) day = x.key } else if (x is Tile) dayOf[x.id] = day
+    val coverOf = HashMap<Long, Tile>() // photo id to its cluster's tile, for the clusters with 2 photos or more in one day here
     for ((cluster, ids) in byPhoto.entries.groupBy({ it.value }, { it.key })) {
-        val stack = ids.mapNotNull { tiles[it] }.sortedWith(compareBy({ it.date }, { it.id }))
-        if (stack.size > 1) covers[cluster] = (tiles[cluster] ?: stack.first()).copy(stack = stack)
+        val all = ids.mapNotNull { tiles[it] }.sortedWith(compareBy({ it.date }, { it.id }))
+        val head = tiles[cluster] ?: all.firstOrNull() ?: continue
+        val stack = all.filter { dayOf[it.id] == dayOf[head.id] }
+        if (stack.size > 1) head.copy(stack = stack).let { c -> stack.forEach { coverOf[it.id] = c } }
     }
     return items.mapNotNull { x ->
-        val cover = if (x is Tile) byPhoto[x.id]?.let { covers[it] } else null
+        val cover = if (x is Tile) coverOf[x.id] else null
         if (cover == null) x else if (cover.id == (x as Tile).id) cover else null
     }
 }
