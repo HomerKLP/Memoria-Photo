@@ -243,6 +243,17 @@ class DaoTest {
         assertEquals(emptyMap<Long, Float>(), dao.petPhotos())
     }
 
+    @Test fun clusters_saveOverOldRows_andFaceQualityIsTheSharpestPersonFace() = runBlocking {
+        fun face(id: Long, quality: Float, pet: Boolean = false, notFace: Boolean = false) =
+            FaceRow(id = id, photoId = 1, box = FloatArray(4), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = quality, thumb = ByteArray(0), pet = pet, notFace = notFace)
+        dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera), listOf(face(1, 0.5f), face(2, 0.7f), face(3, 0.99f, pet = true), face(4, 0.95f, notFace = true)))
+        dao.insert(PhotoRow(2, "DCIM/Camera/b.jpg", PhotoKind.camera), emptyList())
+        assertEquals(mapOf(1L to 0.7f), dao.faceQuality()) // no pets, no "Not a face", no row for a photo with no face
+        dao.replaceClusters(emptyList(), listOf(PhotoClusterRow(1, 1, 900), PhotoClusterRow(2, 1, 900)))
+        dao.replaceClusters(listOf(1L), listOf(PhotoClusterRow(2, 2, 850), PhotoClusterRow(3, 2, 850))) // 1 is gone, 2 is saved again, 3 is new
+        assertEquals(listOf(2L to 850, 3L to 850), dao.clusters().sortedBy { it.photoId }.map { it.photoId to it.stamp })
+    }
+
     @Test fun pets_areFacesButNotPhotoFaces() = runBlocking {
         dao.insert(
             PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera),

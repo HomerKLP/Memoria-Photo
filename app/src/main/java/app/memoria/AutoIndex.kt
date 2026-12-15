@@ -122,14 +122,16 @@ private fun indexBusy(context: Context): Boolean = runCatching {
         .any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
 }.getOrDefault(true)
 
-/** The work a run would do ([indexPlan], like the worker), plus photos and videos with no GPS read yet. Videos count too, so a new video starts its own run. */
+/** The work a run would do ([indexPlan], like the worker), plus photos and videos with no GPS read yet, plus 1 when the clusters are out of date. Videos count too, so a new video starts its own run. */
 private suspend fun changedPhotos(context: Context): Int {
     val dao = Db.get(context).index()
     // a model that won't load (IndexWorker marks it) would start an empty run on every open
     val broken = context.getSharedPreferences("index", Context.MODE_PRIVATE).getStringSet("brokenModels", null).orEmpty()
+    val tagging = modelsUsable(listOf(taggerFile(context)), broken)
     val plan = indexPlan(
         libraryPhotos(context) + libraryVideos(context), dao.photoIds().toHashSet(), dao.taggedIds(Tagger.VERSION).toHashSet(), dao.boxedIds(ObjectDetector.VERSION).toHashSet(),
-        tagging = modelsUsable(listOf(taggerFile(context)), broken), boxing = modelsUsable(objectsFiles(context), broken),
+        tagging = tagging, boxing = modelsUsable(objectsFiles(context), broken),
     )
-    return plan.gone.size + plan.todo.size + plan.catchUp.size + dao.unplaced().size + dao.unplacedVideos().size
+    val clusters = if (tagging && clustersStale(context)) 1 else 0 // no vectors, nothing to cluster
+    return plan.gone.size + plan.todo.size + plan.catchUp.size + dao.unplaced().size + dao.unplacedVideos().size + clusters
 }

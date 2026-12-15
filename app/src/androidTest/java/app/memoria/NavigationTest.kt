@@ -129,6 +129,32 @@ class NavigationTest {
     // the Photos tab is the only one with a Search button
     private fun assertOnPhotos() = rule.onNodeWithContentDescription("Search").assertIsDisplayed()
 
+    // A cluster tile in Photos opens the cluster; Back returns to Photos
+    @Test fun cluster_fromPhotos_backReturnsToPhotos() {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "navtest2.jpg")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/NavTest")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+        context.contentResolver.openOutputStream(uri)!!.use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val second = ContentUris.parseId(uri)
+        try {
+            runBlocking { dao.replaceClusters(emptyList(), listOf(PhotoClusterRow(photo, photo, clusterStamp()), PhotoClusterRow(second, photo, clusterStamp()))) }
+            start()
+            rule.waitUntil(5_000) { rule.onAllNodesWithTag("tile-$second").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithTag("tile-$photo").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("tile-$photo").performClick()
+            waitFor("Similar photos")
+            rule.onNodeWithText("Best").assertIsDisplayed()
+            back()
+            assertOnPhotos()
+            rule.onNodeWithText("Similar photos").assertDoesNotExist()
+        } finally {
+            context.contentResolver.delete(uri, null, null)
+            runBlocking { dao.replaceClusters(listOf(photo, second), emptyList()) }
+        }
+    }
+
     // Media management, first open (mockup): the photos are allowed already, so the question shows at once; Not now closes it
     @Test fun firstOpen_asksMediaManagement_notNowCloses() {
         context.getSharedPreferences("media", 0).edit().clear().commit()

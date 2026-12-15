@@ -195,7 +195,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
                     withContext(Dispatchers.IO + NonCancellable) {
                         IndexControl.pause(context)
                         Db.get(context).withTransaction {
-                            dao.clearFaces(); dao.clearAnswers(); dao.clearMerges(); dao.clearPhotos(); dao.clearBoxes(); dao.deletePeople(); dao.clearPersonIds()
+                            dao.clearFaces(); dao.clearAnswers(); dao.clearMerges(); dao.clearPhotos(); dao.clearBoxes(); dao.clearClusters(); dao.deletePeople(); dao.clearPersonIds()
                         }
                         IndexProgress.finish(context)
                         IndexControl.start(context, testOnly = false)

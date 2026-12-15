@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
@@ -84,6 +85,10 @@ class PhotoVectorRow(@PrimaryKey val photoId: Long, val model: Int, val vector: 
 /** A photo's tags from its vector, as "id score;id score" ([photoTags]). [stamp] is [Tag.stamp]: a new `tags.json` scores every photo again. */
 @Entity(tableName = "photo_tag")
 class PhotoTagRow(@PrimaryKey val photoId: Long, val stamp: Int, val tags: String)
+
+/** A photo with a tagger vector, checked for alike photos ([findClusters]); [clusterId] is its cluster's best photo, or the photo itself when it is alone. A photo with no row is not checked yet. [stamp] is [clusterStamp]: a row with an old one counts as no row. */
+@Entity(tableName = "photo_cluster", indices = [Index("clusterId")])
+class PhotoClusterRow(@PrimaryKey val photoId: Long, val clusterId: Long, val stamp: Int)
 
 class Converters {
     @TypeConverter fun toBytes(v: FloatArray): ByteArray = ByteBuffer.allocate(v.size * 4).apply { asFloatBuffer().put(v) }.array()
@@ -210,6 +215,17 @@ interface IndexDao {
     @Insert suspend fun insertBoxes(boxes: List<ObjectBoxRow>)
     @Query("DELETE FROM object_box WHERE photoId IN (:ids)") suspend fun deleteBoxes(ids: List<Long>)
     @Query("DELETE FROM object_box") suspend fun clearBoxes()
+    /** The sharpest face of each photo with a face (eDifFIQA quality), for a cluster's best photo. Pets and "Not a face" do not count. */
+    @Query("SELECT photoId, MAX(quality) AS q FROM face WHERE NOT pet AND NOT notFace GROUP BY photoId")
+    suspend fun faceQuality(): Map<@MapColumn("photoId") Long, @MapColumn("q") Float>
+    @Query("SELECT * FROM photo_cluster") suspend fun clusters(): List<PhotoClusterRow>
+    /** The rows of the cluster [photoId] is in, itself included. */
+    @Query("SELECT * FROM photo_cluster WHERE clusterId = (SELECT clusterId FROM photo_cluster WHERE photoId = :photoId)") suspend fun clusterOf(photoId: Long): List<PhotoClusterRow>
+    @Query("DELETE FROM photo_cluster") suspend fun clearClusters()
+    @Query("DELETE FROM photo_cluster WHERE photoId IN (:ids)") suspend fun deleteClusters(ids: List<Long>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertClusters(rows: List<PhotoClusterRow>)
+    /** Forgets the rows of [gone] photos and saves [rows] over the old ones, in one step, so a reader never sees half of a pass. */
+    @Transaction suspend fun replaceClusters(gone: List<Long>, rows: List<PhotoClusterRow>) { gone.chunked(500).forEach { deleteClusters(it) }; insertClusters(rows) }
     @Query("DELETE FROM face WHERE id IN (:ids)") suspend fun deleteFaceIds(ids: List<Long>)
     @Insert suspend fun insertFaces(faces: List<FaceRow>)
     @Query("DELETE FROM face WHERE photoId = :photoId AND pet") suspend fun deletePets(photoId: Long)
@@ -218,7 +234,7 @@ interface IndexDao {
     suspend fun petPhotos(): Map<@MapColumn("photoId") Long, @MapColumn("score") Float>
 }
 
-@Database(entities = [PhotoRow::class, FaceRow::class, PersonRow::class, AnswerRow::class, MergeRow::class, PhotoVectorRow::class, ObjectBoxRow::class, PhotoTagRow::class, ItemOrderRow::class], version = 17)
+@Database(entities = [PhotoRow::class, FaceRow::class, PersonRow::class, AnswerRow::class, MergeRow::class, PhotoVectorRow::class, ObjectBoxRow::class, PhotoTagRow::class, ItemOrderRow::class, PhotoClusterRow::class], version = 18)
 @TypeConverters(Converters::class)
 abstract class Db : RoomDatabase() {
     abstract fun index(): IndexDao
@@ -298,7 +314,14 @@ abstract class Db : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) =
                 db.execSQL("CREATE TABLE IF NOT EXISTS `item_order` (`kind` TEXT NOT NULL, `item` TEXT NOT NULL, `pos` INTEGER NOT NULL, PRIMARY KEY(`kind`, `item`))")
         }
-        internal val MIGRATIONS = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+        /** v18: clusters of alike photos; the next index run fills them. */
+        private val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `photo_cluster` (`photoId` INTEGER NOT NULL, `clusterId` INTEGER NOT NULL, `stamp` INTEGER NOT NULL, PRIMARY KEY(`photoId`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_photo_cluster_clusterId` ON `photo_cluster` (`clusterId`)")
+            }
+        }
+        internal val MIGRATIONS = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
         private var db: Db? = null
         @Synchronized fun get(context: Context) =
             db ?: // a missing migration crashes instead of wiping names; MigrationTest checks each bump

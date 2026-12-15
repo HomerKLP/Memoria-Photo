@@ -45,7 +45,10 @@ class PhotoSelection {
     val allFavorite: Boolean get() = tiles.isNotEmpty() && tiles.values.all { it.favorite }
 
     fun start(t: Tile) { tiles = mapOf(t.id to t) }
+    fun start(ts: Collection<Tile>) { tiles = ts.associateBy { it.id } }
     fun toggle(t: Tile) { tiles = if (t.id in tiles) tiles - t.id else tiles + (t.id to t) }
+    /** A cluster tile: all its photos on, or all off when they already are. */
+    fun toggleAll(ts: Collection<Tile>) { tiles = if (ts.all { it.id in tiles }) tiles - ts.map { it.id }.toSet() else tiles + ts.associateBy { it.id } }
     fun add(t: Tile) { if (t.id !in tiles) tiles = tiles + (t.id to t) }
     fun addAll(ts: Collection<Tile>) { tiles = tiles + ts.associateBy { it.id } }
     fun remove(ids: Collection<Long>) { tiles = tiles - ids.toSet() }
@@ -154,7 +157,7 @@ fun bytesOf(done: Long, total: Long): String {
 internal fun Modifier.selectDrag(grid: LazyGridState, self: Tile, tilesById: Map<Long, Tile>, selection: PhotoSelection): Modifier =
     pointerInput(self.id, tilesById) {
         detectDragGesturesAfterLongPress(
-            onDragStart = { selection.start(self) },
+            onDragStart = { selection.start(self.group) },
             onDrag = { change, _ ->
                 // the finger is in this tile's space: move it into the grid's content, where the item offsets are
                 val me = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.key == self.id }
@@ -166,7 +169,7 @@ internal fun Modifier.selectDrag(grid: LazyGridState, self: Tile, tilesById: Map
                             y >= info.offset.y && y < info.offset.y + info.size.height
                     }
                 }
-                (item?.key as? Long)?.let { id -> tilesById[id]?.let { selection.add(it) } }
+                (item?.key as? Long)?.let { id -> tilesById[id]?.let { selection.addAll(it.group) } }
             },
         )
     }

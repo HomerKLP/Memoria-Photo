@@ -91,6 +91,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (todo.isEmpty() && catchUp.isEmpty()) {
             IndexProgress.finish(applicationContext)
             placePhotos()
+            if (!testOnly) updateClusters(applicationContext, force = plan.gone.isNotEmpty())
             return savePeople() // nothing new, but the grouping code may have changed
         }
         val base = total - todo.size - catchUp.size // photos with every step done, so the bar starts there
@@ -325,6 +326,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         if (isStopped) return Result.success()
         placePhotos()
+        if (!testOnly) updateClusters(applicationContext, force = true)
         return savePeople()
     }
 

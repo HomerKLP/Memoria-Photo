@@ -777,6 +777,67 @@ class LayoutJumpTest {
         assertSame("tile after the menu closes", tile, rule.onNodeWithTag("tile-1").top())
     }
 
+    /** Group similar photos: a cluster tile is as big as any tile, and the view menu's switch moves neither the menu nor anything above the grid. */
+    @Test fun photos_groupSimilar_clusterTileSameSize_andSwitchMovesNothingAbove() {
+        val heads = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false))
+        val all: List<TimelineItem> = heads + (1L..9L).map { tile(it) }
+        val grouped: List<TimelineItem> = heads + listOf(tile(1), tile(2), tile(3).copy(stack = listOf(tile(3), tile(4), tile(5)))) + (6L..9L).map { tile(it) }
+        var on by mutableStateOf(true)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(all, grouped = if (on) grouped else null, selection = PhotoSelection(), groupSimilar = on, onGroupSimilar = { on = it }) } } }
+
+        assertSame("cluster tile height", rule.onNodeWithTag("tile-2").height(), rule.onNodeWithTag("tile-3").height())
+        assertSame("cluster tile width", rule.onNodeWithTag("tile-2").width(), rule.onNodeWithTag("tile-3").width())
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        val button = rule.onNodeWithContentDescription("View options").top()
+        val day = rule.onNodeWithText("Sat, 11 Oct").top()
+        val first = rule.onNodeWithTag("tile-1").top()
+        rule.onNodeWithContentDescription("View options").performClick()
+        val zoom = rule.onNodeWithText("Zoom").top()
+        val row = rule.onNodeWithText("Group similar photos").top()
+        for (to in listOf("off", "on")) {
+            rule.onNodeWithText("Group similar photos").performClick()
+            rule.waitForIdle()
+            assertSame("wordmark, switch $to", wordmark, rule.onNodeWithText("Memoria Photo").top())
+            assertSame("button, switch $to", button, rule.onNodeWithContentDescription("View options").top())
+            assertSame("day header, switch $to", day, rule.onNodeWithText("Sat, 11 Oct").top())
+            assertSame("first tile, switch $to", first, rule.onNodeWithTag("tile-1").top())
+            assertSame("Zoom row, switch $to", zoom, rule.onNodeWithText("Zoom").top())
+            assertSame("switch row, switch $to", row, rule.onNodeWithText("Group similar photos").top())
+        }
+    }
+
+    /** Cluster, selecting: the top bar swaps for "N selected" and the photos grow circles; the best photo, its label and the grid must not move. */
+    @Test fun cluster_selecting_keepsThePhotosPut() {
+        val cluster = ClusterView(tile(3), listOf(tile(1), tile(2), tile(4)))
+        var ids by mutableStateOf<Set<Long>?>(null)
+        rule.setContent { MemoriaTheme { Surface { ClusterContent(cluster, pick = Pick(ids, set = { ids = it })) } } }
+
+        val best = rule.onNodeWithTag("tile-3").top()
+        val bestHeight = rule.onNodeWithTag("tile-3").height()
+        val first = rule.onNodeWithTag("tile-1").top()
+        val firstHeight = rule.onNodeWithTag("tile-1").height()
+        rule.runOnIdle { ids = setOf(3L) }
+        rule.waitForIdle()
+        assertSame("best photo", best, rule.onNodeWithTag("tile-3").top())
+        assertSame("best photo height", bestHeight, rule.onNodeWithTag("tile-3").height())
+        assertSame("first photo", first, rule.onNodeWithTag("tile-1").top())
+        assertSame("first photo height", firstHeight, rule.onNodeWithTag("tile-1").height())
+        rule.onNodeWithText("Best").assertIsDisplayed()
+    }
+
+    /** Cluster, loading to loaded: the top bar keeps its place. */
+    @Test fun cluster_loadingToLoaded_topBarStaysPut() {
+        var cluster by mutableStateOf<ClusterView?>(null)
+        rule.setContent { MemoriaTheme { Surface { ClusterContent(cluster) } } }
+
+        val title = rule.onNodeWithText("Similar photos").top()
+        val titleHeight = rule.onNodeWithText("Similar photos").height()
+        rule.runOnIdle { cluster = ClusterView(tile(3), listOf(tile(1), tile(2), tile(4))) }
+        rule.waitForIdle()
+        assertSame("title", title, rule.onNodeWithText("Similar photos").top())
+        assertSame("title height", titleHeight, rule.onNodeWithText("Similar photos").height())
+    }
+
     /** Zooming through the menu from the top: the wordmark and the button sit where they were at every level. */
     @Test fun photos_viewMenu_zoomFromTheTop_keepsWordmarkAndButtonPut() {
         // 6 months, a tile each: more than a screen of month tiles, or a scroll to the first month has nowhere to go

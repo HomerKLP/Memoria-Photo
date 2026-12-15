@@ -48,12 +48,16 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +69,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,6 +104,7 @@ import kotlinx.coroutines.withContext
 // Shown at once when the tab opens again, then replaced by a fresh query
 var lastTimeline: List<TimelineItem>? = null
 var lastFavorites: List<TimelineItem>? = null
+private var lastClusters: List<PhotoClusterRow>? = null // the saved clusters, shown at once when the tab opens again
 private var lastCovers: Pair<Map<Long, Map<String, Float>>, Map<Long, FloatArray>> = emptyMap<Long, Map<String, Float>>() to emptyMap() // what the covers of months and years are picked from, so they do not swap when it loads
 
 /** Replaces tiles in the cached timelines after a change, so the grid and viewer see them on the next open. One pass for any number. */
@@ -192,6 +199,7 @@ fun PhotosScreen(
     favoritesOnly: Boolean = false,
     onBack: (() -> Unit)? = null,
     onOpen: (List<Tile>, Tile) -> Unit,
+    onOpenCluster: (Tile) -> Unit = {},
     grid: LazyGridState = rememberLazyGridState(),
     selection: PhotoSelection? = null,
     reload: Int = 0,
@@ -270,6 +278,14 @@ fun PhotosScreen(
         )
         return
     }
+    // Group similar photos (the view menu): on by default. The Days grid waits for the saved clusters, so a tile never swaps for its cluster after the first frame
+    val view = remember { context.getSharedPreferences("view", Context.MODE_PRIVATE) }
+    var groupSimilar by remember { mutableStateOf(view.getBoolean("groupSimilar", true)) }
+    val savedClusters by clustersSaved.collectAsState()
+    val clusters by produceState(lastClusters, savedClusters) {
+        value = withContext(Dispatchers.IO) { Db.get(context).index().clusters() }.also { lastClusters = it }
+    }
+    val grouped = remember(items, clusters, groupSimilar) { if (groupSimilar) clusters?.let { c -> items?.let { groupClusters(it, c) } } else null }
     // loaded at any level, so the first zoom to months already has the vectors and its covers do not swap
     val covers by produceState(lastCovers, items) {
         val all = items
@@ -288,11 +304,15 @@ fun PhotosScreen(
         value = selection?.ids?.takeIf { it.isNotEmpty() }?.let { withContext(Dispatchers.IO) { selectedSize(context, it) } } ?: 0L
     }
     PhotosContent(
-        items = items,
+        items = if (groupSimilar && clusters == null) null else items,
+        grouped = grouped,
+        groupSimilar = groupSimilar,
+        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply() },
         granted = granted,
         blocked = blocked,
         onAsk = onAsk,
         onOpen = onOpen,
+        onOpenCluster = onOpenCluster,
         grid = grid,
         selection = selection,
         pickedSize = pickedSize,
@@ -314,10 +334,14 @@ fun PhotosScreen(
 @Composable
 fun PhotosContent(
     items: List<TimelineItem>?,
+    grouped: List<TimelineItem>? = null, // the Days grid with clusters ([groupClusters]); null: every photo is a tile
+    groupSimilar: Boolean = true,
+    onGroupSimilar: (Boolean) -> Unit = {},
     granted: Boolean = true,
     blocked: Boolean = false,
     onAsk: () -> Unit = {},
     onOpen: (List<Tile>, Tile) -> Unit = { _, _ -> },
+    onOpenCluster: (Tile) -> Unit = {}, // a tap on a cluster tile
     grid: LazyGridState = rememberLazyGridState(),
     selection: PhotoSelection? = null,
     pickedSize: Long = 0L,
@@ -337,14 +361,16 @@ fun PhotosContent(
     scores: Map<Long, Map<String, Float>> = emptyMap(),
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
-    val list = items.orEmpty()
+    val full = items.orEmpty() // months and years count every photo
+    val list = grouped ?: full // the Days grid
     val photos = list.filterIsInstance<Tile>()
+    val allPhotos = full.filterIsInstance<Tile>() // the viewer swipes through every photo, cluster or not
     val tabs = selection != null // the main tab supports select mode; Favorites passes none
     val selecting = forceSelecting ?: (selection?.active == true)
     val picker = forceSelecting != null // New album: always selecting, under its own title bar and footer
     val selectedIds = selection?.ids.orEmpty()
     // One entry per month header: the grid item a month starts at (the tab's wordmark is item 0), and its name for the slider
-    val months = remember(items, picker) { list.mapIndexedNotNull { i, x -> if (x is Header && x.month) i + (if (picker) 0 else 1) to x.text else null } }
+    val months = remember(list, picker) { list.mapIndexedNotNull { i, x -> if (x is Header && x.month) i + (if (picker) 0 else 1) to x.text else null } }
     // select mode and the album picker work on days only
     val level = if (selecting || picker) ZoomLevel.Days else zoom
     val monthsGrid = rememberLazyGridState()
@@ -375,12 +401,12 @@ fun PhotosContent(
         }
     }
     // a day header's key -> its tiles, for the day circle
-    val dayTiles = remember(items) {
+    val dayTiles = remember(list) {
         val map = linkedMapOf<String, MutableList<Tile>>()
         var current: String? = null
         for (x in list) when (x) {
             is Header -> if (!x.month) { current = x.key; map.getOrPut(x.key) { mutableListOf() } }
-            is Tile -> current?.let { map[it]?.add(x) }
+            is Tile -> current?.let { map[it]?.addAll(x.group) }
         }
         map
     }
@@ -406,7 +432,7 @@ fun PhotosContent(
     }
     // A pinch lands on the month (or year) at the top of the level it leaves, so the same photos stay in view
     val zoomTo = { target: ZoomLevel -> traced("zoomTo") {
-        val months = periods(list, scores, years = false)
+        val months = periods(full, scores, years = false)
         val top = if (level == ZoomLevel.Days) monthKeyAt(list, grid.firstVisibleItemIndex - 1)
         else active.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active.firstVisibleItemIndex }?.key as? String
         // at the very top (the wordmark in view) the new level starts at its top too, so the bar and the view button stay
@@ -494,7 +520,7 @@ fun PhotosContent(
             ) {
                 Crossfade(level, Modifier.fillMaxSize(), animationSpec = MotionSpec.swap(), label = "zoom") { lvl ->
                     if (lvl != ZoomLevel.Days) {
-                        val shown = remember(items, scores, vectors, lvl) { periods(list, scores, years = lvl == ZoomLevel.Years, vectors = vectors) }
+                        val shown = remember(full, scores, vectors, lvl) { periods(full, scores, years = lvl == ZoomLevel.Years, vectors = vectors) }
                         // the months level has the slider of the days grid, one stop per month; the years level is too short for one
                         MonthSliderBox(
                             grid = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
@@ -515,10 +541,10 @@ fun PhotosContent(
                                 onOpen = { p, photo ->
                                     tapZoom(TAP_ZOOM, false) {
                                         if (lvl == ZoomLevel.Years) {
-                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(list, scores, years = false), p.year))
+                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(full, scores, years = false), p.year))
                                             onZoom(ZoomLevel.Months)
                                         } else {
-                                            val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.id == photo.id }
+                                            val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.group.any { g -> g.id == photo.id } }
                                             // the photo's row lands where the finger was, not under the pinned month
                                             if (row >= 0) grid.requestScrollToItem(row + 1, (gridTopPx - maxOf(touch[2] - tileHalfPx, firstRowPx)).roundToInt())
                                             else grid.requestScrollToItem(list.indexOfFirst { it is Header && it.key == p.key } + 1)
@@ -562,17 +588,18 @@ fun PhotosContent(
                                     }
                                 }
                                 is Tile -> item(key = x.id, contentType = "tile") {
+                                    val group = x.group // a cluster tile acts for all its photos
                                     TileImage(
                                         x,
                                         // The long press starts select mode (and swallows the tap on lift, or it would
                                         // toggle the tile straight off again); the drag detector adds the tiles it passes.
                                         (if (tabs) Modifier.combinedClickable(
-                                            onClick = { if (selecting) selection.toggle(x) else onOpen(photos, x) },
-                                            onLongClick = { selection.start(x) },
+                                            onClick = { if (selecting) selection.toggleAll(group) else if (x.stack.isEmpty()) onOpen(allPhotos, x) else onOpenCluster(x) },
+                                            onLongClick = { selection.start(group) },
                                         ).selectDrag(grid, x, tilesById, selection) else Modifier.clickable { onOpen(photos, x) })
                                             .testTag("tile-${x.id}").animateItem(),
                                         selecting = selecting,
-                                        selected = x.id in selectedIds,
+                                        selected = group.all { it.id in selectedIds },
                                         onTop = onTop,
                                     )
                                 }
@@ -596,6 +623,7 @@ fun PhotosContent(
                         tapZoom(if (to.ordinal > level.ordinal) 1f / TAP_ZOOM else TAP_ZOOM, true) { zoomTo(to) }
                     }
                 })
+                GroupSimilarRow(groupSimilar, onGroupSimilar)
             },
         )
         // fade the select bar in over the wordmark, or over the pinned month when the wordmark is gone;
@@ -641,3 +669,25 @@ fun NoAccess(blocked: Boolean, onAsk: () -> Unit) = EmptyState(
     R.drawable.ic_photo, "Allow access to your photos", "Memoria shows and sorts them on this phone. Nothing leaves it",
     button = if (blocked) "Open settings" else "Allow access", onButton = onAsk,
 )
+
+/** The view menu's Group similar photos switch (mockup "Photos, view menu"): under Zoom, on by default. The menu stays open. */
+@Composable
+internal fun GroupSimilarRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).toggleable(on, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_stack), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Group similar photos", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Switch(
+            on, null,
+            colors = SwitchDefaults.colors(
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
+    }
+}

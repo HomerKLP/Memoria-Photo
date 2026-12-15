@@ -337,7 +337,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                             ) {
                                 tabs.SaveableStateProvider(t) {
                                     if (t == "photos") PhotosScreen(
-                                        onOpen = open, grid = photosGrid, selection = selection, reload = photosReload,
+                                        onOpen = open, onOpenCluster = { push(Screen.Cluster(it.id)) }, grid = photosGrid, selection = selection, reload = photosReload,
                                         onSearch = { push(Screen.Search) },
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
@@ -444,6 +444,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                             )
                             is Screen.Recognize -> HelpRecognizeScreen(s.person, onBack = back)
                             Screen.Favorites -> PhotosScreen(favoritesOnly = true, onBack = back, onOpen = open)
+                            is Screen.Cluster -> ClusterScreen(s.photo, onBack = back, onOpen = open)
                             is Screen.Albums -> {
                                 AlbumsScreen(onBack = back, onOpenAlbum = { push(Screen.Album(it)) }, onNewAlbum = { replaceTop(Screen.Albums(naming = "")) })
                                 // New album names the folder first, then the picker opens (mockup "New album")
@@ -530,6 +531,8 @@ sealed interface Screen : Serializable {
     /** Help recognize, only about [person] if set. */
     data class Recognize(val person: Long? = null) : Screen
     data object Favorites : Screen
+    /** A cluster of alike photos, opened from its tile in Photos; [photo] is the tile's photo (the cluster's best). */
+    data class Cluster(val photo: Long) : Screen
     /** [naming]: the New album sheet is open with this name in it. */
     data class Albums(val naming: String? = null) : Screen
     /** The New album picker filling album [name]. */

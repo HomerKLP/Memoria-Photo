@@ -77,7 +77,7 @@ val thumbs = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory()
 }
 
 @Composable
-fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, selected: Boolean = false, heart: Boolean = true, onTop: () -> Boolean = { true }) {
+fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, selected: Boolean = false, heart: Boolean = true, onTop: () -> Boolean = { true }, ratio: Float = 1f, big: Boolean = false) {
     // The Photos tab stays composed under an opened screen: its copy of a tile must not take the spot the viewer lands in
     val top = onTop()
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -98,7 +98,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
         }
     }
     Box(
-        modifier.aspectRatio(1f)
+        modifier.aspectRatio(ratio)
             .onPlaced { spot[0] = it; if (top) tileSpots[tile.id] = it }
             .graphicsLayer { scaleX = 1f + bounce.value; scaleY = scaleX }
             .drawWithContent { if (viewerTile != tile.id) drawContent() },
@@ -111,6 +111,7 @@ fun TileImage(tile: Tile, modifier: Modifier, selecting: Boolean = false, select
                 shape = RoundedCornerShape((14 * shrink).dp)
                 clip = shrink > 0f
             },
+            big = big,
         )
         if (selecting) {
             // the circle covers the heart while selecting (mockup "Tile")
@@ -188,6 +189,14 @@ fun Thumb(tile: Tile, modifier: Modifier, big: Boolean = false) {
             Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("%d:%02d".format(s / 60, s % 60), style = shadow)
                 Icon(painterResource(R.drawable.ic_play), null, Modifier.size(14.dp), tint = Color.White)
+            }
+        }
+        // a cluster of photos (no video is in one): its count where a video shows its length
+        if (tile.stack.size > 1) {
+            val shadow = MaterialTheme.typography.labelSmall.copy(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 1f), 2f))
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${tile.stack.size}", style = shadow)
+                Icon(painterResource(R.drawable.ic_stack), null, Modifier.size(14.dp), tint = Color.White)
             }
         }
         if (tile.motion) Icon(painterResource(R.drawable.ic_motion), "Motion photo", Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(14.dp), tint = Color.White)

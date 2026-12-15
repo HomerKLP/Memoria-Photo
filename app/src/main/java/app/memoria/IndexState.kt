@@ -65,6 +65,9 @@ object IndexControl {
 /** Goes up after each savePeople and each fix in the viewer, so Library and People reload. */
 val peopleSaved = MutableStateFlow(0)
 
+/** Goes up when a run saved new clusters, so the Photos grid reads them again. */
+val clustersSaved = MutableStateFlow(0)
+
 /** The last two minutes of a run: "time left" follows them, so a locked phone or one slow photo does not inflate it. */
 internal object IndexSpeed {
     private const val WINDOW = 120_000L

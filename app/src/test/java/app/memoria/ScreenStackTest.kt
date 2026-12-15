@@ -15,7 +15,7 @@ class ScreenStackTest {
     @Test fun everyScreen_survivesASaveAndRestore() {
         val stack = listOf(
             Screen.Settings(atUpdates = true), Screen.Licenses, Screen.Skip, Screen.Dev, Screen.Hidden(3), Screen.People(5, direct = true), Screen.Recognize(5),
-            Screen.Favorites, Screen.Albums(naming = "Trip"), Screen.NewAlbum("Trip"), Screen.Album(7), Screen.Places, Screen.Place(9),
+            Screen.Favorites, Screen.Cluster(11), Screen.Albums(naming = "Trip"), Screen.NewAlbum("Trip"), Screen.Album(7), Screen.Places, Screen.Place(9),
             Screen.Categories, Screen.Category("pet"), Screen.Videos, Screen.Search, Screen.Trash, Screen.Locked,
         )
         val bytes = ByteArrayOutputStream().also { ObjectOutputStream(it).use { o -> o.writeObject(ArrayList(stack)) } }.toByteArray()

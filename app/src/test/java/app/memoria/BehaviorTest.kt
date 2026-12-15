@@ -517,6 +517,50 @@ class BehaviorTest {
         assertEquals(setOf(3L), selection.ids)
     }
 
+    // photos 3, 4 and 5 are one cluster: the grid shows tile 3 for all three
+    private val everyPhoto: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..6L).map { tile(it) }
+    private val withCluster: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) +
+        listOf(tile(1), tile(2), tile(3).copy(stack = listOf(tile(3), tile(4), tile(5))), tile(6))
+
+    @Test fun photos_clusterTile_tapOpensTheCluster_aPlainTileTheViewer() {
+        var openedList: List<Tile>? = null
+        var cluster: Tile? = null
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(everyPhoto, grouped = withCluster, selection = PhotoSelection(), onOpen = { l, _ -> openedList = l }, onOpenCluster = { cluster = it }) } } }
+
+        rule.onNodeWithTag("tile-4").assertDoesNotExist() // a cluster's other photos are not in the grid
+        rule.onNodeWithTag("tile-3").performClick()
+        assertEquals(3L, cluster?.id)
+        assertEquals(null, openedList)
+        rule.onNodeWithTag("tile-2").performClick() // a plain photo: the viewer swipes through every photo
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), openedList?.map { it.id })
+    }
+
+    @Test fun photos_clusterTile_longPressPicksAllItsPhotos_andATapTogglesThemAll() {
+        val selection = PhotoSelection()
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(everyPhoto, grouped = withCluster, selection = selection) } } }
+
+        rule.onNodeWithTag("tile-3").performTouchInput { longClick() }
+        assertEquals(setOf(3L, 4L, 5L), selection.ids)
+        rule.onNodeWithTag("tile-1").performClick()
+        assertEquals(setOf(1L, 3L, 4L, 5L), selection.ids)
+        rule.onNodeWithTag("tile-3").performClick()
+        assertEquals(setOf(1L), selection.ids)
+        rule.onNodeWithTag("tile-3").performClick()
+        assertEquals(setOf(1L, 3L, 4L, 5L), selection.ids)
+    }
+
+    @Test fun photos_groupSimilarSwitch_isInTheViewMenu_andCallsBack() {
+        var on by mutableStateOf(true)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(everyPhoto, selection = PhotoSelection(), groupSimilar = on, onGroupSimilar = { on = it }) } } }
+
+        rule.onNodeWithText("Group similar photos").assertDoesNotExist()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Group similar photos").performClick()
+        rule.waitForIdle()
+        assertEquals(false, on)
+        rule.onNodeWithText("Zoom").assertIsDisplayed() // the menu stays open
+    }
+
     @Test fun photos_tapInSelectMode_togglesTheTile() {
         val selection = PhotoSelection()
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection) } } }
@@ -1402,6 +1446,38 @@ class BehaviorTest {
         rule.onNodeWithTag("tile-3").performClick()
         rule.onNodeWithText("Unfavorite").performClick()
         assertEquals(listOf(2L, 3L), unfavorited?.map { it.id })
+    }
+
+    // --- Cluster -------------------------------------------------------------------------------
+
+    private val cluster = ClusterView(tile(3), listOf(tile(1), tile(2), tile(4)))
+
+    @Test fun cluster_showsTheBestPhotoFirst_andTapOpensItAmongTheClusterPhotos() {
+        var opened: Tile? = null
+        var list: List<Tile>? = null
+        rule.setContent { MemoriaTheme { Surface { ClusterContent(cluster, onOpen = { l, t -> list = l; opened = t }) } } }
+
+        rule.onNodeWithText("Similar photos").assertIsDisplayed()
+        rule.onNodeWithText("4 photos", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Best").assertIsDisplayed()
+        rule.onNodeWithTag("tile-2").performClick()
+        assertEquals(2L, opened?.id)
+        assertEquals(listOf(3L, 1L, 2L, 4L), list?.map { it.id }) // the best, then the others oldest first
+    }
+
+    @Test fun cluster_selecting_selectAllThenDeleteSendsAll() {
+        var ids by mutableStateOf<Set<Long>?>(null)
+        var deleted: List<Tile>? = null
+        rule.setContent { MemoriaTheme { Surface { ClusterContent(cluster, pick = Pick(ids, set = { ids = it }, delete = { deleted = it })) } } }
+
+        rule.onNodeWithTag("tile-3").performTouchInput { longClick() } // the best photo is a tile like the others
+        rule.onNodeWithText("1 selected").assertIsDisplayed()
+        rule.onNodeWithText("Select all").performClick()
+        rule.onNodeWithText("4 selected").assertIsDisplayed()
+        rule.onNodeWithTag("tile-1").performClick() // a tap toggles one off
+        rule.onNodeWithText("3 selected").assertIsDisplayed()
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(listOf(3L, 2L, 4L), deleted?.map { it.id })
     }
 
     @Test fun videos_selecting_selectAllThenShareSendsAll() {
