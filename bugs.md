@@ -9,6 +9,7 @@ From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an i
 - Models: fixed 2026-12-16, the GPU programs are saved to disk; load 4.7 s to 1.5 s (`decisions.md`).
 - Videos: fixed 2026-12-16, the helper thread grabs the next video's frames while the models run on this one: 2.1 s to 1.35 s a video, same output (`decisions.md`). Left: frames (~1.2 s) now set the pace; a second grab thread would bring it to the models' ~0.9 s.
 - Full decode for faces: 36 ms a photo. Bench 2026-12-16 (173 library JPEGs with faces, 9.6 MP, faces 28% of the photo): full decode 79 ms, `ImageDecoder.setCrop` 68 ms, `BitmapRegionDecoder` 29 ms (no file turn, scales by halves only). ~10% of a full run, nothing a small run notices: skipped for now (the user's call).
+- Start: fixed 2026-12-16. A run started ~3.7 s after the app opened (3 s quiet wait, 1 s poll, then the check). Now the check runs at once and the first photo's decode and town list overlap the model load (`decisions.md`).
 - Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
 
 Fix ideas: build only the models the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.

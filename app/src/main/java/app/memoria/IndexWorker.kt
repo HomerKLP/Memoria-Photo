@@ -128,6 +128,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val dao = Db.get(applicationContext).index()
         val testOnly = inputData.getBoolean("testOnly", false)
+        if (!testOnly) AutoIndex.missed.set(false) // the list below sees every change made so far
         // a video is indexed like a photo from the start (kind video), but with no tagger and no catch-up pass; the test folder has no videos
         val all = if (testOnly) testPhotos(applicationContext) else libraryPhotos(applicationContext) + libraryVideos(applicationContext)
         val total = all.size
@@ -168,6 +169,11 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         var tagCount = 0
         var catchUpCount = 0
         var nextSave = start + 30_000_000_000L
+        val prefetch = Executors.newSingleThreadExecutor() // one thread is enough: HEIC decoding tops out at ~100 ms a photo even on 4 threads
+        fun prepAhead(i: Int): Future<kotlin.Result<Prepared>>? = newPhotos.getOrNull(i)?.let { p ->
+            prefetch.submit(Callable { runCatching { prepare(applicationContext, p, towns, tagging) } })
+        }
+        val firstPrep = prepAhead(0) // the town list (~0.8 s) and the first decode run while the models load
         // a model that won't load is marked, so its photos stop starting runs on their own (AutoIndex); a run with new photos tries it again
         val prefs = applicationContext.getSharedPreferences("index", Context.MODE_PRIVATE)
         val broken = prefs.getStringSet("brokenModels", null).orEmpty().toMutableSet()
@@ -193,20 +199,16 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
         }
         prefs.edit().putStringSet("brokenModels", broken).apply()
-        val prefetch = Executors.newSingleThreadExecutor() // one thread is enough: HEIC decoding tops out at ~100 ms a photo even on 4 threads
         val times = StepTimes()
 
         /** A new photo: its decode runs on the helper thread while the models work on the last one. */
         suspend fun scanPhotos(pipeline: FacePipeline) {
-            fun ahead(i: Int): Future<kotlin.Result<Prepared>>? = newPhotos.getOrNull(i)?.let { p ->
-                prefetch.submit(Callable { runCatching { prepare(applicationContext, p, towns, tagging = tagger != null) } })
-            }
-            var next = ahead(0)
+            var next = firstPrep
             for ((i, photo) in newPhotos.withIndex()) {
                 if (isStopped) break
                 times.start()
                 val ready = next!!.get() // decoded while the last photo ran
-                next = ahead(i + 1)
+                next = prepAhead(i + 1)
                 val tag = tagger?.takeIf { photo.id !in tagged }
                 var vector: FloatArray? = null
                 var boxes: List<ObjectBoxRow>? = null // null: not boxed, the object models are not here
