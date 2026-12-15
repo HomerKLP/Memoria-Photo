@@ -487,13 +487,18 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }.getOrNull()
 
-    /** Saves people (see [regroup]); a new [GROUPING_VERSION] regroups everyone once. */
+    /** Saves people (see [regroup]); a new [GROUPING_VERSION] regroups everyone once. No new faces and no fix since the last save: no regroup. */
     private suspend fun savePeople(): Result {
         val prefs = applicationContext.getSharedPreferences("index", Context.MODE_PRIVATE)
+        val db = Db.get(applicationContext)
         val full = prefs.getInt("grouping", 0) != GROUPING_VERSION
-        regroup(Db.get(applicationContext), full = full)
-        if (full) prefs.edit().putInt("grouping", GROUPING_VERSION).apply()
-        peopleSaved.value++
+        val t = System.nanoTime()
+        if (full || prefs.getString("peopleStamp", null) != peopleStamp(db)) {
+            // one transaction: a fix saved right after the regroup changes the next stamp
+            val stamp = db.withTransaction { regroup(db, full = full); peopleStamp(db) }
+            prefs.edit().putInt("grouping", GROUPING_VERSION).putString("peopleStamp", stamp).apply()
+        } else AppLog.i("people unchanged, no regroup (checked in ${(System.nanoTime() - t) / 1_000_000} ms)")
+        peopleSaved.value++ // new tags and towns reload Places, Categories and Search too
         return Result.success()
     }
 
