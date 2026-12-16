@@ -653,7 +653,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Clustered photos proposed: a cluster tile in the Photos grid, a Group similar photos switch in the view menu, and the opened cluster with its best photo (<a href="#photos-new">Photos</a>, <a href="#cluster">Cluster</a>).</p>
+  <p class="latest">A flicked zoomed photo in the viewer keeps the finger's speed and slides to rest (<a href="#motion">Motion</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2979,6 +2979,7 @@ Photos: …/files/test</div>
       <li>Back is the reverse of forward, same distance and duration.</li>
       <li>Nothing changes layout. Motion moves or fades; a size change snaps.</li>
       <li>The finger owns the motion: a drag follows it 1:1, and a flick decides by speed, not only distance.</li>
+      <li><b>viewer pan</b>: a flicked zoomed photo keeps the finger's speed, loses half of it every 80 ms, and stops at the photo's edge. A touch stops it at once.</li>
       <li>A first load shows at once. Only items added later fade in.</li>
       <li>Motion says where something came from or went. Nothing moves for its own sake.</li>
       <li><b>viewer open and close</b>: the photo's window gets rounded corners on the way (up to 20 dp, square at the tile and at full screen), and the page behind it blurs up to 40 px and shrinks 4%. The close ends with the tile bounce (landing).</li>

@@ -6,6 +6,7 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.view.TextureView
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -133,9 +135,15 @@ internal fun zoomToFocusPan(fit: Size, box: Size, target: Float, focus: Offset, 
     if (target <= 1f) return Offset.Zero
     val k = target / from
     val p = pan * k + (focus - Offset(box.width / 2f, box.height / 2f)) * (1f - k)
-    val roomX = ((fit.width * target - box.width) / 2f).coerceAtLeast(0f)
-    val roomY = ((fit.height * target - box.height) / 2f).coerceAtLeast(0f)
-    return Offset(p.x.coerceIn(-roomX, roomX), p.y.coerceIn(-roomY, roomY))
+    return clampPan(fit, box, target, p)
+}
+
+/** Pan kept inside the photo's pan room: dragging never shows a gap past its edge. */
+internal fun clampPan(fit: Size, box: Size, zoom: Float, pan: Offset): Offset {
+    if (zoom <= 1f) return Offset.Zero
+    val roomX = ((fit.width * zoom - box.width) / 2f).coerceAtLeast(0f)
+    val roomY = ((fit.height * zoom - box.height) / 2f).coerceAtLeast(0f)
+    return Offset(pan.x.coerceIn(-roomX, roomX), pan.y.coerceIn(-roomY, roomY))
 }
 
 /** True when the photo's grid tile is at least partly on screen. */
@@ -212,6 +220,7 @@ fun ViewerPage(
     val pan = remember { mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
     var zoomJob by remember { mutableStateOf<Job?>(null) }
+    var flingJob by remember { mutableStateOf<Job?>(null) }
     val box = remember { mutableStateOf(IntSize.Zero) }
     // The page's shape: a video's own width / height, from the player once it knows it, else the poster's
     // own shape (MediaStore has no ratio for some files), so the box never changes size once it shows.
@@ -255,6 +264,14 @@ fun ViewerPage(
         }
     }
     LaunchedEffect(Unit) { snapshotFlow { detailsNow() > 0f }.collect { if (it) { zoomJob?.cancel(); transform(1f, Offset.Zero) } } }
+    // A flicked photo keeps the finger's speed and slides to rest; past the photo's edge the clamp holds it.
+    fun flingPan(velocity: Offset) {
+        val boxSize = Size(box.value.width.toFloat(), box.value.height.toFloat())
+        val slide = Animatable(pan.value, Offset.VectorConverter)
+        flingJob = scope.launch {
+            slide.animateDecay(velocity, MotionSpec.fling()) { pan.value = clampPan(fit.value, boxSize, zoom.floatValue, value) }
+        }
+    }
     var page by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The photo's rect and clip right now. No clip: no tile to fly from, so it fades with [shown].
     fun motion(fit: Size, screen: Size): Pair<Rect, Rect?> {
@@ -313,18 +330,26 @@ fun ViewerPage(
                 .pointerInput(tile.id) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
+                        flingJob?.cancel() // a new touch stops a sliding photo
+                        val tracker = VelocityTracker()
+                        var pinched = false
                         do {
                             val event = awaitPointerEvent()
                             val zoomChange = event.calculateZoom()
+                            if (zoomChange != 1f) pinched = true
                             if (zoomChange != 1f || zoom.floatValue > 1f) {
                                 // zoom around the fingers; no finger down (the last up) has no center, and no zoom then
                                 val focus = event.calculateCentroid()
                                 transform(zoomChange, event.calculatePan(), if (focus.isSpecified) focus else Offset.Zero)
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                if (focus.isSpecified) tracker.addPosition(event.changes.first().uptimeMillis, focus)
                             }
                         } while (event.changes.any { it.pressed })
-                        // A video springs back when the fingers lift, so the next swipe is never stuck in a zoom
+                        // A video springs back when the fingers lift, so the next swipe is never stuck in a zoom.
+                        // No fling after a pinch: the centroid jumps to the last finger when the other one lifts.
+                        val flick = tracker.calculateVelocity().let { Offset(it.x, it.y) }
                         if (isVideo && zoom.floatValue > 1f) animateZoomTo(1f, null)
+                        else if (!pinched && zoom.floatValue > 1f && flick.getDistance() > 50.dp.toPx()) flingPan(flick)
                     }
                 }
                 .pointerInput(tile.id, isVideo) {
