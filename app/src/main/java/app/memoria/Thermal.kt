@@ -12,7 +12,7 @@ import java.util.Locale
 /**
  * Heat signal for the adaptive scan. The system's thermal headroom decides (each phone maps it with its own
  * thresholds: Android 15+ gives them, older ones use Google's 0.85 / 0.95). Battery temperature is the backstop
- * when headroom is not supported. Asked at most every 10 s (headroom returns NaN if polled faster), so the scan
+ * when headroom is not supported. Asked at most every 10 s (the system wants about 1 s at the fastest), so the scan
  * loop pays a clock compare.
  */
 object Thermal {
@@ -74,10 +74,10 @@ object Thermal {
         battery = batteryTenths(context)
     }
 
-    /** Android 15+: the phone's own headroom lines for LIGHT and MODERATE; null: Google's numbers. */
+    /** Android 15+: the phone's own headroom lines for LIGHT and MODERATE; null: Google's numbers. The call throws when the phone has the feature off. */
     private fun threshold(power: PowerManager): Pair<Float, Float>? {
         if (Build.VERSION.SDK_INT < 35) return null
-        val t = power.thermalHeadroomThresholds
+        val t = try { power.thermalHeadroomThresholds } catch (_: RuntimeException) { return null }
         val l = t[PowerManager.THERMAL_STATUS_LIGHT]
         val m = t[PowerManager.THERMAL_STATUS_MODERATE]
         return if (l != null && m != null && l > 0f && m > l) l to m else null

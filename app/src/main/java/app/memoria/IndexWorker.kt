@@ -215,7 +215,8 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 Thermal.Step.Hot -> {
                     IndexProgress.setCooling(applicationContext, true)
                     AppLog.i("cooling · ${Thermal.describe(applicationContext)}")
-                    while (Thermal.step(applicationContext) == Thermal.Step.Hot && !isStopped) delay(COOL_POLL_MS)
+                    // waits for Cool, not just below Hot: resuming at the hot line would flip back within a minute
+                    while (Thermal.step(applicationContext) != Thermal.Step.Cool && !isStopped) delay(COOL_POLL_MS)
                     IndexProgress.setCooling(applicationContext, false)
                 }
             }
