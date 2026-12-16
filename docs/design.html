@@ -654,7 +654,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Library heads: the title (no ripple) and its arrow both open the screen (<a href="#library">Library</a>).</p>
+  <p class="latest">Settings: Scan mode is Adaptive or Fast, and a hot phone waits (<a href="#page-settings">Settings</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2497,7 +2497,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="head"><h3>Photo scan</h3></div>
           <div class="set models"><svg class="i"><use href="#i-check"/></svg><div><b>Models</b><span>Ready · 425 MB</span><div class="track off"><div></div></div></div></div>
           <div class="set run"><svg class="i"><use href="#i-search"/></svg><div><b>Scan</b><span>412 of 1,706 · 3m left</span><div class="track"><div></div></div></div><button class="pill-btn">Pause</button></div>
-          <div class="set"><svg class="i"><use href="#i-bolt"/></svg><div><b>Only while charging</b><span>Pause the scan on battery</span></div><span class="switch off" role="switch" aria-checked="false"></span></div>
+          <div class="set"><svg class="i"><use href="#i-bolt"/></svg><div><b>Scan mode</b><span>Adaptive · waits when hot</span></div><span class="switch" role="switch" aria-checked="true"></span></div>
           <div class="set"><svg class="i"><use href="#i-battery"/></svg><div><b>Background work</b><span>Not allowed. The scan may stop</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
           <div class="set"><svg class="i"><use href="#i-folder"/></svg><div><b>Folders to skip</b><span>None, all photos are indexed</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
           <div class="set"><svg class="i"><use href="#i-refresh"/></svg><div><b>Find faces again</b><span>Deletes faces and names, scans again</span></div></div>
@@ -2517,15 +2517,15 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Settings: Models, then Scan, the only place that shows a run. The Developer section shows in debug builds only.</figcaption>
+      <figcaption>Settings: Models, then Scan, the only place that shows a run. Scan mode is Adaptive, so a hot phone waits. The Developer section shows in debug builds only.</figcaption>
     </figure>
     <figure id="settings-new">
       <div class="phone" id="settings-new-phone"></div>
-      <figcaption>Proposal, Adaptive indexing: Scan mode is Adaptive. The Scan row says why it waits and goes on alone when the phone cools.</figcaption>
+      <figcaption>Cooling: the Scan row says why it waits and goes on alone when the phone cools.</figcaption>
     </figure>
     <figure id="settings-fast">
       <div class="phone" id="settings-fast-phone"></div>
-      <figcaption>Proposal, Fast: Scan mode is Fast, so the scan never waits for the heat. The phone runs hotter.</figcaption>
+      <figcaption>Fast: Scan mode is Fast, so the scan never waits for the heat. The phone runs hotter.</figcaption>
     </figure>
     <figure id="theme">
       <div class="phone force-dark" id="theme-phone"></div>
@@ -3370,7 +3370,7 @@ showTheme(document.documentElement.dataset.theme || "light");
 const searchDone = document.getElementById("search-done-phone");
 searchDone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 searchDone.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-check"/></svg><div><b>Scan</b><span>Done · 1,706 photos</span><div class="track off"><div></div></div></div>`;
-// Adaptive indexing proposed: one switch, Adaptive (on) or Fast (off); the Scan row says why it waits.
+// Adaptive indexing: one switch, Adaptive (on) or Fast (off); the Scan row says why it waits.
 // Dev tools proposed: a live Heat block under Index.
 const dev = document.getElementById("devtools-new-phone");
 dev.prepend(...[...document.querySelector("#devtools .phone").children].map(n => n.cloneNode(true)));
@@ -3380,7 +3380,6 @@ const heatLog = document.createElement("div"); heatLog.className = "log"; heatLo
 const settingsPhone = [...document.querySelector("#settings .phone").children];
 const adaptive = document.getElementById("settings-new-phone");
 adaptive.prepend(...settingsPhone.map(n => n.cloneNode(true)));
-adaptive.querySelectorAll(".set")[2].innerHTML = `<svg class="i"><use href="#i-bolt"/></svg><div><b>Scan mode</b><span>Adaptive · waits when hot</span></div><span class="switch" role="switch" aria-checked="true"></span>`;
 adaptive.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-search"/></svg><div><b>Scan</b><span>Cooling · 412 of 1,706</span><div class="track"><div></div></div></div><button class="pill-btn">Pause</button>`;
 const fast = document.getElementById("settings-fast-phone");
 fast.prepend(...settingsPhone.map(n => n.cloneNode(true)));
