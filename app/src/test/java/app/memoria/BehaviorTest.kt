@@ -2335,6 +2335,27 @@ class BehaviorTest {
         assertTrue(categories)
     }
 
+    @Test fun library_headTitles_fire() {
+        var people = false
+        var albums = false
+        var places = false
+        var categories = false
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(library, onOpenPeople = { people = true }, onOpenAlbums = { albums = true }, onOpenPlaces = { places = true }, onOpenCategories = { categories = true })
+            } }
+        }
+
+        rule.onNodeWithText("People & pets").performClick()
+        assertTrue(people)
+        rule.onNodeWithText("Albums").performScrollTo().performClick()
+        assertTrue(albums)
+        rule.onNodeWithText("Places").performScrollTo().performClick()
+        assertTrue(places)
+        rule.onNodeWithText("Categories").performScrollTo().performClick()
+        assertTrue(categories)
+    }
+
     /** Tab tap on the open Library scrolls it back to the top, like Photos. */
     @Test fun library_tabTapAgain_scrollsToTop() {
         var top by mutableStateOf(0)

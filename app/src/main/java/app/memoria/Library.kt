@@ -263,11 +263,14 @@ fun SearchBar(onClick: () -> Unit) {
     }
 }
 
-/** "People" / "See all" header row. With [onAction] and no [action], an arrow opens the whole list (mockup Library's heads). */
+/** "People" / "See all" header row. With [onAction] and no [action], the whole head opens the whole list (mockup Library's heads). */
 @Composable
 fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, hint: String? = null, chevron: Boolean = true) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().then(
+            if (onAction != null && action == null) Modifier.testTag("seeAll").clickable(onClick = onAction).semantics { contentDescription = "See all" }
+            else Modifier,
+        ).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // with a hint, the hint shrinks and ends with …, not the title
@@ -279,10 +282,10 @@ fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? =
             Text(action, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
             if (chevron) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         }
-        // a 40 dp target that reaches past the end padding and keeps the head's height (mockup `.head a.go`)
+        // a 40 dp arrow that reaches past the end padding and keeps the head's height (mockup `.head a.go`)
         if (action == null && onAction != null) Box(Modifier.size(28.dp, 20.dp)) {
             Box(
-                Modifier.testTag("seeAll").offset(x = 6.dp).requiredSize(40.dp).clip(CircleShape).clickable(onClick = onAction).semantics { contentDescription = "See all" },
+                Modifier.offset(x = 6.dp).requiredSize(40.dp).clip(CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
         }
