@@ -1,9 +1,7 @@
 package app.memoria
 
 import android.content.Context
-import android.os.BatteryManager
 import android.os.SystemClock
-import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -15,7 +13,7 @@ object IndexProgress {
     private fun prefs(context: Context) = context.getSharedPreferences("index", Context.MODE_PRIVATE)
     fun start(context: Context, base: Int) {
         IndexSpeed.clear()
-        prefs(context).edit().putInt("base", base).putLong("started", System.currentTimeMillis()).putBoolean("paused", false).apply()
+        prefs(context).edit().putInt("base", base).putLong("started", System.currentTimeMillis()).putBoolean("paused", false).remove("cooling").apply()
     }
     fun base(context: Context) = prefs(context).getInt("base", 0)
     fun startedAt(context: Context) = prefs(context).getLong("started", 0L)
@@ -23,8 +21,12 @@ object IndexProgress {
     fun setPaused(context: Context, paused: Boolean) = prefs(context).edit().putBoolean("paused", paused).apply()
     fun testOnly(context: Context) = prefs(context).getBoolean("testOnly", false)
     fun setTestOnly(context: Context, testOnly: Boolean) = prefs(context).edit().putBoolean("testOnly", testOnly).apply()
-    fun chargingOnly(context: Context) = prefs(context).getBoolean("chargingOnly", false)
-    fun setChargingOnly(context: Context, on: Boolean) = prefs(context).edit().putBoolean("chargingOnly", on).apply()
+    /** Scan mode: on is Adaptive (waits when the phone is hot), off is Fast (no waits from the app). */
+    fun coolWhenHot(context: Context) = prefs(context).getBoolean("coolWhenHot", true)
+    fun setCoolWhenHot(context: Context, on: Boolean) = prefs(context).edit().putBoolean("coolWhenHot", on).apply()
+    /** Set by the run while it waits for a hot phone to cool; the Scan row says so. */
+    fun cooling(context: Context) = prefs(context).getBoolean("cooling", false)
+    fun setCooling(context: Context, on: Boolean) = prefs(context).edit().putBoolean("cooling", on).apply()
     /** Albums (MediaStore bucket ids) left out of the index. */
     fun skipped(context: Context): Set<Long> = prefs(context).getStringSet("skipped", null).orEmpty().map { it.toLong() }.toSet()
     fun setSkipped(context: Context, bucket: Long, on: Boolean) {
@@ -34,13 +36,9 @@ object IndexProgress {
     /** Done: clears the run's base and start time, keeps the paused and scope flags. */
     fun finish(context: Context) {
         IndexSpeed.clear()
-        prefs(context).edit().remove("base").remove("started").apply()
+        prefs(context).edit().remove("base").remove("started").remove("cooling").apply()
     }
 }
-
-/** A queued run that only waits for the charger, so the progress row says so instead of hiding. */
-fun waitsForCharger(context: Context) =
-    IndexProgress.chargingOnly(context) && !context.getSystemService(BatteryManager::class.java).isCharging
 
 /** Starts, pauses and resumes the index work. Pausing cancels the worker; already-saved photos are skipped on resume. */
 object IndexControl {
@@ -50,9 +48,7 @@ object IndexControl {
         IndexProgress.setPaused(context, false)
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK, policy,
-            OneTimeWorkRequestBuilder<IndexWorker>().setInputData(workDataOf("testOnly" to testOnly))
-                // unplugging stops the worker, WorkManager starts it again on the next charge
-                .setConstraints(Constraints.Builder().setRequiresCharging(IndexProgress.chargingOnly(context)).build()).build(),
+            OneTimeWorkRequestBuilder<IndexWorker>().setInputData(workDataOf("testOnly" to testOnly)).build(),
         )
     }
     fun pause(context: Context) {

@@ -476,7 +476,7 @@ figure.land { width: calc(760px * var(--z)); }
 .set.models .pill-btn, .set.run .pill-btn, .set.update .pill-btn { flex: none; width: 88px; padding: 0; }
 .set div > span em { color: var(--accent); font-style: normal; font-weight: 500; }
 /* one line: a second line mid-run would push the rows below down */
-.set.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* Confirm dialog */
 .phone.modal { position: relative; }
@@ -553,7 +553,7 @@ figure.land { width: calc(760px * var(--z)); }
 .cmp > div > b { font-size: 13px; font-weight: 700; }
 .cmp .cnt { font: 700 20px/1.2 var(--display); }
 .cmp .live { font-size: 14px; }
-.cmp .tn { font-variant-numeric: tabular-nums; }
+.cmp .tn, .tn { font-variant-numeric: tabular-nums; }
 .part p { margin: 0; color: var(--muted); font-size: 13px; }
 .part ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
 .part .note, .part .answers.selbar { margin: 0; padding: 12px 16px; border-radius: 16px; border-top: 0; }
@@ -653,7 +653,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">A flicked zoomed photo in the viewer keeps the finger's speed and slides to rest (<a href="#motion">Motion</a>).</p>
+  <p class="latest">Adaptive indexing proposed: Scan mode switch and a Cooling line (<a href="#settings-new">Settings</a>), plus a live Heat block in <a href="#devtools-new">Dev tools</a>.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -909,7 +909,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>6 selected</b><span>18.4 MB</span></div>
+          <div class="title"><b class="tn">6 selected</b><span>18.4 MB</span></div>
         </div>
         <div class="scroll" id="timeline-select"></div>
         <div class="bottom picking four">
@@ -931,7 +931,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="scroll" id="timeline-select-hidden"></div>
           <div class="subbar" style="position:absolute; top:0; left:0; right:0; z-index:3; background:var(--bg)">
             <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-            <div class="title"><b>6 selected</b><span>18.4 MB</span></div>
+            <div class="title"><b class="tn">6 selected</b><span>18.4 MB</span></div>
           </div>
         </div>
         <div class="bottom picking four">
@@ -963,7 +963,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>2 selected</b><span>Similar photos · 6.1 MB</span></div>
+          <div class="title"><b class="tn">2 selected</b><span>Similar photos · 6.1 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll" id="cluster-picked"></div>
@@ -1469,7 +1469,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>2 selected</b><span>Videos · 412 MB</span></div>
+          <div class="title"><b class="tn">2 selected</b><span>Videos · 412 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll vids" id="videos-picked"></div>
@@ -1506,7 +1506,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>Favorites · 11.2 MB</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>Favorites · 11.2 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll vids" id="favorites-picked"></div>
@@ -1557,7 +1557,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>2 selected</b><span>7 items</span></div>
+          <div class="title"><b class="tn">2 selected</b><span>7 items</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll">
@@ -1627,7 +1627,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>2 selected</b><span>12 items · 7.8 MB</span></div>
+          <div class="title"><b class="tn">2 selected</b><span>12 items · 7.8 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll">
@@ -1892,7 +1892,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>Camera · 9.6 MB</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>Camera · 9.6 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll vids" id="album-picked"></div>
@@ -1989,7 +1989,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>Riverton · 8.1 MB</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>Riverton · 8.1 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll vids" id="place-picked"></div>
@@ -2106,7 +2106,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>3 people</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>3 people</span></div>
         </div>
         <div class="scroll">
           <div class="review">
@@ -2132,7 +2132,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>2 people · 1 pet</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>2 people · 1 pet</span></div>
         </div>
         <div class="scroll">
           <div class="review">
@@ -2291,7 +2291,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-          <div class="title"><b>3 selected</b><span>Dana · 7.4 MB</span></div>
+          <div class="title"><b class="tn">3 selected</b><span>Dana · 7.4 MB</span></div>
           <button class="text-btn">Select all</button>
         </div>
         <div class="scroll vids" id="person-picked"></div>
@@ -2312,7 +2312,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Help recognize</b><span>3 of 24</span></div>
+          <div class="title"><b>Help recognize</b><span class="tn">3 of 24</span></div>
           <button class="text-btn plain">Skip</button>
         </div>
         <div class="scroll">
@@ -2518,6 +2518,14 @@ figure.land { width: calc(760px * var(--z)); }
       </div>
       <figcaption>Settings: Models, then Scan, the only place that shows a run. The Developer section shows in debug builds only.</figcaption>
     </figure>
+    <figure id="settings-new">
+      <div class="phone" id="settings-new-phone"></div>
+      <figcaption>Proposal, Adaptive indexing: Scan mode is Adaptive. The Scan row says why it waits and goes on alone when the phone cools.</figcaption>
+    </figure>
+    <figure id="settings-fast">
+      <div class="phone" id="settings-fast-phone"></div>
+      <figcaption>Proposal, Fast: Scan mode is Fast, so the scan never waits for the heat. The phone runs hotter.</figcaption>
+    </figure>
     <figure id="theme">
       <div class="phone force-dark" id="theme-phone"></div>
       <figcaption>Theme: System, Light or Dark at the top right. Tap it on any Settings phone to see the page in it.</figcaption>
@@ -2673,6 +2681,10 @@ Photos: …/files/test</div>
       </div>
       <figcaption>Dev tools: debug builds only. The model speed test, the test folder index and the media check.</figcaption>
     </figure>
+    <figure id="devtools-new">
+      <div class="phone" id="devtools-new-phone"></div>
+      <figcaption>Proposal, Heat in Dev tools: battery temperature, the system's heat level and headroom, read every second. Debug builds only.</figcaption>
+    </figure>
   </div>
   <h3 id="page-media">Media management</h3>
   <div class="phones">
@@ -2763,7 +2775,7 @@ Photos: …/files/test</div>
     </div>
     <div class="subbar">
       <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
-      <div class="title"><b>2 selected</b><span>7 items</span></div>
+      <div class="title"><b class="tn">2 selected</b><span>7 items</span></div>
       <button class="text-btn">Select all</button>
     </div>
     <div class="subbar">
@@ -3300,7 +3312,7 @@ const modelRows = {
 for (const [id, [icon, sub, off, pct, btn]] of Object.entries(modelRows)) {
   const phone = document.getElementById(id + "-phone");
   phone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
-  phone.querySelector(".set.models").innerHTML = `<svg class="i"><use href="#i-${icon}"/></svg><div><b>Models</b><span>${sub}</span><div class="track ${off}"><div style="width:${pct}%"></div></div></div><button class="pill-btn">${btn}</button>`;
+  phone.querySelector(".set.models").innerHTML = `<svg class="i"><use href="#i-${icon}"/></svg><div><b>Models</b><span${sub.startsWith("Downloading") ? ' class="tn"' : ""}>${sub}</span><div class="track ${off}"><div style="width:${pct}%"></div></div></div><button class="pill-btn">${btn}</button>`;
 }
 // Settings with the Updates row in each state, scrolled down to About.
 const updateRows = {
@@ -3311,7 +3323,7 @@ const updateRows = {
 for (const [id, [icon, sub, off, pct, btn]] of Object.entries(updateRows)) {
   const phone = document.getElementById(id + "-phone");
   phone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
-  phone.querySelector(".set.update").innerHTML = `<svg class="i"><use href="#i-${icon}"/></svg><div><b>Updates</b><span>${sub}</span><div class="track ${off}"><div style="width:${pct}%"></div></div></div><button class="pill-btn">${btn}</button>`;
+  phone.querySelector(".set.update").innerHTML = `<svg class="i"><use href="#i-${icon}"/></svg><div><b>Updates</b><span${sub.startsWith("Downloading") ? ' class="tn"' : ""}>${sub}</span><div class="track ${off}"><div style="width:${pct}%"></div></div></div><button class="pill-btn">${btn}</button>`;
   phone.querySelector(".scroll").scrollTop = 9999;
 }
 const themePhone = document.getElementById("theme-phone");
@@ -3357,6 +3369,21 @@ showTheme(document.documentElement.dataset.theme || "light");
 const searchDone = document.getElementById("search-done-phone");
 searchDone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 searchDone.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-check"/></svg><div><b>Scan</b><span>Done · 1,706 photos</span><div class="track off"><div></div></div></div>`;
+// Adaptive indexing proposed: one switch, Adaptive (on) or Fast (off); the Scan row says why it waits.
+// Dev tools proposed: a live Heat block under Index.
+const dev = document.getElementById("devtools-new-phone");
+dev.prepend(...[...document.querySelector("#devtools .phone").children].map(n => n.cloneNode(true)));
+const heatHead = document.createElement("div"); heatHead.className = "head"; heatHead.innerHTML = "<h3>Heat</h3>";
+const heatLog = document.createElement("div"); heatLog.className = "log"; heatLog.textContent = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67";
+[...dev.querySelectorAll(".head h3")].find(h => h.textContent === "Media").parentElement.before(heatHead, heatLog);
+const settingsPhone = [...document.querySelector("#settings .phone").children];
+const adaptive = document.getElementById("settings-new-phone");
+adaptive.prepend(...settingsPhone.map(n => n.cloneNode(true)));
+adaptive.querySelectorAll(".set")[2].innerHTML = `<svg class="i"><use href="#i-bolt"/></svg><div><b>Scan mode</b><span>Adaptive · waits when hot</span></div><span class="switch" role="switch" aria-checked="true"></span>`;
+adaptive.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-search"/></svg><div><b>Scan</b><span>Cooling · 412 of 1,706</span><div class="track"><div></div></div></div><button class="pill-btn">Pause</button>`;
+const fast = document.getElementById("settings-fast-phone");
+fast.prepend(...settingsPhone.map(n => n.cloneNode(true)));
+fast.querySelectorAll(".set")[2].innerHTML = `<svg class="i"><use href="#i-bolt"/></svg><div><b>Scan mode</b><span>Fast · full speed, runs hotter</span></div><span class="switch off" role="switch" aria-checked="false"></span>`;
 const rescan = document.getElementById("rescan-phone");
 rescan.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 document.getElementById("person-more-phone").prepend(...[...document.querySelector("#person .phone").children].map(n => n.cloneNode(true)));

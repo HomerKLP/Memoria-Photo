@@ -94,7 +94,10 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val running = work.any { it.state == WorkInfo.State.RUNNING }
     val indexed by remember { dao.doneCount(taggerFile(context).exists(), Tagger.VERSION, objectsFiles(context).all { it.exists() }, ObjectDetector.VERSION) }.collectAsState(0)
     val total by cachedProduceState("photoCount", running) { withContext(Dispatchers.IO) { libraryCount(context) } } // a run's new photos count from its start
-    var charging by remember { mutableStateOf(IndexProgress.chargingOnly(context)) }
+    var coolWhenHot by remember { mutableStateOf(IndexProgress.coolWhenHot(context)) }
+    var cooling by remember { mutableStateOf(false) }
+    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough
+    LaunchedEffect(Unit) { while (true) { cooling = IndexProgress.cooling(context); delay(1000) } }
     val power = remember { context.getSystemService(PowerManager::class.java) }
     var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -127,20 +130,19 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         // the daily worker may be a day away, and the row then shows the version found before
         if (update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
     }
-    val setCharging = { on: Boolean ->
-        charging = on
-        IndexProgress.setChargingOnly(context, on)
-        if (work.any { !it.state.isFinished }) IndexControl.resume(context) // a run that is on now picks up the new rule
+    val setCool = { on: Boolean ->
+        coolWhenHot = on
+        IndexProgress.setCoolWhenHot(context, on) // a run that is on now reads it for the next photo
     }
 
     SettingsContent(
-        charging, allowed, hidden, version,
+        coolWhenHot, allowed, hidden, version,
         models = models.first,
         modelsDone = models.second,
         onDownload = { Models.download(context); models = Models.status(context) },
         onCancelDownload = { Models.cancel(context); models = Models.status(context) },
         indexing = running,
-        waiting = !running && work.any { it.state == WorkInfo.State.ENQUEUED } && waitsForCharger(context),
+        cooling = cooling,
         paused = !running && IndexProgress.paused(context),
         indexed = indexed,
         total = total ?: 0,
@@ -149,7 +151,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onPauseIndex = { IndexControl.pause(context) },
         onResumeIndex = { IndexControl.resume(context) },
         onBack = onBack,
-        onCharging = setCharging,
+        onCool = setCool,
         onBackgroundWork = {
             val intent = if (allowed) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
@@ -239,7 +241,7 @@ fun SkipContent(albums: List<Album>?, skipped: Set<Long>, onBack: () -> Unit = {
 /** Settings rows per the mockup. [hidden] null: still counting. */
 @Composable
 fun SettingsContent(
-    charging: Boolean,
+    coolWhenHot: Boolean,
     allowed: Boolean,
     hidden: Int?,
     version: String?,
@@ -248,7 +250,7 @@ fun SettingsContent(
     onDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
     indexing: Boolean = false,
-    waiting: Boolean = false,
+    cooling: Boolean = false,
     paused: Boolean = false,
     indexed: Int = 0,
     total: Int = 0,
@@ -257,7 +259,7 @@ fun SettingsContent(
     onPauseIndex: () -> Unit = {},
     onResumeIndex: () -> Unit = {},
     onBack: () -> Unit = {},
-    onCharging: (Boolean) -> Unit = {},
+    onCool: (Boolean) -> Unit = {},
     onBackgroundWork: () -> Unit = {},
     onRescan: () -> Unit = {},
     onHidden: () -> Unit = {},
@@ -283,10 +285,14 @@ fun SettingsContent(
         TopBar("Settings", "", onBack = onBack) { ThemeSwitch(theme, onTheme) }
         SectionHead("Photo scan")
         FaceModelsRow(models, modelsDone, onDownload, onCancelDownload)
-        FaceSearchRow(indexing, waiting, paused, indexed, total, startedAt, base, onPauseIndex, onResumeIndex)
-        SettingRow(R.drawable.ic_bolt, "Only while charging", "Pause the scan on battery", { onCharging(!charging) }) {
+        FaceSearchRow(indexing, cooling, paused, indexed, total, startedAt, base, onPauseIndex, onResumeIndex)
+        SettingRow(
+            R.drawable.ic_bolt, "Scan mode",
+            if (coolWhenHot) "Adaptive · waits when hot" else "Fast · full speed, runs hotter",
+            { onCool(!coolWhenHot) },
+        ) {
             Switch(
-                charging, onCharging,
+                coolWhenHot, onCool,
                 colors = SwitchDefaults.colors(
                     uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                     uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -477,15 +483,15 @@ fun UpdatesRow(
  */
 @Composable
 fun FaceSearchRow(
-    indexing: Boolean, waiting: Boolean, paused: Boolean, indexed: Int, total: Int, startedAt: Long, base: Int,
+    indexing: Boolean, cooling: Boolean, paused: Boolean, indexed: Int, total: Int, startedAt: Long, base: Int,
     onPause: () -> Unit, onResume: () -> Unit,
 ) {
-    val run = indexing || waiting || paused
+    val run = indexing || cooling || paused
     // time left from this run only: photos already indexed before the run (base) do not count
     val eta = if (indexing) etaMillis(startedAt, (indexed - base).coerceAtLeast(0), (total - base).coerceAtLeast(0)) else null
     val info = when {
-        waiting -> "Waiting for charger"
         paused -> "Paused · $indexed of $total"
+        cooling -> "Cooling · $indexed of $total"
         !indexing -> "Done · $indexed photos"
         total <= 0 -> "$indexed photos"
         eta != null -> "$indexed of $total · ${formatEta(eta)}"
@@ -500,7 +506,7 @@ fun FaceSearchRow(
             Column(Modifier.weight(1f)) {
                 Text("Scan", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 // one line: a second line mid-run would push the rows below down
-                Text(info, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = if (indexing || paused) "tnum" else null), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(info, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = if (run) "tnum" else null), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (run) PillButton(if (paused) "Resume" else "Pause", if (paused) onResume else onPause, modifier = Modifier.testTag("indexAction").width(88.dp))
         }

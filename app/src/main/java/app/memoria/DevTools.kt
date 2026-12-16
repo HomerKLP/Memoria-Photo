@@ -61,6 +61,7 @@ fun devNumbersText(n: DevNumbers?) =
 fun DevToolsContent(
     busy: Boolean,
     numbers: DevNumbers?,
+    heat: String = "",
     log: String,
     preview: Pair<Bitmap, List<Face>>? = null,
     media: MediaCheckState? = null,
@@ -77,6 +78,8 @@ fun DevToolsContent(
         SettingRow(R.drawable.ic_play, "Run on GPU", "Same photos, on the GPU", onRunGpu.takeIf { !busy })
         SectionHead("Index")
         SettingRow(R.drawable.ic_folder, "Index test folder", "Pictures/MemoriaTest only", onIndexTest)
+        SectionHead("Heat")
+        Mono(heat, minLines = 1)
         SectionHead("Media")
         SettingRow(R.drawable.ic_check, "Check media files", "Open the test photos and videos", onCheckMedia.takeIf { !busy })
         Mono(mediaCheckText(media), minLines = 3)

@@ -435,7 +435,7 @@ class BehaviorDeviceTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(Updates.Status.UpToDate, checkedAt = System.currentTimeMillis()), onCheck = { check = true }, onReleasePage = { page = true },
                 )
             } }

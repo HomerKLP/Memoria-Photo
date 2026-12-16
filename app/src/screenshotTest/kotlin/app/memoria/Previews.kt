@@ -198,7 +198,7 @@ fun PersonSelectDark() = PersonSelect()
 @Preview(widthDp = 360, heightDp = 900, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun SettingsDark() = MemoriaTheme {
-    Surface { SettingsContent(charging = true, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 412, total = 1706, theme = ThemeMode.Dark) }
+    Surface { SettingsContent(coolWhenHot = true, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 412, total = 1706, theme = ThemeMode.Dark) }
 }
 
 @PreviewTest
@@ -568,46 +568,46 @@ fun SkipFolders() = MemoriaTheme {
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsPage() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 412, total = 1706) } }
+fun SettingsPage() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 412, total = 1706) } }
 
 /** Media management on (mockup "Settings, Media management on"); pairs with settings_mediaOnOff_rowsBelowStayPut. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsMediaOn() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", media = true) } }
+fun SettingsMediaOn() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", media = true) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsSearchPaused() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", paused = true, indexed = 412, total = 1706) } }
+fun SettingsSearchPaused() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", paused = true, indexed = 412, total = 1706) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsSearchWaiting() = MemoriaTheme { Surface { SettingsContent(charging = true, allowed = false, hidden = 2, version = "0.1", waiting = true, indexed = 412, total = 1706) } }
+fun SettingsSearchCooling() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = true, allowed = false, hidden = 2, version = "0.1", indexing = true, cooling = true, indexed = 412, total = 1706) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsSearchDone() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", indexed = 1706, total = 1706) } }
+fun SettingsSearchDone() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", indexed = 1706, total = 1706) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsModelsMissing() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing) } }
+fun SettingsModelsMissing() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
 fun SettingsModelsDownloading() = MemoriaTheme {
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Downloading, modelsDone = 77_594_624) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Downloading, modelsDone = 77_594_624) }
 }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
 fun SettingsModelsStopped() = MemoriaTheme {
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Stopped, modelsDone = 77_594_624) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Stopped, modelsDone = 77_594_624) }
 }
 
 /** Release Settings with the Updates row; taller, so About is in the shot. Pairs with settings_updateStates_rowsStayPut. */
@@ -616,34 +616,34 @@ fun SettingsModelsStopped() = MemoriaTheme {
 @Composable
 fun SettingsUpdateUpToDate() = MemoriaTheme {
     // a fixed day: the renderer prints the date, so now() changed the image daily
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.UpToDate, checkedAt = 1_792_497_600_000L)) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.UpToDate, checkedAt = 1_792_497_600_000L)) }
 }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 1100)
 @Composable
 fun SettingsUpdateNew() = MemoriaTheme {
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.New, "0.3.0", 102_760_448)) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.New, "0.3.0", 102_760_448)) }
 }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 1100)
 @Composable
 fun SettingsUpdateDownloading() = MemoriaTheme {
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Downloading, "0.3.0", 102_760_448, 42_991_616)) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Downloading, "0.3.0", 102_760_448, 42_991_616)) }
 }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 1100)
 @Composable
 fun SettingsUpdateReady() = MemoriaTheme {
-    Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Ready, "0.3.0", 102_760_448, 102_760_448)) }
+    Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Ready, "0.3.0", 102_760_448, 102_760_448)) }
 }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun SettingsDeveloper() = MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", onDev = {}) } }
+fun SettingsDeveloper() = MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", onDev = {}) } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 1200)
@@ -660,7 +660,7 @@ fun DevToolsLoading() = MemoriaTheme { Surface { DevToolsContent(busy = false, n
 @Composable
 fun DevTools() = MemoriaTheme {
     Surface {
-        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), log = "Index SUCCEEDED\nPhotos: …/files/test")
+        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), heat = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67", log = "Index SUCCEEDED\nPhotos: …/files/test")
     }
 }
 

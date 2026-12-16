@@ -608,6 +608,9 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     // read again when a run starts or ends, not on every photo
     val running = work.any { it.state == WorkInfo.State.RUNNING }
     val numbers by produceState<DevNumbers?>(null, running) { value = withContext(Dispatchers.IO) { devNumbers(dao) } }
+    var heat by remember { mutableStateOf("") }
+    // live: battery temperature, the system level and its headroom; read every second while this screen is open
+    LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); delay(1000) } }
     val photos = Manifest.permission.READ_MEDIA_IMAGES
     val index = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[photos] == true) IndexControl.start(context, testOnly = true) else log += "\nNo photo permission"
@@ -626,6 +629,7 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     DevToolsContent(
         busy = busy,
         numbers = numbers,
+        heat = heat,
         log = "Index ${work.firstOrNull()?.state ?: "-"}\n$log",
         preview = preview,
         media = media,

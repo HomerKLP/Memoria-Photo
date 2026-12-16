@@ -17,6 +17,7 @@ import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.delay
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -24,6 +25,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+
+/** Adaptive scan: the pause between photos on a warm phone, and how often a hot one is checked. */
+private const val WARM_PAUSE_MS = 250L
+private const val COOL_POLL_MS = 30_000L
 
 /** A photo read ahead on the helper thread: its kind, the 640 px decode the models start from, and its town (0: no GPS). A skipped photo has no decode. */
 private class Prepared(
@@ -201,11 +206,27 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         prefs.edit().putStringSet("brokenModels", broken).apply()
         val times = StepTimes()
 
+        /** Adaptive scan: a warm phone gets a short pause between photos, a hot one stops until it cools. Fast never waits. */
+        suspend fun coolDown() {
+            if (!IndexProgress.coolWhenHot(applicationContext)) return
+            when (Thermal.step(applicationContext)) {
+                Thermal.Step.Cool -> Unit
+                Thermal.Step.Warm -> delay(WARM_PAUSE_MS)
+                Thermal.Step.Hot -> {
+                    IndexProgress.setCooling(applicationContext, true)
+                    AppLog.i("cooling · ${Thermal.describe(applicationContext)}")
+                    while (Thermal.step(applicationContext) == Thermal.Step.Hot && !isStopped) delay(COOL_POLL_MS)
+                    IndexProgress.setCooling(applicationContext, false)
+                }
+            }
+        }
+
         /** A new photo: its decode runs on the helper thread while the models work on the last one. */
         suspend fun scanPhotos(pipeline: FacePipeline) {
             var next = firstPrep
             for ((i, photo) in newPhotos.withIndex()) {
                 if (isStopped) break
+                coolDown()
                 times.start()
                 val ready = next!!.get() // decoded while the last photo ran
                 next = prepAhead(i + 1)
@@ -281,7 +302,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 times.lap(Step.Database)
                 count++
                 IndexSpeed.add(base + count)
-                if (count % 100 == 0) AppLog.i("per photo ms (n=$count): ${times.perPhoto(count)}")
+                if (count % 100 == 0) AppLog.i("per photo ms (n=$count): ${times.perPhoto(count)} · ${Thermal.describe(applicationContext)}")
                 if (foreground && count % 10 == 0) notifications.notify(1, notice(base + count, total))
                 // people show up while indexing; saves stay 10x their own time apart, so they never take more than ~10% of the run
                 if (System.nanoTime() > nextSave) {
@@ -303,6 +324,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             var next = ahead(0)
             for ((i, video) in newVideos.withIndex()) {
                 if (isStopped) break
+                coolDown()
                 times.start()
                 val ready = next!!.get() // grabbed while the models ran on the last video
                 next = ahead(i + 1)
@@ -357,6 +379,7 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             var next = ahead(0)
             for ((i, photo) in work.withIndex()) {
                 if (isStopped) break
+                coolDown()
                 if (foreground && i % 10 == 0) notifications.notify(1, notice(base + count + i, total, if (boxing) "Scanning photos" else "Tagging photos"))
                 val (small, w, h) = next!!.get()
                 next = ahead(i + 1)
