@@ -2335,6 +2335,19 @@ class BehaviorTest {
         assertTrue(categories)
     }
 
+    /** Tab tap on the open Library scrolls it back to the top, like Photos. */
+    @Test fun library_tabTapAgain_scrollsToTop() {
+        var top by mutableStateOf(0)
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(library, scrollToTop = top) } } }
+
+        rule.onNodeWithText("Trash").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithText("Library").assertIsNotDisplayed()
+        rule.runOnIdle { top++ }
+        rule.waitForIdle()
+        rule.onNodeWithText("Library").assertIsDisplayed()
+    }
+
     // Each row ends with a round arrow that opens the whole list, like its head (mockup "Library, rows at their end")
     @Test fun library_rowEnds_fire() {
         val opened = mutableListOf<String>()

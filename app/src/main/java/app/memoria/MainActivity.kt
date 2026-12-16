@@ -219,6 +219,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         onPauseOrDispose {}
     }
     var photosScrollTop by remember { mutableIntStateOf(0) } // bumped by a tab tap; the Photos tab reacts by scrolling to the top
+    var libraryScrollTop by remember { mutableIntStateOf(0) } // the same for Library
     var viewing by rememberSaveable { mutableStateOf<Long?>(null) }
     // the index or update notification: Settings over Library, whatever was open
     LaunchedEffect(openSettings) {
@@ -362,6 +363,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         onHelpRecognize = { push(Screen.Recognize()) },
                                         onOpenSettings = { push(Screen.Settings()) },
                                         reload = returns,
+                                        scrollToTop = libraryScrollTop,
                                     )
                                 }
                             }
@@ -385,7 +387,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                 Tabs(
                                     position = { tabPager.currentPage + tabPager.currentPageOffsetFraction },
                                     onPhotos = { if (tabPager.currentPage == 0) photosScrollTop++ else scope.launch { tabPager.animateScrollToPage(0) } },
-                                    onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
+                                    onLibrary = { if (tabPager.currentPage == 1) libraryScrollTop++ else scope.launch { tabPager.animateScrollToPage(1) } },
                                 )
                             },
                             modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = bar },
