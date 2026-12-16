@@ -259,9 +259,8 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .row-end svg.i { width: 24px; height: 24px; color: var(--accent); }
 .places-wide { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
 .places-wide .place { flex: none; box-sizing: border-box; width: 153px; aspect-ratio: 4 / 3; } /* not the album columns: each row cuts its last tile elsewhere */
-/* Library heads: an arrow instead of See all, and the whole head opens the list */
-.head:has(a.go) { position: relative; cursor: pointer; }
-.head:has(a.go) a.go::after { content: ""; position: absolute; inset: 0; }
+/* Library heads: an arrow instead of See all; the title (no ripple) and the arrow both open the list */
+.head:has(a.go) h3 { cursor: pointer; }
 .head a.go { width: 40px; height: 40px; margin: -10px -12px -10px 0; justify-content: center; }
 .head a.go svg.i { width: 24px; height: 24px; }
 .chips::-webkit-scrollbar { display: none; }
@@ -655,7 +654,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Library heads: a tap anywhere on a head opens its screen (<a href="#library">Library</a>).</p>
+  <p class="latest">Library heads: the title (no ripple) and its arrow both open the screen (<a href="#library">Library</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1440,7 +1439,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Library: big album covers lead, places are wide tiles as tall as the categories, which are narrower. A tap anywhere on a head opens the whole list</figcaption>
+      <figcaption>Library: big album covers lead, places are wide tiles as tall as the categories, which are narrower. The title and its arrow both open the whole list</figcaption>
     </figure>
     <figure id="library-end">
       <div class="phone" id="library-end-phone"></div>

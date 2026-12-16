@@ -2346,6 +2346,11 @@ class BehaviorTest {
             } }
         }
 
+        val gap = rule.onNodeWithText("Albums").fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { click(Offset((gap.right + root.right) / 2f, gap.center.y)) }
+        assertFalse(albums)
+
         rule.onNodeWithText("People & pets").performClick()
         assertTrue(people)
         rule.onNodeWithText("Albums").performScrollTo().performClick()
