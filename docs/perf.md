@@ -8,6 +8,13 @@ Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB fil
 record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
+## 2026-12-16: People & pets open after cold start (0.21.0)
+
+Release build (not debuggable, profile compiled), 3 cold starts, median. `uv run bench/perf.py --people` (new flag) does only this: cold start, tap Library, then tap the People & pets head; ms from the tap to the first screencap that matches the loaded screen (the caps start at the tap).
+
+- Cold start: first frame 155 ms, timeline 221 ms.
+- People & pets, open: 315 ms. The screen slides in for 250 ms (`MotionSpec.move`) and a screencap takes ~150 ms, so the data from the preload is there with the slide. The same cap method reads ~150 ms as the lowest ("already drawn").
+
 ## 2026-12-16: auto-index check at app start (0.20.0)
 
 The open now checks for new photos at once on the IO thread, not 3 s later. Release build, 5 cold starts with no new photos, median. Only start-up was measured: first frame, timeline, the frames since launch with one fling, and the app's Library load.
