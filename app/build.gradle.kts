@@ -32,6 +32,11 @@ android {
             enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
             enableAndroidTestCoverage = providers.gradleProperty("coverage").isPresent
         }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     buildFeatures {
         compose = true
