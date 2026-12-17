@@ -62,7 +62,7 @@ Fix ideas: wait for the phone (the user's call, no self-check at load). If one c
 - Seen 2026-12-17 on the debug build: the opener shows the first cover, then the real one ~0.5 s later.
 - Steps: Immersive layout on, close the app, open it. Watch the top month's opener.
 - Why: `pickCovers` runs before the tag scores load, then again with them.
-- Fix ideas: keep the last pick per month in prefs; or wait for the scores and show a blank opener until then.
+- Fix ideas (later, not this release): save the latest month's pick (or the scores) locally and refresh it after every index run, so the opener has the real cover on the first frame; or wait for the scores and show a blank opener until then.
 
 # Known issues and bad patterns
 
