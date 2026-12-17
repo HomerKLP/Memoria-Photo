@@ -5,3 +5,11 @@
 
 # Step names go to the index log; keep them readable.
 -keepclassmembernames enum app.memoria.Step { *; }
+
+# liblitert_jni.so looks these classes up by name on native calls and failures.
+-keep class com.google.ai.edge.litert.LiteRtException { *; }
+-keep class com.google.ai.edge.litert.Status { *; }
+-keep class com.google.ai.edge.litert.TensorBufferRequirements { *; }
+-keep class com.google.ai.edge.litert.TensorType { *; }
+-keep class com.google.ai.edge.litert.TensorType$ElementType { *; }
+-keep class com.google.ai.edge.litert.TensorType$Layout { *; }
