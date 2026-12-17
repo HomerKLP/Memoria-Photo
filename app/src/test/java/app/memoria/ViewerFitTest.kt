@@ -104,4 +104,11 @@ class ViewerFitTest {
     // pinch at 2x, panned 200 left, fingers right of center, spread to 3x: the point under the fingers stays
     @Test fun pinchKeepsThePointUnderTheFingers() =
         assertPan(-450f, 0f, zoomToFocusPan(fit, box, 3f, androidx.compose.ui.geometry.Offset(800f, 1000f), 2f, androidx.compose.ui.geometry.Offset(-200f, 0f)))
+
+    // a flicked photo slides until its edge: ±750 sideways at 2.5x, and nothing up-down (it fits by width)
+    @Test fun clampPanStopsAtThePhotoEdge() {
+        assertPan(-750f, 0f, clampPan(fit, box, 2.5f, androidx.compose.ui.geometry.Offset(-900f, 400f)))
+        assertPan(500f, 0f, clampPan(fit, box, 2.5f, androidx.compose.ui.geometry.Offset(500f, 0f)))
+        assertPan(0f, 0f, clampPan(fit, box, 1f, androidx.compose.ui.geometry.Offset(500f, 0f)))
+    }
 }

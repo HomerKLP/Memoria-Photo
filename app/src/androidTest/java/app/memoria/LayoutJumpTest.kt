@@ -132,26 +132,26 @@ class LayoutJumpTest {
         assertSame("Albums header", before, rule.onNodeWithText("Albums").top())
     }
 
-    /** Scan row (mockup Settings): running, paused, waiting and done keep the row and the rows below in place. */
+    /** Scan row (mockup Settings): running, paused, cooling and done keep the row and the rows below in place. */
     @Test fun settings_faceSearchStates_rowsStayPut() {
         var state by mutableStateOf("running")
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.1",
-                    indexing = state == "running", paused = state == "paused", waiting = state == "waiting", indexed = 412, total = 1706,
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.1",
+                    indexing = state != "done" && state != "paused", cooling = state == "cooling", paused = state == "paused", indexed = 412, total = 1706,
                 )
             } }
         }
 
         val searchBefore = rule.onNodeWithText("Scan").top()
-        val chargingBefore = rule.onNodeWithText("Only while charging").top()
+        val modeBefore = rule.onNodeWithText("Scan mode").top()
         val barBefore = rule.onNodeWithTag("indexBar").width()
         val actionBefore = rule.onNodeWithTag("indexAction").width()
-        for (s in listOf("paused", "waiting", "done")) {
+        for (s in listOf("paused", "cooling", "done")) {
             rule.runOnIdle { state = s }
             assertSame("Scan ($s)", searchBefore, rule.onNodeWithText("Scan").top())
-            assertSame("Only while charging ($s)", chargingBefore, rule.onNodeWithText("Only while charging").top())
+            assertSame("Scan mode ($s)", modeBefore, rule.onNodeWithText("Scan mode").top())
             if (s != "done") {
                 assertSame("progress bar ($s)", barBefore, rule.onNodeWithTag("indexBar").width())
                 assertSame("Pause/Resume ($s)", actionBefore, rule.onNodeWithTag("indexAction").width())
@@ -162,7 +162,7 @@ class LayoutJumpTest {
     @Test fun settings_countLoadedAndAllowed_rowsBelowStayPut() {
         var hidden by mutableStateOf<Int?>(null)
         var allowed by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = allowed, hidden = hidden, version = "0.1") } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = allowed, hidden = hidden, version = "0.1") } } }
 
         val foldersBefore = rule.onNodeWithText("Folders to skip").top()
         val exportBefore = rule.onNodeWithText("Export face data").top()
@@ -174,7 +174,7 @@ class LayoutJumpTest {
     // Settings > Theme: a pick slides the highlight in the top bar; the bar and the rows stay put
     @Test fun settings_themePick_barAndRowsStayPut() {
         var theme by mutableStateOf(ThemeMode.System)
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val modelsBefore = rule.onNodeWithText("Models").top()
@@ -187,7 +187,7 @@ class LayoutJumpTest {
     // Media management turned on in Android's settings: the row's line changes, the rows below stay
     @Test fun settings_mediaOnOff_rowsBelowStayPut() {
         var media by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", media = media) } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", media = media) } } }
 
         val hiddenBefore = rule.onNodeWithText("Hidden people & pets").top()
         rule.runOnIdle { media = true }
@@ -199,7 +199,7 @@ class LayoutJumpTest {
     @Test fun settings_modelsStates_rowsStayPut() {
         var status by mutableStateOf(Models.Status.Missing)
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = status, modelsDone = 77_594_624) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = status, modelsDone = 77_594_624) } }
         }
 
         val modelsBefore = rule.onNodeWithText("Models").top()
@@ -224,7 +224,7 @@ class LayoutJumpTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(status, "0.3.0", 102_760_448, 42_991_616, System.currentTimeMillis()),
                 )
             } }
@@ -803,6 +803,33 @@ class LayoutJumpTest {
             assertSame("first tile, switch $to", first, rule.onNodeWithTag("tile-1").top())
             assertSame("Zoom row, switch $to", zoom, rule.onNodeWithText("Zoom").top())
             assertSame("switch row, switch $to", row, rule.onNodeWithText("Group similar photos").top())
+        }
+    }
+
+    /** Layout (view menu): Classic to Immersive and back moves neither the menu nor anything above the grid; the opener spans the grid at 3:2. */
+    @Test fun photos_layoutPick_movesNothingAbove() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var immersive by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), immersive = immersive, onImmersive = { immersive = it }) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        val button = rule.onNodeWithContentDescription("View options").top()
+        rule.onNodeWithContentDescription("View options").performClick()
+        val zoom = rule.onNodeWithText("Zoom").top()
+        val layout = rule.onNodeWithText("Immersive").top()
+        val row = rule.onNodeWithText("Group similar photos").top()
+        for (to in listOf("Immersive", "Classic")) {
+            rule.onNodeWithText(to).performClick()
+            rule.waitForIdle()
+            assertSame("wordmark, $to", wordmark, rule.onNodeWithText("Memoria Photo").top())
+            assertSame("button, $to", button, rule.onNodeWithContentDescription("View options").top())
+            assertSame("Zoom row, $to", zoom, rule.onNodeWithText("Zoom").top())
+            assertSame("Layout row, $to", layout, rule.onNodeWithText("Immersive").top())
+            assertSame("switch row, $to", row, rule.onNodeWithText("Group similar photos").top())
+            if (to == "Immersive") {
+                val opener = rule.onNodeWithTag("monthOpener")
+                assertSame("opener 3:2", opener.width() * 2 / 3, opener.height())
+            }
         }
     }
 

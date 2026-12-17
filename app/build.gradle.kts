@@ -18,8 +18,8 @@ android {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.21.0"
+        versionCode = 26
+        versionName = "0.22.0"
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -31,6 +31,11 @@ android {
             // CI only (-Pcoverage): it slows the debug app, so phone builds stay without it
             enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
             enableAndroidTestCoverage = providers.gradleProperty("coverage").isPresent
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     buildFeatures {

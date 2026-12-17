@@ -584,6 +584,44 @@ class BehaviorTest {
         rule.onNodeWithText("Zoom").assertIsDisplayed() // the menu stays open
     }
 
+    @Test fun photos_layoutPick_isInTheViewMenu_andSwapsDayHeadingsForOpeners() {
+        var immersive by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(everyPhoto, selection = PhotoSelection(), immersive = immersive, onImmersive = { immersive = it }) } } }
+
+        rule.onNodeWithText("Sat, 11 Oct").assertExists()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Classic").assertIsSelected()
+        rule.onNodeWithText("Immersive").performClick()
+        rule.waitForIdle()
+        assertEquals(true, immersive)
+        rule.onNodeWithText("Sat, 11 Oct").assertDoesNotExist()
+        rule.onNodeWithTag("monthOpener").assertExists()
+        rule.onNodeWithText("Classic").performClick()
+        rule.waitForIdle()
+        assertEquals(false, immersive)
+        rule.onNodeWithText("Zoom").assertIsDisplayed() // the menu stays open
+    }
+
+    @Test fun photos_immersiveOpenerTap_scrollsToItsPhoto_opensNothing() {
+        // tile 5 is the only favorite, so it is the month's first cover; 60 tiles, so the grid can scroll that far
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true)) + (1L..60L).map { if (it == 5L) tile(it).copy(favorite = true) else tile(it) }
+        var opened: Tile? = null
+        lateinit var grid: LazyGridState
+        rule.setContent {
+            grid = rememberLazyGridState()
+            MemoriaTheme { Surface { PhotosContent(items, grid = grid, immersive = true, onOpen = { _, t -> opened = t }, onOpenCluster = { opened = it }) } }
+        }
+
+        rule.onNodeWithTag("monthOpener").performClick()
+        rule.waitForIdle()
+        assertEquals(null, opened)
+        // the photo's row lands mid-screen: its center within a quarter tile of the middle under the grid's top
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val photo = rule.onNodeWithTag("tile-5").getUnclippedBoundsInRoot()
+        val gridTop = rule.onNodeWithTag("photosGrid").getUnclippedBoundsInRoot().top
+        assertEquals(((root.bottom + gridTop) / 2).value, ((photo.top + photo.bottom) / 2).value, (photo.bottom - photo.top).value / 4)
+    }
+
     @Test fun photos_tapInSelectMode_togglesTheTile() {
         val selection = PhotoSelection()
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection) } } }
@@ -1655,21 +1693,21 @@ class BehaviorTest {
     // --- Settings ------------------------------------------------------------------------------
 
     @Test fun settings_rows_fireTheirCallbacks() {
-        var charging: Boolean? = null
+        var cool: Boolean? = null
         var rescan = false
         var hidden = false
         var skip = false
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.1",
-                    onCharging = { charging = it }, onRescan = { rescan = true }, onHidden = { hidden = true }, onSkip = { skip = true },
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.1",
+                    onCool = { cool = it }, onRescan = { rescan = true }, onHidden = { hidden = true }, onSkip = { skip = true },
                 )
             } }
         }
 
-        rule.onNodeWithText("Only while charging").assertIsDisplayed().performClick()
-        assertEquals(true, charging)
+        rule.onNodeWithText("Scan mode").assertIsDisplayed().performClick()
+        assertEquals(true, cool)
         rule.onNodeWithText("Find faces again").performScrollTo().performClick()
         assertTrue(rescan)
         rule.onNodeWithText("Hidden people & pets").performScrollTo().performClick()
@@ -1683,7 +1721,7 @@ class BehaviorTest {
     @Test fun settings_themeSwitch_picks() {
         var theme by mutableStateOf(ThemeMode.System)
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", theme = theme, onTheme = { theme = it }) } }
         }
 
         rule.onNodeWithContentDescription("System").assertIsSelected()
@@ -1697,7 +1735,7 @@ class BehaviorTest {
         var media by mutableStateOf(false)
         var opened = 0
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", media = media, onMedia = { opened++ }) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", media = media, onMedia = { opened++ }) } }
         }
 
         rule.onNodeWithText("Off · Android asks before each change").performScrollTo().assertIsDisplayed()
@@ -2335,6 +2373,45 @@ class BehaviorTest {
         assertTrue(categories)
     }
 
+    @Test fun library_headTitles_fire() {
+        var people = false
+        var albums = false
+        var places = false
+        var categories = false
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(library, onOpenPeople = { people = true }, onOpenAlbums = { albums = true }, onOpenPlaces = { places = true }, onOpenCategories = { categories = true })
+            } }
+        }
+
+        val gap = rule.onNodeWithText("Albums").fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { click(Offset((gap.right + root.right) / 2f, gap.center.y)) }
+        assertFalse(albums)
+
+        rule.onNodeWithText("People & pets").performClick()
+        assertTrue(people)
+        rule.onNodeWithText("Albums").performScrollTo().performClick()
+        assertTrue(albums)
+        rule.onNodeWithText("Places").performScrollTo().performClick()
+        assertTrue(places)
+        rule.onNodeWithText("Categories").performScrollTo().performClick()
+        assertTrue(categories)
+    }
+
+    /** Tab tap on the open Library scrolls it back to the top, like Photos. */
+    @Test fun library_tabTapAgain_scrollsToTop() {
+        var top by mutableStateOf(0)
+        rule.setContent { MemoriaTheme { Surface { LibraryContent(library, scrollToTop = top) } } }
+
+        rule.onNodeWithText("Trash").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithText("Library").assertIsNotDisplayed()
+        rule.runOnIdle { top++ }
+        rule.waitForIdle()
+        rule.onNodeWithText("Library").assertIsDisplayed()
+    }
+
     // Each row ends with a round arrow that opens the whole list, like its head (mockup "Library, rows at their end")
     @Test fun library_rowEnds_fire() {
         val opened = mutableListOf<String>()
@@ -2429,7 +2506,7 @@ class BehaviorTest {
 
     @Test fun settings_devTools_fires() {
         var dev = false
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", onDev = { dev = true }) } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", onDev = { dev = true }) } } }
 
         rule.onNodeWithText("Dev tools").performScrollTo().performClick()
         assertTrue(dev)
@@ -2438,7 +2515,7 @@ class BehaviorTest {
     @Test fun settings_modelsMissing_downloadFires() {
         var download = false
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing, onDownload = { download = true }) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing, onDownload = { download = true }) } }
         }
 
         rule.onNodeWithText("Not downloaded · 425 MB").assertIsDisplayed()
@@ -2449,7 +2526,7 @@ class BehaviorTest {
     @Test fun settings_newModelMissing_countsTheFilesHere() {
         var download = false
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing, modelsDone = 176_748_304, onDownload = { download = true }) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Missing, modelsDone = 176_748_304, onDownload = { download = true }) } }
         }
 
         rule.onNodeWithText("Not downloaded · 169 of", substring = true).assertIsDisplayed()
@@ -2461,7 +2538,7 @@ class BehaviorTest {
         var cancel = false
         rule.setContent {
             MemoriaTheme { Surface {
-                SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Downloading, modelsDone = 77_594_624, onCancelDownload = { cancel = true })
+                SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Downloading, modelsDone = 77_594_624, onCancelDownload = { cancel = true })
             } }
         }
 
@@ -2474,7 +2551,7 @@ class BehaviorTest {
         var download = false
         rule.setContent {
             MemoriaTheme { Surface {
-                SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Stopped, modelsDone = 77_594_624, onDownload = { download = true })
+                SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Stopped, modelsDone = 77_594_624, onDownload = { download = true })
             } }
         }
 
@@ -2484,14 +2561,14 @@ class BehaviorTest {
     }
 
     @Test fun settings_modelsReady_hasNoDownloadButton() {
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Ready) } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", models = Models.Status.Ready) } } }
 
         rule.onNodeWithText("Ready · ", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Download").assertDoesNotExist()
     }
 
     @Test fun settings_withoutOnDev_hasNoDeveloperSection() {
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1") } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1") } } }
 
         rule.onNodeWithText("Developer").assertDoesNotExist()
         rule.onNodeWithText("Dev tools").assertDoesNotExist()
@@ -2499,7 +2576,7 @@ class BehaviorTest {
 
     @Test fun settings_aboutRow_opensLicenses() {
         var licenses = false
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", onLicenses = { licenses = true }) } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", onLicenses = { licenses = true }) } } }
 
         rule.onNodeWithText("Memoria Photo 0.1").performScrollTo().performClick()
         assertTrue(licenses)
@@ -2507,7 +2584,7 @@ class BehaviorTest {
 
     @Test fun settings_updateChecking_checkIsOff() {
         rule.setContent {
-            MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Checking)) } }
+            MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.Checking)) } }
         }
 
         rule.onNodeWithText("Checking…").performScrollTo().assertIsDisplayed()
@@ -2520,7 +2597,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(Updates.Status.New, "0.3.0", 102_760_448), onUpdate = { update = true }, onReleasePage = { page = true },
                 )
             } }
@@ -2537,7 +2614,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(Updates.Status.Downloading, "0.3.0", 102_760_448, 42_991_616), onCancelUpdate = { cancel = true },
                 )
             } }
@@ -2553,7 +2630,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(Updates.Status.Stopped, "0.3.0", 102_760_448), onUpdate = { update = true },
                 )
             } }
@@ -2569,7 +2646,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 SettingsContent(
-                    charging = false, allowed = false, hidden = 2, version = "0.2.0",
+                    coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0",
                     update = Updates.State(Updates.Status.Ready, "0.3.0", 102_760_448, 102_760_448), onInstall = { install = true },
                 )
             } }
@@ -2584,7 +2661,7 @@ class BehaviorTest {
         var auto: Boolean? = null
         rule.setContent {
             MemoriaTheme { Surface {
-                SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.UpToDate), onAutoUpdate = { auto = it })
+                SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0", update = Updates.State(Updates.Status.UpToDate), onAutoUpdate = { auto = it })
             } }
         }
 
@@ -2593,7 +2670,7 @@ class BehaviorTest {
     }
 
     @Test fun settings_withoutUpdate_hasNoUpdateRows() {
-        rule.setContent { MemoriaTheme { Surface { SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.2.0") } } }
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.2.0") } } }
 
         rule.onNodeWithText("Updates").assertDoesNotExist()
         rule.onNodeWithText("Check for updates").assertDoesNotExist()
@@ -2670,7 +2747,7 @@ class BehaviorTest {
         var pause = false
         rule.setContent {
             MemoriaTheme { Surface {
-                SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 3, onPauseIndex = { pause = true })
+                SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", indexing = true, indexed = 3, onPauseIndex = { pause = true })
             } }
         }
 
@@ -2682,7 +2759,7 @@ class BehaviorTest {
         var resume = false
         rule.setContent {
             MemoriaTheme { Surface {
-                SettingsContent(charging = false, allowed = false, hidden = 2, version = "0.1", paused = true, indexed = 3, onResumeIndex = { resume = true })
+                SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", paused = true, indexed = 3, onResumeIndex = { resume = true })
             } }
         }
 

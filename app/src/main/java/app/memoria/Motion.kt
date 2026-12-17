@@ -1,9 +1,11 @@
 package app.memoria
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 
@@ -36,4 +38,7 @@ internal object MotionSpec {
 
     /** The photo touches its tile and the tile finishes the bounce (`TileImage`): the same spring in both. */
     fun landing(): SpringSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 300f, visibilityThreshold = 0.01f)
+
+    /** A flicked photo in the viewer: it keeps the finger's speed and loses half of it every 80 ms. */
+    fun <T> fling(): DecayAnimationSpec<T> = exponentialDecay(frictionMultiplier = 2f)
 }

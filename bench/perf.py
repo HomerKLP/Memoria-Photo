@@ -1,8 +1,9 @@
 """Speed numbers from the phone: cold start, janky frames per screen and per zoom pick, memory, blank grid tiles and Library's time to show covers, on the installed release build.
 
 Only taps, swipes and dumpsys, nothing is installed or removed, so the app's data stays. Works in the light and the dark theme.
-Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom]
+Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom] [--people]
 --trace also records a Perfetto trace of the first run's zoom-pick part into testdata/out/ (it stays local: it names the app's threads and files).
+--people only runs the cold start and the People & pets open from cold start (~15 s a run).
 """
 import argparse
 import html
@@ -54,14 +55,18 @@ def blank_share(raw, y1, y2):
 SEEN = {}  # label -> where it was tapped; the view menu and its button never move
 
 
-def tap_text(text, attr="text", cache=False):
+def text_xy(text, attr="text", cache=False):
     if not (cache and (text, attr) in SEEN):
         m = re.search(rf'{attr}="{re.escape(text)}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
         if not m:
             sys.exit(f'"{text}" is not on the screen')
         x1, y1, x2, y2 = map(int, m.groups())
         SEEN[text, attr] = (x1 + x2) // 2, (y1 + y2) // 2
-    sh("input tap %d %d" % SEEN[text, attr])
+    return SEEN[text, attr]
+
+
+def tap_text(text, attr="text", cache=False):
+    sh("input tap %d %d" % text_xy(text, attr, cache))
     time.sleep(1.5)
 
 
@@ -117,6 +122,39 @@ def blank_grid(caps=16):
         worst = max(worst, blank_share(raw, 15, 88))  # between the top heading and the bottom bar
     sh("rm -f /data/local/tmp/memoria_cap*.raw")
     return round(worst, 1)
+
+
+def diff_share(a, b, step=8):
+    """Share (%) of sampled pixels that differ, between 10% and 90% of the screen height (the screen's own bars and clock left out)."""
+    count = total = 0
+    for y in range(H * 10 // 100, H * 90 // 100, step):
+        o = y * W * 4
+        ra, rb = a[o:o + W * 4], b[o:o + W * 4]
+        for x in range(0, W * 4, 4 * step):
+            total += 1
+            count += ra[x:x + 4] != rb[x:x + 4]
+    return count * 100 / total
+
+
+def people_open(caps=12):
+    """Cold start, then ms from tapping the People & pets head in Library to the first cap that shows the loaded screen (same pixels as the last cap).
+    A cap takes ~150-300 ms, so ~150 is the lowest number it can show: "already drawn". The caps hold personal photos, so they stay in memory and are deleted from the phone."""
+    start = cold_start()
+    tap_text("Library", cache=True)
+    x, y = text_xy(html.escape("People & pets"), cache=True)
+    out = sh(f"(input tap {x} {y}; echo tap $(date +%s%N)) & for i in $(seq {caps}); do echo cap $i $(date +%s%N); screencap /data/local/tmp/memoria_cap$i.raw; done; wait")
+    tap = int(re.search(r"tap (\d+)", out)[1])
+    ms = {int(i): (int(ns) - tap) / 1e6 for i, ns in re.findall(r"cap (\d+) (\d+)", out)}
+    raw = []
+    for i in ms:
+        b = subprocess.run([ADB, *DEV, "exec-out", "cat", f"/data/local/tmp/memoria_cap{i}.raw"], capture_output=True).stdout
+        raw.append(b[-W * H * 4:])
+    sh("rm -f /data/local/tmp/memoria_cap*.raw")
+    final = raw[-1]
+    shown = [i for i, r in zip(ms, raw) if ms[i] >= 0 and diff_share(r, final) < 1]
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    return start, (round(ms[shown[0]]) if shown else None)
 
 
 def parse_load(log):
@@ -303,6 +341,7 @@ def main():
     p.add_argument("--serial")
     p.add_argument("--trace", action="store_true")
     p.add_argument("--zoom", action="store_true", help="only cold start, the zoom picks and the Photos scroll (~1 min a run)")
+    p.add_argument("--people", action="store_true", help="only the cold start and the People & pets open from cold start (~15 s a run)")
     a = p.parse_args()
     if a.serial:
         DEV[:] = ["-s", a.serial]
@@ -321,7 +360,12 @@ def main():
     rows = {}
     for i in range(a.runs):
         print(f"run {i + 1}/{a.runs}")
-        run(rows, trace=a.trace and i == 0, zoom_only=a.zoom)
+        if a.people:
+            start, ms = people_open()
+            rows.setdefault("Cold start", []).append({"first frame ms": start[0], "timeline ms": start[1]})
+            rows.setdefault("People & pets, open", []).append({"tap to shown ms": ms})
+        else:
+            run(rows, trace=a.trace and i == 0, zoom_only=a.zoom)
 
     print(f"\nmedian of {a.runs} runs")
     for name, runs in rows.items():

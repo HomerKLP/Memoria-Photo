@@ -219,6 +219,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         onPauseOrDispose {}
     }
     var photosScrollTop by remember { mutableIntStateOf(0) } // bumped by a tab tap; the Photos tab reacts by scrolling to the top
+    var libraryScrollTop by remember { mutableIntStateOf(0) } // the same for Library
     var viewing by rememberSaveable { mutableStateOf<Long?>(null) }
     // the index or update notification: Settings over Library, whatever was open
     LaunchedEffect(openSettings) {
@@ -362,6 +363,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                         onHelpRecognize = { push(Screen.Recognize()) },
                                         onOpenSettings = { push(Screen.Settings()) },
                                         reload = returns,
+                                        scrollToTop = libraryScrollTop,
                                     )
                                 }
                             }
@@ -385,7 +387,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                 Tabs(
                                     position = { tabPager.currentPage + tabPager.currentPageOffsetFraction },
                                     onPhotos = { if (tabPager.currentPage == 0) photosScrollTop++ else scope.launch { tabPager.animateScrollToPage(0) } },
-                                    onLibrary = { scope.launch { tabPager.animateScrollToPage(1) } },
+                                    onLibrary = { if (tabPager.currentPage == 1) libraryScrollTop++ else scope.launch { tabPager.animateScrollToPage(1) } },
                                 )
                             },
                             modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = bar },
@@ -606,6 +608,9 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     // read again when a run starts or ends, not on every photo
     val running = work.any { it.state == WorkInfo.State.RUNNING }
     val numbers by produceState<DevNumbers?>(null, running) { value = withContext(Dispatchers.IO) { devNumbers(dao) } }
+    var heat by remember { mutableStateOf("") }
+    // live: battery temperature, the system level and its headroom; read every second while this screen is open
+    LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); delay(1000) } }
     val photos = Manifest.permission.READ_MEDIA_IMAGES
     val index = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[photos] == true) IndexControl.start(context, testOnly = true) else log += "\nNo photo permission"
@@ -624,6 +629,7 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     DevToolsContent(
         busy = busy,
         numbers = numbers,
+        heat = heat,
         log = "Index ${work.firstOrNull()?.state ?: "-"}\n$log",
         preview = preview,
         media = media,

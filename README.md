@@ -59,21 +59,23 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 
 ## Features
 
-- **Photos:** timeline by day and month, month slider, select many with a drag. Pinch to zoom out to months and years, one collage tile each, or pick the level from the top bar menu.
-- **Similar photos:** a burst or near copies show as one tile in the grid, with the best photo (the sharpest face) on top. A tap opens them all; the top bar menu turns it off.
-- **Viewer:** zoom, swipe, details (date, time zone, place, camera, people and pets; for a video its size, frame rate, HDR, codec and sound). The viewer turns with the phone — photos and videos fill a sideways screen — while the grids stay portrait.
-- **Video:** plays in the viewer, with a seek bar, double tap ±5 s, and hold for 2x speed. HDR clips play in an HDR window.
-- **Motion photos:** an icon on the tile, and a hold on the photo plays its short clip. Separate clip copies stay hidden.
-- **Open from other apps:** Share or Open with Memoria shows that photo or video in the viewer, read-only.
+- **Photos:** a timeline by day, months on a slider, a drag to select many. Pinch out to months and years.
+- **Similar photos:** bursts and near copies share one tile, the best shot on top. A tap opens them all.
+- **Immersive layout:** pick it in the view menu. No day headings; each month opens with its best photo.
+- **Viewer:** zoom, swipe, details (date, place, camera, people and pets). It turns sideways with the phone; the grids stay portrait.
+- **Video:** seek bar, double tap ±5 s, hold for 2x. HDR clips play in an HDR window.
+- **Motion photos:** a tile icon, and a hold plays the short clip. Separate clip files stay hidden.
+- **Open from other apps:** Share or Open with Memoria shows that photo or video, read-only.
 - **Albums:** phone folders, new albums, move photos.
 - **Places:** photos by town, names found offline.
 - **Pets:** cats and dogs, found and grouped like people, with names.
 - **Favorites, Videos, Trash:** use the phone's own favorites and trash.
-- **Media management (optional):** one switch in Android's settings, and Memoria asks its own questions before a delete, restore or move instead of Android's.
-- **Locked folder:** photos and videos move into encrypted storage that only the phone's fingerprint or PIN opens.
+- **Media management (optional):** one Android switch, and Memoria asks before a delete, restore or move.
+- **Locked folder:** photos and videos in encrypted storage, behind your fingerprint or PIN.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **Dark theme:** a soft warm brown, easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
+- **A scan that keeps the phone cool:** it waits when the phone is warm, pauses when hot, then carries on alone.
+- **Dark theme:** a warm brown that is easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
 
@@ -102,7 +104,7 @@ Known gap: sound in AC-3, E-AC-3 or DTS (some `.mkv` and camcorder files) plays 
 | Face recognition, per photo | ~70 ms | ~85 ms | ~520 ms |
 | Whole photo, opening it included | ~130 ms | ~145 ms | ~580 ms |
 
-A library of 10,000 photos takes about **24 minutes** on the GPU (**22 minutes** on the NPU). This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each.
+A library of 10,000 photos takes about **24 minutes** on the GPU (**22 minutes** on the NPU). This full scan runs once, after install. Later, only new photos are scanned, about 130 ms each. The scan adds waits when the phone gets warm, so a hot phone takes longer.
 
 <sub>Measured on a Snapdragon 8 Elite. Your phone may be faster or slower, depending on its chip.</sub>
 

@@ -159,6 +159,7 @@ fun LibraryScreen(
     onHelpRecognize: () -> Unit,
     onOpenSettings: () -> Unit,
     reload: Int = 0,
+    scrollToTop: Int = 0, // bumped by a tab tap, like Photos'
 ) {
     val context = LocalContext.current
     val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
@@ -185,6 +186,7 @@ fun LibraryScreen(
         onOpenLocked = onOpenLocked,
         onHelpRecognize = onHelpRecognize,
         onOpenSettings = onOpenSettings,
+        scrollToTop = scrollToTop,
     )
 }
 
@@ -209,8 +211,16 @@ fun LibraryContent(
     onOpenLocked: () -> Unit = {},
     onHelpRecognize: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    scrollToTop: Int = 0,
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    // Tab tap to the top, like Photos. The value it had when the tab came back is an old tap: only a newer one scrolls.
+    val seenScrollToTop = remember { scrollToTop }
+    LaunchedEffect(scrollToTop) {
+        if (scrollToTop == seenScrollToTop) return@LaunchedEffect
+        scroll.animateScrollTo(0, MotionSpec.scroll())
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         // the list scrolls under the status bar, like Photos
         Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility))
         // top 8: the title sits 18 dp down, like the Photos tab's, so it doesn't jump on a tab swipe
@@ -253,15 +263,20 @@ fun SearchBar(onClick: () -> Unit) {
     }
 }
 
-/** "People" / "See all" header row. With [onAction] and no [action], an arrow opens the whole list (mockup Library's heads). */
+/** "People" / "See all" header row. With [onAction] and no [action], the title (no ripple) and the arrow open the whole list (mockup Library's heads). */
 @Composable
 fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, hint: String? = null, chevron: Boolean = true) {
+    val open = if (action == null) onAction else null
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // with a hint, the hint shrinks and ends with …, not the title
-        Text(title, if (hint == null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleMedium)
+        if (open != null) {
+            Text(title, Modifier.clickable(interactionSource = null, indication = null, onClick = open), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.weight(1f))
+        } else Text(
+            title, if (hint == null) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleMedium,
+        )
         if (action != null) Row(
             Modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = onAction != null) { onAction?.invoke() }.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
