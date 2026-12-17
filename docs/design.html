@@ -146,6 +146,13 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .cluster-top { aspect-ratio: 4 / 3; margin-bottom: 1px; }
 .best { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; }
 .tile.on .best { left: 16px; bottom: 16px; }
+/* Immersive layout: no day headings. A month opener, 3:2 (two tile rows), the name in the top of the type scale, 12 of air above it, top corners 16; its photo is the Months level's first cover */
+.opener { grid-column: 1 / -1; aspect-ratio: 3 / 2; position: relative; border-radius: 16px 16px 0 0; overflow: hidden; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 16px; }
+.opener::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 33%, rgba(0, 0, 0, .7)); }
+.opener:not(:first-child) { margin-top: 12px; }
+.opener > b, .opener > span { position: relative; }
+.opener > b { font: 700 28px/1.2 var(--display); }
+.opener > span { font-size: 13px; font-weight: 500; opacity: .85; }
 
 /* Timeline month slider: hidden at the top, fades in while you scroll, drag it to jump to a month */
 .phone.has-slider { position: relative; }
@@ -159,7 +166,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .phone.float > .status { position: absolute; top: 0; left: 0; right: 0; z-index: 3; }
 .phone.float .scroll::before { content: ""; display: block; height: 30px; }
 .phone.float .month { top: 30px; }
-/* View button (proposal): a plain top bar button, in the top right corner with Search on its left. It scrolls away with the bar. It opens the shared Menu with the grid's options; the first is Zoom */
+/* View button: a plain top bar button, in the top right corner with Search on its left. It scrolls away with the bar. It opens the shared Menu with the grid's options; the first is Zoom */
 .icon-btn.open { background: var(--accent-soft); }
 .opt { display: grid; gap: 8px; padding: 12px 16px 16px; }
 .opt > b { font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -167,6 +174,12 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .seg button { flex: none; width: 72px; height: 60px; border: 0; border-radius: 30px; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 500; display: grid; place-items: center; align-content: center; gap: 4px; }
 .seg button.on { background: var(--accent-soft); color: var(--fg); }
 .seg svg.i { width: 20px; height: 20px; }
+/* Layout pick: two wide seg buttons, as wide together as Zoom's three, each with a small picture of its grid in place of an icon. The picture takes the label's color, so the picked one is darker */
+.seg button.lay { width: 108px; height: auto; padding: 12px 0 8px; border-radius: 20px; gap: 8px; }
+.mini { width: 64px; height: 56px; overflow: hidden; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-content: start; }
+.mini > i { aspect-ratio: 1; border-radius: 2px; background: currentColor; opacity: .35; }
+.mini > b { grid-column: 1 / -1; width: 50%; height: 4px; margin: 2px 0; border-radius: 2px; background: currentColor; opacity: .7; }
+.mini > u { grid-column: 1 / -1; aspect-ratio: 3 / 2; border-radius: 8px 8px 2px 2px; background: currentColor; opacity: .55; }
 
 /* Library tab */
 .search { margin: 2px 16px 4px; height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; background: var(--surface); color: var(--muted); display: flex; align-items: center; gap: 12px; }
@@ -654,14 +667,14 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Settings: Scan mode is Adaptive or Fast, and a hot phone waits (<a href="#page-settings">Settings</a>).</p>
+  <p class="latest">Photos: a tap on a month opener brings its photo to the middle of the screen (<a href="#photos-immersive">Immersive</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
   <h2>Screens</h2>
   <a href="#page-photos">Photos</a>
   <div class="sub">
-    <a href="#photos-new">Clustered photos</a>
+    <a href="#photos-immersive">Immersive layout</a>
     <a href="#cluster">Cluster</a>
   </div>
   <a href="#page-search">Search</a>
@@ -711,7 +724,10 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="appbar" style="padding-left:16px">
           <div class="wordmark">Memoria <span>Photo</span></div>
-          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
         </div>
         <div class="scroll" id="timeline"></div>
         <div class="bottom">
@@ -722,14 +738,17 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos tab, at the top: the top bar shows only here. The month slider hides until you scroll.</figcaption>
+      <figcaption>Photos tab, at the top: the top bar shows only here. The month slider hides until you scroll. Alike photos (a burst, near copies, the same scene) show as one tile, the best photo, with the stack icon and the count where a video shows its length. A tap opens the cluster; in select mode it selects all its photos.</figcaption>
     </figure>
     <figure id="photos-months">
       <div class="phone">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="appbar" style="padding-left:16px">
           <div class="wordmark">Memoria <span>Photo</span></div>
-          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
         </div>
         <div class="scroll" id="photos-months-list"></div>
         <div class="bottom">
@@ -747,7 +766,10 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="appbar" style="padding-left:16px">
           <div class="wordmark">Memoria <span>Photo</span></div>
-          <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+          <div style="display:flex">
+            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
         </div>
         <div class="scroll" id="photos-years-list"></div>
         <div class="bottom">
@@ -779,7 +801,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, view button: a three-dots button in the top right, with Search on its left, on Days, Months and Years. It opens a menu of options that change the grid; today only Zoom. It scrolls away with the top bar.</figcaption>
+      <figcaption>Photos, view button: a three-dots button in the top right, with Search on its left, on Days, Months and Years. It opens a menu of options that change the grid. It scrolls away with the top bar.</figcaption>
     </figure>
     <figure id="photos-view-menu">
       <div class="phone">
@@ -791,54 +813,10 @@ figure.land { width: calc(760px * var(--z)); }
             <button class="icon-btn open" aria-label="View options" aria-haspopup="menu" aria-expanded="true"><svg class="i"><use href="#i-more"/></svg></button>
           </div>
         </div>
-        <div class="scroll" id="photos-zoom-months-list"></div>
-        <div class="menu" role="menu" style="min-width:0; top:97px">
-          <div class="opt" role="group" aria-label="Zoom"><b>Zoom</b><div class="seg"><button aria-pressed="false"><svg class="i"><use href="#i-level-days"/></svg>Days</button><button class="on" aria-pressed="true"><svg class="i"><use href="#i-level-months"/></svg>Months</button><button aria-pressed="false"><svg class="i"><use href="#i-level-years"/></svg>Years</button></div></div>
-        </div>
-        <div class="bottom">
-          <nav>
-            <button class="tab on"><span class="pill">Photos</span></button>
-            <button class="tab"><span class="pill">Library</span></button>
-          </nav>
-          <div class="handle"></div>
-        </div>
-      </div>
-      <figcaption>Photos, view menu, open on Months: the shared Menu drops under the button, with Days, Months and Years as icons; only the highlight is drawn. A pick zooms like a tap zoom and the menu stays open, so you can step between levels. A tap anywhere else, Back or a swipe to Library closes it.</figcaption>
-    </figure>
-    <figure id="photos-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="appbar" style="padding-left:16px">
-          <div class="wordmark">Memoria <span>Photo</span></div>
-          <div style="display:flex">
-            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
-            <button class="icon-btn" aria-label="View options" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
-          </div>
-        </div>
-        <div class="scroll" id="photos-new-list"></div>
-        <div class="bottom">
-          <nav>
-            <button class="tab on"><span class="pill">Photos</span></button>
-            <button class="tab"><span class="pill">Library</span></button>
-          </nav>
-          <div class="handle"></div>
-        </div>
-      </div>
-      <figcaption>Proposal, Photos with clusters (Days): alike photos (a burst, near copies, the same scene) show as one tile, the best photo, with the stack icon and the count where a video shows its length. A tap opens the cluster. In select mode a cluster tile selects all its photos and the count counts photos. Same tile size, so nothing moves.</figcaption>
-    </figure>
-    <figure id="photos-view-menu-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="appbar" style="padding-left:16px">
-          <div class="wordmark">Memoria <span>Photo</span></div>
-          <div style="display:flex">
-            <button class="icon-btn" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
-            <button class="icon-btn open" aria-label="View options" aria-haspopup="menu" aria-expanded="true"><svg class="i"><use href="#i-more"/></svg></button>
-          </div>
-        </div>
-        <div class="scroll" id="photos-new-menu-list"></div>
+        <div class="scroll" id="layout-menu-list"></div>
         <div class="menu" role="menu" style="min-width:0; top:97px">
           <div class="opt" role="group" aria-label="Zoom"><b>Zoom</b><div class="seg"><button class="on" aria-pressed="true"><svg class="i"><use href="#i-level-days"/></svg>Days</button><button aria-pressed="false"><svg class="i"><use href="#i-level-months"/></svg>Months</button><button aria-pressed="false"><svg class="i"><use href="#i-level-years"/></svg>Years</button></div></div>
+          <div class="opt" role="group" aria-label="Layout" style="padding-top:0"><b>Layout</b><div class="seg"><button class="lay" aria-pressed="false"><span class="mini" aria-hidden="true"><b></b><i></i><i></i><i></i><b></b><i></i><i></i><i></i></span>Classic</button><button class="lay on" aria-pressed="true"><span class="mini" aria-hidden="true"><u></u><i></i><i></i><i></i></span>Immersive</button></div></div>
           <hr>
           <button class="mi" role="menuitemcheckbox" aria-checked="true"><svg class="i"><use href="#i-stack"/></svg>Group similar photos<span class="switch" style="margin-left:auto" aria-hidden="true"></span></button>
         </div>
@@ -850,7 +828,26 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Proposal, view menu with a switch under Zoom: Group similar photos, on by default. It changes Days only; Months and Years already show one tile per month or year. Off, the grid shows every photo and the tiles lose their badge.</figcaption>
+      <figcaption>Photos, view menu: the shared Menu drops under the button. Zoom shows Days, Months and Years as icons, and only the highlight is drawn; a pick zooms like a tap zoom. Layout is Classic (day headings, the default) or Immersive (month openers, no day headings), each a small picture of its grid; the pick is saved and changes Days only, and New album's picker always shows day headings. Group similar photos is on by default and changes Days only; off, the grid shows every photo and the tiles lose their badge. The menu stays open after a pick, so you can step between options. A tap anywhere else, Back or a swipe to Library closes it.</figcaption>
+    </figure>
+    <figure id="photos-immersive">
+      <div class="phone float has-slider">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="scroll" id="wall-b-list"></div>
+        <div class="slider on" style="top:79px; bottom:70px" aria-hidden="true">
+          <span class="rail"></span>
+          <span class="knob" style="top:calc(12px + (100% - 24px) * .2)"></span>
+          <span class="bubble" style="top:calc(12px + (100% - 24px) * .2); font-variant-numeric: tabular-nums">3 Oct</span>
+        </div>
+        <div class="bottom">
+          <nav>
+            <button class="tab on"><span class="pill">Photos</span></button>
+            <button class="tab"><span class="pill">Library</span></button>
+          </nav>
+          <div class="handle"></div>
+        </div>
+      </div>
+      <figcaption>Photos, Immersive layout (Days): no day headings and no pinned month. Each month opens with the photo its Months tile shows first (never a screenshot), two rows tall, after a 12 dp gap, top corners round, the name and count over a dark fade. A tap scrolls that photo to the middle of the screen; it opens nothing. While you scroll, the slider's bubble shows the top row's day ("14 Sep", with the year for a past year); a drag shows the month, as in Classic.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -2664,6 +2661,8 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set"><svg class="i"><use href="#i-play"/></svg><div><b>Run on GPU</b><span>Same photos, on the GPU</span></div></div>
           <div class="head"><h3>Index</h3></div>
           <div class="set"><svg class="i"><use href="#i-folder"/></svg><div><b>Index test folder</b><span>Pictures/MemoriaTest only</span></div></div>
+          <div class="head"><h3>Heat</h3></div>
+          <div class="log">Battery 39.5 °C · status none · headroom 0.21 / light 0.67</div>
           <div class="head"><h3>Media</h3></div>
           <div class="set"><svg class="i"><use href="#i-check"/></svg><div><b>Check media files</b><span>Open the test photos and videos</span></div></div>
           <div class="log">Last    58 of 62 fine · 4 failed · 1:40
@@ -2680,11 +2679,7 @@ Photos: …/files/test</div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Dev tools: debug builds only. The model speed test, the test folder index and the media check.</figcaption>
-    </figure>
-    <figure id="devtools-new">
-      <div class="phone" id="devtools-new-phone"></div>
-      <figcaption>Proposal, Heat in Dev tools: battery temperature, the system's heat level and headroom, read every second. Debug builds only.</figcaption>
+      <figcaption>Dev tools: debug builds only. The model speed test, the test folder index, the heat read every second (battery, the system's level and headroom) and the media check.</figcaption>
     </figure>
   </div>
   <h3 id="page-media">Media management</h3>
@@ -3165,6 +3160,9 @@ for (const x of days) {
       x.mo?.includes(i) ? `<span class="dur"><svg class="i"><use href="#i-motion"/></svg></span>` : ""
     }</div>`).join("")}</div>`);
 }
+// Clusters: a few tiles are cluster tiles, a stack badge where a video shows its length. Every copy of the timeline below has them.
+[[0, 2, 3], [1, 3, 5], [2, 7, 12]].forEach(([g, t, n]) => timeline.querySelectorAll(".grid")[g].children[t]
+  .insertAdjacentHTML("beforeend", `<span class="dur">${n}<svg class="i"><use href="#i-stack"/></svg></span>`));
 // The first Photos figure is the very top; the scrolled one is filled below.
 const secs = timeline.querySelectorAll(".month-sec");
 // Photos, scrolled: same list, no top bar, September pinned and the slider faded in.
@@ -3172,12 +3170,18 @@ const timelineHidden = document.getElementById("timeline-hidden");
 timelineHidden.innerHTML = timeline.innerHTML;
 if (secs[1]) timelineHidden.scrollTop = secs[1].offsetTop + 150;
 document.getElementById("zoom-days-list").innerHTML = timeline.innerHTML;
-// Clusters (proposal): the same days, a few tiles become cluster tiles. Same photo, so only the badge differs.
-for (const id of ["photos-new-list", "photos-new-menu-list"]) {
-  const list = document.getElementById(id);
-  list.innerHTML = timeline.innerHTML;
-  [[0, 2, 3], [1, 3, 5], [2, 7, 12]].forEach(([g, t, n]) => list.querySelectorAll(".grid")[g].children[t]
-    .insertAdjacentHTML("beforeend", `<span class="dur">${n}<svg class="i"><use href="#i-stack"/></svg></span>`));
+// Immersive layout: the same tiles as Days, no day headings, a month opener before each month. The menu figure shows its top.
+{
+  const months = [...timeline.querySelectorAll(".month-sec")].map(s => [...s.querySelectorAll(".grid")].map(g => [...g.children]));
+  const names = days.filter(x => x.m).map(x => x.m);
+  const html = t => t.outerHTML;
+  document.getElementById("wall-b-list").innerHTML = (`<div class="grid">${months.map((m, i) => {
+    const all = m.flat(), best = all.find(t => t.querySelector(".fav")) || all[0], [mo, yr] = names[i].split(" ");
+    return `<div class="opener" style="${best.getAttribute("style")}"><b>${mo}</b><span>${yr} · ${all.length} photos</span></div>${all.map(html).join("")}`;
+  }).join("")}</div>`);
+  document.getElementById("layout-menu-list").innerHTML = document.getElementById("wall-b-list").innerHTML;
+  const second = document.querySelectorAll("#wall-b-list .opener")[1];
+  document.getElementById("wall-b-list").scrollTop = second.offsetTop - 260;
 }
 document.getElementById("month-demo").scrollTop = 80;
 
@@ -3239,7 +3243,7 @@ fill("places", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"]]
   + keepSeed(() => cover("Lakeside", "40"))
   + `<a href="#" class="row-end" aria-label="All places"><svg class="i"><use href="#i-chevron"/></svg></a>`);
 
-// Photos, zoomed out (proposal): one full-width tile per month under a year heading, and one per year. Each tile is a collage of its 3 best photos. The layout turns by tile, so neighbors differ.
+// Photos, zoomed out: one full-width tile per month under a year heading, and one per year. Each tile is a collage of its 3 best photos. The layout turns by tile, so neighbors differ.
 keepSeed(() => {
   let i = 0;
   const tile = (n, c, label, big) => `<div class="place collage lg${big ? " yr" : ""}" aria-label="${label}, ${c} photos"><div class="shots l${i++ % 4}" aria-hidden="true">${[0, 1, 2].map(() => `<i style="background:${photo()}"></i>`).join("")}</div><b>${n}</b><span>${c}</span></div>`;
@@ -3248,7 +3252,6 @@ keepSeed(() => {
   const monthsHtml = [["2026", months], ["2025", months25]]
     .map(([y, ms]) => `<section class="month-sec"><h3 class="month"><span>${y}</span></h3><div class="places all one">${ms.map(([n, c]) => tile(n, c, `${n} ${y}`)).join("")}</div></section>`).join("");
   fill("photos-months-list", monthsHtml);
-  fill("photos-zoom-months-list", monthsHtml);
   i = 0;
   fill("photos-years-list", `<div class="places all one">${[[2026, 947], [2025, 912], [2024, 746], [2023, 604], [2022, 388], [2021, 291], [2020, 154], [2019, 97]]
     .map(([y, c]) => tile(y, c, y, true)).join("")}</div>`);
@@ -3371,12 +3374,6 @@ const searchDone = document.getElementById("search-done-phone");
 searchDone.prepend(...[...document.querySelector("#settings .phone").children].map(n => n.cloneNode(true)));
 searchDone.querySelector(".set.run").innerHTML = `<svg class="i"><use href="#i-check"/></svg><div><b>Scan</b><span>Done · 1,706 photos</span><div class="track off"><div></div></div></div>`;
 // Adaptive indexing: one switch, Adaptive (on) or Fast (off); the Scan row says why it waits.
-// Dev tools proposed: a live Heat block under Index.
-const dev = document.getElementById("devtools-new-phone");
-dev.prepend(...[...document.querySelector("#devtools .phone").children].map(n => n.cloneNode(true)));
-const heatHead = document.createElement("div"); heatHead.className = "head"; heatHead.innerHTML = "<h3>Heat</h3>";
-const heatLog = document.createElement("div"); heatLog.className = "log"; heatLog.textContent = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67";
-[...dev.querySelectorAll(".head h3")].find(h => h.textContent === "Media").parentElement.before(heatHead, heatLog);
 const settingsPhone = [...document.querySelector("#settings .phone").children];
 const adaptive = document.getElementById("settings-new-phone");
 adaptive.prepend(...settingsPhone.map(n => n.cloneNode(true)));

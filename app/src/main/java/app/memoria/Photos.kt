@@ -178,7 +178,7 @@ private suspend fun LazyGridState.reveal(photo: Long, order: List<Tile>) {
         }
         // tile keys are Long, header keys are not; a pinned header is drawn where the content starts (offset 0,
         // under the top padding), with tiles passing under it
-        val top = info.visibleItemsInfo.filter { it.key !is Long && it.offset.y <= 0 }
+        val top = info.visibleItemsInfo.filter { it.key !is Long && it.contentType != "opener" && it.offset.y <= 0 }
             .maxOfOrNull { maxOf(it.offset.y, 0) + it.size.height } ?: 0
         val below = item.offset.y + item.size.height - info.viewportEndOffset
         if (item.offset.y < top) animateScrollBy((item.offset.y - top).toFloat())
@@ -282,6 +282,7 @@ fun PhotosScreen(
     // Group similar photos (the view menu): on by default. The Days grid waits for the saved clusters, so a tile never swaps for its cluster after the first frame
     val view = remember { context.getSharedPreferences("view", Context.MODE_PRIVATE) }
     var groupSimilar by remember { mutableStateOf(view.getBoolean("groupSimilar", true)) }
+    var immersive by remember { mutableStateOf(view.getBoolean("immersive", false)) } // the view menu's Layout: Classic unless picked
     val savedClusters by clustersSaved.collectAsState()
     val clusters by produceState(lastClusters, savedClusters) {
         value = withContext(Dispatchers.IO) { Db.get(context).index().clusters() }.also { lastClusters = it }
@@ -309,6 +310,8 @@ fun PhotosScreen(
         grouped = grouped,
         groupSimilar = groupSimilar,
         onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply() },
+        immersive = immersive,
+        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply() },
         granted = granted,
         blocked = blocked,
         onAsk = onAsk,
@@ -338,6 +341,8 @@ fun PhotosContent(
     grouped: List<TimelineItem>? = null, // the Days grid with clusters ([groupClusters]); null: every photo is a tile
     groupSimilar: Boolean = true,
     onGroupSimilar: (Boolean) -> Unit = {},
+    immersive: Boolean = false, // the Days grid with month openers and no day headings (mockup "Photos in the Immersive layout")
+    onImmersive: (Boolean) -> Unit = {},
     granted: Boolean = true,
     blocked: Boolean = false,
     onAsk: () -> Unit = {},
@@ -363,12 +368,13 @@ fun PhotosContent(
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
     val full = items.orEmpty() // months and years count every photo
-    val list = grouped ?: full // the Days grid
+    val picker = forceSelecting != null // New album: always selecting, under its own title bar and footer
+    val wall = immersive && !picker // the album picker always keeps its day headings
+    val list = (grouped ?: full).let { l -> if (wall) l.filterNot { it is Header && !it.month } else l }
     val photos = list.filterIsInstance<Tile>()
     val allPhotos = full.filterIsInstance<Tile>() // the viewer swipes through every photo, cluster or not
     val tabs = selection != null // the main tab supports select mode; Favorites passes none
     val selecting = forceSelecting ?: (selection?.active == true)
-    val picker = forceSelecting != null // New album: always selecting, under its own title bar and footer
     val selectedIds = selection?.ids.orEmpty()
     // One entry per month header: the grid item a month starts at (the tab's wordmark is item 0), and its name for the slider
     val months = remember(list, picker) { list.mapIndexedNotNull { i, x -> if (x is Header && x.month) i + (if (picker) 0 else 1) to x.text else null } }
@@ -408,6 +414,16 @@ fun PhotosContent(
         for (x in list) when (x) {
             is Header -> if (!x.month) { current = x.key; map.getOrPut(x.key) { mutableListOf() } }
             is Tile -> current?.let { map[it]?.addAll(x.group) }
+        }
+        map
+    }
+    // a month header's key -> its tiles, for the opener's best photo and count
+    val monthTiles = remember(list) {
+        val map = linkedMapOf<String, MutableList<Tile>>()
+        var current: String? = null
+        for (x in list) when (x) {
+            is Header -> if (x.month) { current = x.key; map.getOrPut(x.key) { mutableListOf() } }
+            is Tile -> current?.let { map[it]?.add(x) }
         }
         map
     }
@@ -455,7 +471,7 @@ fun PhotosContent(
     // where the last finger landed: x and y as shares of the grid (the zoom's center), then y in px
     val touch = remember { floatArrayOf(0.5f, 0.5f, 0f) }
     val gridTopPx = with(density) { gridTop.toPx() }
-    val firstRowPx = with(density) { (gridTop + monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month
+    val firstRowPx = with(density) { (gridTop + if (wall) 0.dp else monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month, if any
     val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
     // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom). [to] is how far the grid
     // grows (above 1) or shrinks (below 1) before it settles; [center] zooms about the middle, for a tap that is not on the grid
@@ -559,9 +575,11 @@ fun PhotosContent(
                     } else MonthSliderBox(
                         grid = grid,
                         months = months,
+                        // the top row's day while scrolling (item 0 is the wordmark)
+                        date = if (!wall) null else { i -> (maxOf(i - 1, 0) until list.size).firstNotNullOfOrNull { list[it] as? Tile }?.date?.takeIf { it > 0 }?.let(::sliderDate) },
                         // always on for the timeline (Favorites has its own screen and no slider)
                         enabled = !selecting,
-                        // from under the pinned month to just above the floating tabs
+                        // from under the pinned month to just above the floating tabs; Immersive keeps the same top (mockup)
                         top = gridTop + monthHeadingHeight(below = 2.dp),
                         bottom = if (picker) 0.dp else navBottom + 24.dp,
                         modifier = Modifier.fillMaxSize(),
@@ -575,7 +593,22 @@ fun PhotosContent(
                         ) {
                             if (!picker) item(key = "wordmark", span = { GridItemSpan(maxLineSpan) }, contentType = "wordmark") { wordmark() }
                             for (x in list) when (x) {
-                                is Header -> if (x.month) {
+                                is Header -> if (x.month && wall) item(key = x.key, span = { GridItemSpan(maxLineSpan) }, contentType = "opener") {
+                                    val tiles = monthTiles[x.key].orEmpty()
+                                    // the Months collage's first cover, so a change to the pick moves both
+                                    val best = remember(tiles, scores, vectors) { pickCovers(tiles, scores, vectors).firstOrNull() }
+                                    if (best != null) MonthOpener(
+                                        x.text, best, tiles.sumOf { it.group.size },
+                                        // 12 dp of air before every month but the first, so a month reads as a new start
+                                        Modifier.animateItem().padding(top = if (x.key == monthTiles.keys.first()) 0.dp else 12.dp)
+                                            // a tap only brings its photo to the top of the grid; the photo's own tile opens it
+                                            .clickable {
+                                                // the photo's row lands mid-screen (a negative offset puts it below the grid's top)
+                                                val mid = (grid.layoutInfo.viewportSize.height - gridTopPx) / 2 - tileHalfPx
+                                                scope.launch { grid.animateScrollToItem(list.indexOfFirst { it is Tile && it.id == best.id } + 1, -mid.roundToInt()) }
+                                            },
+                                    )
+                                } else if (x.month) {
                                     stickyHeader(key = x.key, contentType = "month") { MonthHeading(x.text, x.key, grid, below = 2.dp) }
                                 } else item(key = x.key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                                     val day = dayTiles[x.key].orEmpty()
@@ -624,6 +657,7 @@ fun PhotosContent(
                         tapZoom(if (to.ordinal > level.ordinal) 1f / TAP_ZOOM else TAP_ZOOM, true) { zoomTo(to) }
                     }
                 })
+                LayoutPicker(immersive, onImmersive)
                 GroupSimilarRow(groupSimilar, onGroupSimilar)
             },
         )

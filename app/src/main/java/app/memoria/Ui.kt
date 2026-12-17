@@ -494,7 +494,7 @@ internal fun monthAt(y: Float, height: Int, pad: Float, months: Int): Int {
 /**
  * Timeline month slider (mockup: "Timeline month slider"). [content] is the timeline; the slider
  * sits over its right edge: a thin rail, a knob on the month on screen, and a bubble with the
- * month while [dragging] (the month index under the finger, null when not dragging).
+ * month while [dragging] (the month index under the finger, null when not dragging), else [label] by the knob.
  * Show it only while scrolling: [visible] fades it in and out, the caller owns the timing. [top] is
  * the pinned month heading's height: the slider starts just under it and ends clear of the bottom bar.
  *
@@ -508,6 +508,7 @@ fun MonthSlider(
     dragging: Int?,
     visible: Boolean,
     onDragging: (Boolean) -> Unit,
+    label: String? = null,
     onJump: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -532,7 +533,8 @@ fun MonthSlider(
     ) {
         content()
         // keep it composed while it fades out, and leave it out entirely when the slider is off
-        if (shown) BoxWithConstraints(Modifier.fillMaxSize().padding(top = top + sliderTopGap, bottom = sliderBottom + bottom).graphicsLayer { this.alpha = alpha.value }) {
+        // the fade layer spans the whole box: inside the padding, its offscreen copy cut the bubble poking above the rail
+        if (shown) BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }.padding(top = top + sliderTopGap, bottom = sliderBottom + bottom)) {
             val now = dragging ?: current
             // rail
             Box(
@@ -550,15 +552,15 @@ fun MonthSlider(
                     .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), CircleShape)
                     .padding(3.dp).background(accent, CircleShape)
             )
-            dragging?.let { i ->
+            (dragging?.let { months.getOrNull(it) } ?: label)?.let { text ->
                 Box(
                     Modifier.align(Alignment.TopEnd)
-                        .offset(y = trackY(months.size, i, maxHeight, sliderPad) - 16.dp)
+                        .offset(y = trackY(months.size, now, maxHeight, sliderPad) - 16.dp)
                         .padding(end = 30.dp).height(32.dp)
                         .clip(RoundedCornerShape(16.dp)).background(accent).padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(months.getOrNull(i).orEmpty(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                    Text(text, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -571,6 +573,7 @@ fun MonthSlider(
  * top, and a drag jumps the grid to that month's heading. Shared by the timeline and Place.
  * With fewer than three months there is nothing worth jumping to, so it never shows.
  * [top] is the pinned heading's height, see [monthHeadingHeight]; [bottom] is extra room under the slider.
+ * [date] gives the label for the top grid item, shown by the knob while the slider is up.
  */
 @Composable
 fun MonthSliderBox(
@@ -580,8 +583,11 @@ fun MonthSliderBox(
     enabled: Boolean = true,
     top: Dp = 0.dp,
     bottom: Dp = 0.dp,
+    date: ((Int) -> String?)? = null,
     content: @Composable () -> Unit,
 ) {
+    val dateNow by rememberUpdatedState(date)
+    val label by remember(grid) { derivedStateOf { dateNow?.invoke(grid.firstVisibleItemIndex) } }
     val starts = remember(months) { months.map { it.first } }
     val startsNow by rememberUpdatedState(starts)
     val names = remember(months) { months.map { it.second } }
@@ -609,7 +615,7 @@ fun MonthSliderBox(
         if (tick > 0) { delay(2000); if (drag == null) on = false }
     }
     MonthSlider(
-        months = names, current = current, dragging = drag, visible = on,
+        months = names, current = current, dragging = drag, visible = on, label = label,
         onDragging = { dragging ->
             if (dragging) on = true
             else {

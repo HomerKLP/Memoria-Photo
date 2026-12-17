@@ -584,6 +584,44 @@ class BehaviorTest {
         rule.onNodeWithText("Zoom").assertIsDisplayed() // the menu stays open
     }
 
+    @Test fun photos_layoutPick_isInTheViewMenu_andSwapsDayHeadingsForOpeners() {
+        var immersive by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(everyPhoto, selection = PhotoSelection(), immersive = immersive, onImmersive = { immersive = it }) } } }
+
+        rule.onNodeWithText("Sat, 11 Oct").assertExists()
+        rule.onNodeWithContentDescription("View options").performClick()
+        rule.onNodeWithText("Classic").assertIsSelected()
+        rule.onNodeWithText("Immersive").performClick()
+        rule.waitForIdle()
+        assertEquals(true, immersive)
+        rule.onNodeWithText("Sat, 11 Oct").assertDoesNotExist()
+        rule.onNodeWithTag("monthOpener").assertExists()
+        rule.onNodeWithText("Classic").performClick()
+        rule.waitForIdle()
+        assertEquals(false, immersive)
+        rule.onNodeWithText("Zoom").assertIsDisplayed() // the menu stays open
+    }
+
+    @Test fun photos_immersiveOpenerTap_scrollsToItsPhoto_opensNothing() {
+        // tile 5 is the only favorite, so it is the month's first cover; 60 tiles, so the grid can scroll that far
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true)) + (1L..60L).map { if (it == 5L) tile(it).copy(favorite = true) else tile(it) }
+        var opened: Tile? = null
+        lateinit var grid: LazyGridState
+        rule.setContent {
+            grid = rememberLazyGridState()
+            MemoriaTheme { Surface { PhotosContent(items, grid = grid, immersive = true, onOpen = { _, t -> opened = t }, onOpenCluster = { opened = it }) } }
+        }
+
+        rule.onNodeWithTag("monthOpener").performClick()
+        rule.waitForIdle()
+        assertEquals(null, opened)
+        // the photo's row lands mid-screen: its center within a quarter tile of the middle under the grid's top
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val photo = rule.onNodeWithTag("tile-5").getUnclippedBoundsInRoot()
+        val gridTop = rule.onNodeWithTag("photosGrid").getUnclippedBoundsInRoot().top
+        assertEquals(((root.bottom + gridTop) / 2).value, ((photo.top + photo.bottom) / 2).value, (photo.bottom - photo.top).value / 4)
+    }
+
     @Test fun photos_tapInSelectMode_togglesTheTile() {
         val selection = PhotoSelection()
         rule.setContent { MemoriaTheme { Surface { PhotosContent(timeline, selection = selection) } } }

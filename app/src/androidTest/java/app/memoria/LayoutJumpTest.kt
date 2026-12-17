@@ -806,6 +806,33 @@ class LayoutJumpTest {
         }
     }
 
+    /** Layout (view menu): Classic to Immersive and back moves neither the menu nor anything above the grid; the opener spans the grid at 3:2. */
+    @Test fun photos_layoutPick_movesNothingAbove() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var immersive by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, selection = PhotoSelection(), immersive = immersive, onImmersive = { immersive = it }) } } }
+
+        val wordmark = rule.onNodeWithText("Memoria Photo").top()
+        val button = rule.onNodeWithContentDescription("View options").top()
+        rule.onNodeWithContentDescription("View options").performClick()
+        val zoom = rule.onNodeWithText("Zoom").top()
+        val layout = rule.onNodeWithText("Immersive").top()
+        val row = rule.onNodeWithText("Group similar photos").top()
+        for (to in listOf("Immersive", "Classic")) {
+            rule.onNodeWithText(to).performClick()
+            rule.waitForIdle()
+            assertSame("wordmark, $to", wordmark, rule.onNodeWithText("Memoria Photo").top())
+            assertSame("button, $to", button, rule.onNodeWithContentDescription("View options").top())
+            assertSame("Zoom row, $to", zoom, rule.onNodeWithText("Zoom").top())
+            assertSame("Layout row, $to", layout, rule.onNodeWithText("Immersive").top())
+            assertSame("switch row, $to", row, rule.onNodeWithText("Group similar photos").top())
+            if (to == "Immersive") {
+                val opener = rule.onNodeWithTag("monthOpener")
+                assertSame("opener 3:2", opener.width() * 2 / 3, opener.height())
+            }
+        }
+    }
+
     /** Cluster, selecting: the top bar swaps for "N selected" and the photos grow circles; the best photo, its label and the grid must not move. */
     @Test fun cluster_selecting_keepsThePhotosPut() {
         val cluster = ClusterView(tile(3), listOf(tile(1), tile(2), tile(4)))

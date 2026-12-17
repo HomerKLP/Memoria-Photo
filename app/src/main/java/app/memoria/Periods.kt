@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -123,6 +126,12 @@ fun pickCovers(tiles: List<Tile>, scores: Map<Long, Map<String, Float>>, vectors
 }
 
 private val monthOnly = DateTimeFormatter.ofPattern("LLLL")
+
+/** A photo's day for the timeline slider: "14 Sep", with the year when it is not this year. */
+fun sliderDate(millis: Long): String {
+    val day = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+    return DateTimeFormatter.ofPattern(if (day.year == YearMonth.now().year) "d MMM" else "d MMM yyyy").format(day)
+}
 
 /** The timeline's tiles by month: the header key, the month, the tiles. Newest first. */
 private fun monthGroups(items: List<TimelineItem>): List<Triple<String, YearMonth, List<Tile>>> {
@@ -342,6 +351,22 @@ fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: (() -> Unit)?, mo
     }
 }
 
+/** A month's opener in the days grid (mockup "Photos with month openers"): its best photo, 3:2 (two tile rows), top corners round, the name and the count over a dark fade. */
+@Composable
+fun MonthOpener(text: String, best: Tile, count: Int, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().aspectRatio(3f / 2f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).testTag("monthOpener").semantics { contentDescription = "$text, $count photos" }) {
+        Thumb(best.copy(duration = null, motion = false, stack = emptyList()), Modifier.fillMaxSize(), big = true) // no badge on an opener
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.33f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text.substringBeforeLast(' '), color = Color.White, maxLines = 1, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                "${text.substringAfterLast(' ')} · $count photos", color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
 /** The covers in a 2 dp grid: 3 photos in one of 4 layouts, 2 side by side, 1 whole. */
 @Composable
 private fun Collage(covers: List<Tile>, layout: Int, onPhoto: ((Tile) -> Unit)?) {
@@ -429,6 +454,58 @@ fun ZoomPicker(level: ZoomLevel, onLevel: (ZoomLevel) -> Unit, modifier: Modifie
                         Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = tint)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The view menu's Layout (mockup "Photos, view menu"): Classic or Immersive, two wide buttons with a small picture of each grid, under Zoom. */
+@Composable
+fun LayoutPicker(immersive: Boolean, onImmersive: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val at by animateFloatAsState(if (immersive) 1f else 0f, MotionSpec.move(), label = "layoutPicker")
+    Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Layout", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(4.dp).selectableGroup()) {
+            // one button wide, moved like Zoom's highlight
+            Box(
+                Modifier.fillMaxWidth(0.5f).fillMaxHeight()
+                    .layout { m, c -> m.measure(c).let { p -> layout(p.width, p.height) { p.place((at * p.width).roundToInt(), 0) } } }
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(20.dp)),
+            )
+            Row(Modifier.fillMaxWidth()) {
+                for ((value, name) in listOf(false to "Classic", true to "Immersive")) {
+                    val on = value == immersive
+                    val tint = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).selectable(on, role = Role.RadioButton) { onImmersive(value) }
+                            .padding(top = 12.dp, bottom = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LayoutMini(value, tint)
+                        Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = tint)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A 64 x 56 picture of a Days grid in [color]: Classic is heading, row, heading, row; Immersive is a month opener over a row. Cut at the bottom. */
+@Composable
+private fun LayoutMini(immersive: Boolean, color: Color) {
+    @Composable
+    fun row() = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(3) { Box(Modifier.weight(1f).aspectRatio(1f).background(color.copy(alpha = 0.35f), RoundedCornerShape(2.dp))) }
+    }
+    @Composable
+    fun heading() = Box(Modifier.padding(vertical = 2.dp).fillMaxWidth(0.5f).height(4.dp).background(color.copy(alpha = 0.7f), RoundedCornerShape(2.dp)))
+    Box(Modifier.size(64.dp, 56.dp).clipToBounds()) {
+        Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (immersive) {
+                Box(Modifier.fillMaxWidth().aspectRatio(3f / 2f).background(color.copy(alpha = 0.55f), RoundedCornerShape(8.dp, 8.dp, 2.dp, 2.dp)))
+                row()
+            } else {
+                heading(); row(); heading(); row()
             }
         }
     }

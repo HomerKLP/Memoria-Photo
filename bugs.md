@@ -58,6 +58,12 @@ Fix ideas: wait for the phone (the user's call, no self-check at load). If one c
 - Fix idea: wait for the SurfaceView swap (HDR step 2) and see if the drain still matters; or set the speed on the AudioTrack only while a finger is down, if media3 ever offers it per speed.
 - Tried 2026-11-17: `1.12.0-beta01` (the newest, one step past the stable 1.11.1) still freezes with `setEnableAudioTrackPlaybackParams(true)` (+63, +29, +27 ms per 0.5 s of play after the second pause). So a media3 bump is not the way; the comment in `Viewer.kt` says so.
 
+## Immersive: a month opener swaps its photo just after a cold start
+- Seen 2026-12-17 on the debug build: the opener shows the first cover, then the real one ~0.5 s later.
+- Steps: Immersive layout on, close the app, open it. Watch the top month's opener.
+- Why: `pickCovers` runs before the tag scores load, then again with them.
+- Fix ideas: keep the last pick per month in prefs; or wait for the scores and show a blank opener until then.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.

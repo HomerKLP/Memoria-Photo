@@ -61,6 +61,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 
 - **Photos:** a timeline by day, months on a slider, a drag to select many. Pinch out to months and years.
 - **Similar photos:** bursts and near copies share one tile, the best shot on top. A tap opens them all.
+- **Immersive layout:** pick it in the view menu. No day headings; each month opens with its best photo.
 - **Viewer:** zoom, swipe, details (date, place, camera, people and pets). It turns sideways with the phone; the grids stay portrait.
 - **Video:** seek bar, double tap ±5 s, hold for 2x. HDR clips play in an HDR window.
 - **Motion photos:** a tile icon, and a hold plays the short clip. Separate clip files stay hidden.

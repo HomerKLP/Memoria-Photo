@@ -1187,7 +1187,7 @@ private fun zoomItems(): List<TimelineItem> {
 @Composable
 fun PhotosMonths() = MemoriaTheme { Surface { PhotosContent(remember { zoomItems() }, zoom = ZoomLevel.Months) } }
 
-/** Photos, view menu (mockup "Photos, view menu"): the three-dots button in the top bar, its menu open on Zoom and the Group similar photos switch, here on Months. */
+/** Photos, view menu (mockup "Photos, view menu"): the three-dots button in the top bar, its menu open on Zoom, Layout and the Group similar photos switch, here on Months. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 800)
 @Composable
@@ -1195,9 +1195,22 @@ fun PhotosViewMenu() = MemoriaTheme {
     Surface {
         Box {
             PhotosContent(remember { zoomItems() }, selection = PhotoSelection(), zoom = ZoomLevel.Months)
-            Menu(true, onDismiss = {}, top = 64.dp, extra = { ZoomPicker(ZoomLevel.Months, {}); GroupSimilarRow(true, {}) })
+            Menu(true, onDismiss = {}, top = 64.dp, extra = { ZoomPicker(ZoomLevel.Months, {}); LayoutPicker(false, {}); GroupSimilarRow(true, {}) })
         }
     }
+}
+
+/** Photos, Immersive layout (mockup "Photos, Immersive layout"): no day headings, each month opens with its first cover. Pairs with photos_layoutPick_movesNothingAbove. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 800)
+@Composable
+fun PhotosImmersive() = MemoriaTheme {
+    fun tile(id: Long) = Tile(id, android.net.Uri.parse("content://media/external/images/media/$id"), 0L, if (id == 4L) 42_000L else null, id == 2L)
+    val items: List<TimelineItem> = remember {
+        listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..7L).map { tile(it) } +
+            listOf(Header("m2", "September 2026", true), Header("d2", "Sun, 28 Sep", false)) + (8L..13L).map { tile(it) }
+    }
+    Surface { PhotosContent(items, selection = PhotoSelection(), immersive = true) }
 }
 
 /** Photos, clusters (mockup "Photos, clusters"): tile 3 stands for photos 3 to 5, with the stack icon and its count. Pairs with photos_groupSimilar_clusterTileSameSize_andSwitchMovesNothingAbove. */
