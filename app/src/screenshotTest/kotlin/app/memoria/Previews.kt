@@ -550,6 +550,28 @@ fun LibraryLoading() =MemoriaTheme { Surface { LibraryContent(data = null) } }
 @Composable
 fun LibraryIndexing() = MemoriaTheme { Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), indexing = true) } }
 
+/** Models card (mockup Library): not downloaded, downloading and stopped; the ready state is LibraryIndexing. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsMissing() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Missing) }
+}
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsDownloading() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Downloading, modelsDone = 77_594_624) }
+}
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsStopped() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Stopped, modelsDone = 77_594_624) }
+}
+
 /** Mockup "Folders to skip", two skipped; pairs with skip_checking_rowsStayPut. */
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)

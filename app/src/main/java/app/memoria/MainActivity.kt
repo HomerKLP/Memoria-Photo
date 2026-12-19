@@ -143,10 +143,10 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null && intent.getBooleanExtra("openSettings", false)) { atUpdates = intent.getBooleanExtra("atUpdates", false); openSettings++ }
         if (savedInstanceState == null) shortcut(intent)?.let { jump = it }
         val dir = File(getExternalFilesDir(null), "test").apply { mkdirs() }
-        // the models come by themselves on Wi-Fi; on mobile data, or after Cancel, the user taps Download or Retry
+        // standard: the models come by themselves on Wi-Fi. foss: only a tap on Download in Settings starts them
         lifecycleScope.launch(Dispatchers.IO) {
             val wifi = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
-            if (wifi && Models.status(this@MainActivity).first == Models.Status.Missing) Models.download(this@MainActivity, wifiOnly = true)
+            if (BuildConfig.FLAVOR == "standard" && wifi && Models.status(this@MainActivity).first == Models.Status.Missing) Models.download(this@MainActivity, wifiOnly = true)
             if (BuildConfig.UPDATER_ENABLED) Updates.tidy(this@MainActivity)
         }
         val debug = debugBuild

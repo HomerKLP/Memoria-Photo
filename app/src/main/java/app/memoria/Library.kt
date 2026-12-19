@@ -1,6 +1,11 @@
 package app.memoria
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Everything the Library tab shows, loaded in one pass. */
@@ -168,9 +175,20 @@ fun LibraryScreen(
     // Keyed on [saved]: the run saves people every so often, so they show up while indexing. [reload]: back from a screen opened over it.
     val saved by peopleSaved.collectAsState()
     val data by cachedProduceState("library", saved, reload) { sharedLibrary(context, saved, reload) }
+    // the models card: read again on return from Settings and once a second while they are not ready
+    var models by remember { mutableStateOf(Models.status(context)) }
+    LaunchedEffect(reload) {
+        while (true) {
+            models = withContext(Dispatchers.IO) { Models.status(context) }
+            if (models.first == Models.Status.Ready) break
+            delay(1000)
+        }
+    }
     LibraryContent(
         data = data,
         indexing = running,
+        models = models.first,
+        modelsDone = models.second,
         onOpenSearch = onOpenSearch,
         onOpenPeople = onOpenPeople,
         onOpenPerson = onOpenPerson,
@@ -212,6 +230,8 @@ fun LibraryContent(
     onHelpRecognize: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     scrollToTop: Int = 0,
+    models: Models.Status = Models.Status.Ready,
+    modelsDone: Long = 0,
 ) {
     val scroll = rememberScrollState()
     // Tab tap to the top, like Photos. The value it had when the tab came back is an old tap: only a newer one scrolls.
@@ -231,6 +251,16 @@ fun LibraryContent(
         SearchBar(onOpenSearch)
         SectionHead("People & pets", onAction = onOpenPeople)
         PeopleRow(data?.faces, onOpenPerson, onOpenPeople, finding = indexing)
+        // the card keeps its last state while it fades out and collapses, so the rows below glide up instead of jumping
+        val lastStatus = remember { arrayOf(Models.Status.Missing) }
+        val lastDone = remember { longArrayOf(0L) }
+        val cardShown = models != Models.Status.Ready
+        if (cardShown) { lastStatus[0] = models; lastDone[0] = modelsDone }
+        AnimatedVisibility(
+            visible = cardShown,
+            enter = fadeIn(MotionSpec.swap()) + expandVertically(MotionSpec.swap()),
+            exit = fadeOut(MotionSpec.swap()) + shrinkVertically(MotionSpec.swap()),
+        ) { ModelsCard(lastStatus[0], lastDone[0], onOpenSettings) }
         // still loading: an invisible card holds its space, so Albums does not jump down when it arrives
         if (data == null) Box(Modifier.alpha(0f)) { ReviewCard(emptyList(), {}) }
         else if (data.unsure.isNotEmpty()) ReviewCard(data.unsure, onHelpRecognize)
@@ -394,6 +424,47 @@ fun ReviewCard(unsure: List<FaceVec>, onReview: () -> Unit, title: String = "Hel
             Text(note ?: "${unsure.size} face${if (unsure.size == 1) "" else "s"} to check", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         PillButton("Review", onReview)
+    }
+}
+
+/** Library models card (mockup Library): says what is missing, downloading or stopped and opens Settings. Every state keeps the same height, so Albums below stays put. */
+@Composable
+fun ModelsCard(status: Models.Status, done: Long, onSettings: () -> Unit) {
+    if (status == Models.Status.Ready) return
+    val total = Models.mb(Models.TOTAL)
+    val title: String
+    val lines: List<Pair<String, Boolean>>
+    when (status) {
+        Models.Status.Missing -> { title = "Models not downloaded"; lines = listOf("Download in Settings" to false, "$total MB" to true) }
+        Models.Status.Downloading -> { title = "Downloading models"; lines = listOf("${Models.mb(done)} of $total MB" to true, "\u00A0" to true) }
+        else -> { title = "Download stopped"; lines = listOf("Retry in Settings" to false, "${Models.mb(done)} of $total MB" to true) }
+    }
+    Row(
+        Modifier.testTag("modelsCard").padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_download), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            lines.forEach { (text, tn) ->
+                Text(
+                    text, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = if (tn) "tnum" else null),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                { if (status == Models.Status.Missing) 0f else (done.toFloat() / Models.TOTAL).coerceIn(0f, 1f) },
+                Modifier.testTag("modelsCardBar").fillMaxWidth().height(4.dp),
+                color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        PillButton("Settings", onSettings, modifier = Modifier.testTag("modelsCardAction"))
     }
 }
 

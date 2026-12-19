@@ -123,6 +123,28 @@ class LayoutJumpTest {
 
     // --- tests ---------------------------------------------------------------------------------
 
+    /** Library models card (mockup Library): missing, downloading and stopped keep the card, its button and Albums below in place. */
+    @Test fun library_modelsCardStates_rowsStayPut() {
+        var status by mutableStateOf(Models.Status.Missing)
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(library(people = emptyList(), unsure = emptyList()), models = status, modelsDone = 77_594_624)
+            } }
+        }
+
+        val albumsBefore = rule.onNodeWithText("Albums").top()
+        val cardBefore = rule.onNodeWithTag("modelsCard").height()
+        val actionBefore = rule.onNodeWithTag("modelsCardAction").width()
+        val barBefore = rule.onNodeWithTag("modelsCardBar").width()
+        for (s in listOf(Models.Status.Downloading, Models.Status.Stopped, Models.Status.Missing)) {
+            rule.runOnIdle { status = s }
+            assertSame("Albums ($s)", albumsBefore, rule.onNodeWithText("Albums").top())
+            assertSame("models card ($s)", cardBefore, rule.onNodeWithTag("modelsCard").height())
+            assertSame("Settings button ($s)", actionBefore, rule.onNodeWithTag("modelsCardAction").width())
+            assertSame("progress bar ($s)", barBefore, rule.onNodeWithTag("modelsCardBar").width())
+        }
+    }
+
     @Test fun library_loadingToLoaded_albumsHeaderStaysPut() {
         var data by mutableStateOf<LibraryData?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
