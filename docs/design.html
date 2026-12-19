@@ -208,6 +208,7 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .stack .face:first-child { margin-left: 0; }
 .review-text { flex: 1; min-width: 0; display: grid; }
 .review-text span { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.review-text .track { margin-top: 8px; }
 .pill-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-weight: 500; font-size: 13px; }
 .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; padding: 0 16px; }
 .shortcut span { color: var(--muted); font-size: 12px; }
@@ -667,7 +668,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Photos: a tap on a month opener brings its photo to the middle of the screen (<a href="#photos-immersive">Immersive</a>).</p>
+  <p class="latest">Library: models card built: it shows when models are missing, downloading or stopped, opens Settings, and fades and collapses in 150 ms when scanning starts (<a href="#library-missing">Library</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1437,6 +1438,18 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
       </div>
       <figcaption>Library: big album covers lead, places are wide tiles as tall as the categories, which are narrower. The title and its arrow both open the whole list</figcaption>
+    </figure>
+    <figure id="library-missing">
+      <div class="phone" id="library-missing-phone"></div>
+      <figcaption>Library, models not downloaded: a card under People &amp; pets opens Settings. The standard build starts the download on Wi-Fi by itself; the foss build waits for the tap in Settings.</figcaption>
+    </figure>
+    <figure id="library-downloading">
+      <div class="phone" id="library-downloading-phone"></div>
+      <figcaption>Library, models downloading: the card shows progress and opens Settings. When models are ready, it fades and collapses in 150 ms.</figcaption>
+    </figure>
+    <figure id="library-stopped">
+      <div class="phone" id="library-stopped-phone"></div>
+      <figcaption>Library, download stopped: the server failed or a file was damaged. Retry stays in Settings.</figcaption>
     </figure>
     <figure id="library-end">
       <div class="phone" id="library-end-phone"></div>
@@ -3540,6 +3553,24 @@ markRail();
 // Library, rows at their end: a copy of Library with the album and place rows scrolled all the way
 const libEnd = document.getElementById("library-end-phone");
 libEnd.prepend(...[...document.querySelector("#library .phone").children].map(n => n.cloneNode(true)));
+// Library, models card: missing, downloading and stopped (ready is Library itself)
+{
+  const src = document.querySelector("#library .phone");
+  const people = text => `<div class="person wide"><div class="face empty-face"><svg class="i"><use href="#i-person"/></svg></div><span class="unnamed">${text}</span></div>`;
+  const card = (title, lines, pct) => `<div class="review models"><div class="face empty-face"><svg class="i"><use href="#i-download"/></svg></div><div class="review-text"><b>${title}</b>${lines.map(([text, tn]) => `<span${tn ? ' class="tn"' : ""}>${text}</span>`).join("")}<div class="track"><div style="width:${pct}%"></div></div></div><button class="pill-btn">Settings</button></div>`;
+  const states = {
+    "library-missing": [people("No people yet"), card("Models not downloaded", [["Download in Settings", false], ["425 MB", true]], 0)],
+    "library-downloading": [people("No people yet"), card("Downloading models", [["151 of 425 MB", true], ["&nbsp;", true]], 44)],
+    "library-stopped": [people("No people yet"), card("Download stopped", [["Retry in Settings", false], ["151 of 425 MB", true]], 44)],
+  };
+  for (const [id, [rowHtml, cardHtml]] of Object.entries(states)) {
+    const phone = document.getElementById(id + "-phone");
+    phone.prepend(...[...src.children].map(n => n.cloneNode(true)));
+    const row = phone.querySelector(".row");
+    row.innerHTML = rowHtml;
+    if (cardHtml) row.insertAdjacentHTML("afterend", cardHtml);
+  }
+}
 libEnd.querySelectorAll(".albums-big, .places-wide").forEach(r => r.scrollLeft = r.scrollWidth);
 libEnd.querySelector(".scroll").scrollTop = 170; // Categories clear the bottom bar, the album row still shows
 // Library, People & pets at its end: 12 people and pets, then the round arrow

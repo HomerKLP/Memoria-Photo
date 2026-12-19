@@ -3,7 +3,7 @@ package app.memoria
 import java.io.File
 
 /** Model files the app may count work for: all there, and not [broken] (failed to load) in this exact copy. A new download tries again. */
-fun modelsUsable(files: List<File>, broken: Set<String>): Boolean = files.all { it.exists() } && modelStamp(files) !in broken
+fun modelsUsable(files: List<File>, broken: Set<String>): Boolean = files.all { Models.present(it) } && modelStamp(files) !in broken
 
 /** One copy of [files]: names, sizes and dates. */
 fun modelStamp(files: List<File>): String = files.joinToString(";") { "${it.name}:${it.length()}:${it.lastModified()}" }

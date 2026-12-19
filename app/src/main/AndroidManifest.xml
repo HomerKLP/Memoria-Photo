@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Only for the one-time face models download and the update check, photos never leave the phone; network state: the models start by themselves on Wi-Fi only -->
+    <!-- Only for the one-time models download and the update check (standard build), photos never leave the phone; network state: the models start by themselves on Wi-Fi only -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -12,10 +12,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Settings > Background work: Android's own "allow" dialog, the OEM background manager freezes the index without it -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Settings > Updates: hands the downloaded APK to Android's installer -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- an update of the app itself needs no confirm screen -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Settings > Media management: with the user's switch on, Memoria asks its own questions instead of Android's -->
     <uses-permission android:name="android.permission.MANAGE_MEDIA" tools:ignore="ProtectedPermissions" />
     <application
@@ -57,7 +53,6 @@
         </activity>
         <!-- trace a release build from the shell (perfetto); debug is already profileable -->
         <profileable android:shell="true" />
-        <receiver android:name=".UpdateInstallReceiver" android:exported="false" />
         <!-- Share from the locked folder: plain copies in cache/share, readable only by the app the share sheet grants -->
         <provider
             android:name="androidx.core.content.FileProvider"

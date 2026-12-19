@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 
 /**
  * Generates app/src/main/baseline-prof.txt: starts the app and walks the screens people open first,
- * so the release build does not run them cold. Run `./gradlew :app:generateBaselineProfile` on a device.
+ * so the release build does not run them cold. Run `./gradlew :app:generateStandardReleaseBaselineProfile` on a device.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {

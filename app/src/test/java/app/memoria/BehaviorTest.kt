@@ -2351,6 +2351,22 @@ class BehaviorTest {
         assertTrue(settings)
     }
 
+    @Test fun library_modelsCard_settings_fires() {
+        var settings = false
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(
+                    library.copy(faces = emptyList(), unsure = emptyList()),
+                    models = Models.Status.Missing, onOpenSettings = { settings = true },
+                )
+            } }
+        }
+
+        rule.onNodeWithText("Models not downloaded").assertIsDisplayed()
+        rule.onNodeWithTag("modelsCardAction").performClick()
+        assertTrue(settings)
+    }
+
     @Test fun library_seeAllHeads_fire() {
         var people = false
         var albums = false

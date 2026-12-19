@@ -1,7 +1,7 @@
 // Macrobenchmark module: generates the app's baseline profile and measures startup on a device.
 // Not a real app: it drives :app. The generated profile lands in app/src/main/baseline-prof.txt
 // (the `baselineProfile { saveInSrc }` block lives in :app, the consumer side).
-// Run: ./gradlew :app:generateBaselineProfile   (needs a device or emulator)
+// Run: ./gradlew :app:generateStandardReleaseBaselineProfile   (needs a device or emulator)
 plugins {
     id("com.android.test")
     id("androidx.baselineprofile")
@@ -15,6 +15,7 @@ android {
         minSdk = 33
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        missingDimensionStrategy("channel", "standard")
     }
 
     targetProjectPath = ":app"

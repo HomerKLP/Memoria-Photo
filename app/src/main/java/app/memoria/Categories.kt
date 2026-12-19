@@ -113,7 +113,7 @@ suspend fun scoredTags(context: Context): Pair<List<Tag>, List<PhotoTagRow>> = w
 suspend fun loadCategories(context: Context, tiles: List<Tile>, scored: Pair<List<Tag>, List<PhotoTagRow>>? = null): List<Category> = withContext(Dispatchers.IO) {
     val (tags, rows) = scored ?: scoredTags(context)
     if (tags.isEmpty()) emptyList()
-    else categories(tags, rows, tiles, if (objectsFiles(context).all { it.exists() }) Db.get(context).index().petPhotos() else null)
+    else categories(tags, rows, tiles, if (objectsFiles(context).all { Models.present(it) }) Db.get(context).index().petPhotos() else null)
 }
 
 /** The [COVER_TAG] score per photo: how much the photo looks like a nice place (higher = nicer). */
@@ -138,7 +138,7 @@ private suspend fun loadCategory(context: Context, id: String): Category? = with
     val new = dao.untaggedVectors(Tagger.VERSION, Tag.stamp)
     if (new.isNotEmpty()) dao.insertTags(new.map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
     val rows = dao.photoTags(Tag.stamp)
-    val pets = if (id == "pet" && objectsFiles(context).all { it.exists() }) dao.petPhotos() else null
+    val pets = if (id == "pet" && objectsFiles(context).all { Models.present(it) }) dao.petPhotos() else null
     val ids = pets?.keys?.toList() ?: rows.filter { r -> r.tags.split(';').any { it.substringBefore(' ') == id } }.map { it.photoId }
     categories(listOf(tag), rows, photosByIds(context, ids), pets).firstOrNull()
 }

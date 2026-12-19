@@ -23,7 +23,6 @@
 - Names from Takeout: match Google's people tags to our people (photos with one tag and one face, then a majority vote per person, like `bench.py eval`).
 - Setting: photos needed to make a person (today 6, hardcoded in `groupFaces` and `groupPets`). Easy: a `minPhotos` parameter, a change runs one full regroup, no re-index. Open: does a named person under a raised number keep its name; one number for people and pets, or two. Mockup first.
 - Setting: change the app's fonts (today the bundled Onest). Pick a pair in Settings; mockup first.
-- First-run hint on Library about the models download.
 - Rename an album.
 - "On this day" memories.
 - Duplicates finder: exact copies, burst shots, very similar shots; keep the best one (sharpest, open eyes, best faces), deleting the rest needs the user's OK.

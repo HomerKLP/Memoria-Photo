@@ -59,7 +59,7 @@ import org.junit.Test
  * scrolls, nothing else on screen may move. Each test renders one state, notes an anchor's bounds,
  * switches state, and asserts the anchor did not move.
  *
- * This runs on a device or emulator (./gradlew :app:connectedDebugAndroidTest). Use a 360 dp wide
+ * This runs on a device or emulator (./gradlew :app:connectedStandardDebugAndroidTest). Use a 360 dp wide
  * image, the mockup's width.
  */
 class LayoutJumpTest {
@@ -122,6 +122,28 @@ class LayoutJumpTest {
     private val trashed = (1L..9L).map { Trashed(tile(it), daysLeft = (it % 30).toInt()) }
 
     // --- tests ---------------------------------------------------------------------------------
+
+    /** Library models card (mockup Library): missing, downloading and stopped keep the card, its button and Albums below in place. */
+    @Test fun library_modelsCardStates_rowsStayPut() {
+        var status by mutableStateOf(Models.Status.Missing)
+        rule.setContent {
+            MemoriaTheme { Surface {
+                LibraryContent(library(people = emptyList(), unsure = emptyList()), models = status, modelsDone = 77_594_624)
+            } }
+        }
+
+        val albumsBefore = rule.onNodeWithText("Albums").top()
+        val cardBefore = rule.onNodeWithTag("modelsCard").height()
+        val actionBefore = rule.onNodeWithTag("modelsCardAction").width()
+        val barBefore = rule.onNodeWithTag("modelsCardBar").width()
+        for (s in listOf(Models.Status.Downloading, Models.Status.Stopped, Models.Status.Missing)) {
+            rule.runOnIdle { status = s }
+            assertSame("Albums ($s)", albumsBefore, rule.onNodeWithText("Albums").top())
+            assertSame("models card ($s)", cardBefore, rule.onNodeWithTag("modelsCard").height())
+            assertSame("Settings button ($s)", actionBefore, rule.onNodeWithTag("modelsCardAction").width())
+            assertSame("progress bar ($s)", barBefore, rule.onNodeWithTag("modelsCardBar").width())
+        }
+    }
 
     @Test fun library_loadingToLoaded_albumsHeaderStaysPut() {
         var data by mutableStateOf<LibraryData?>(null)

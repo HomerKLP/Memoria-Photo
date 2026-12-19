@@ -38,7 +38,7 @@ IJB-C TAR at FAR=1e-4 (higher is better).
 | Model | IJB-C | Size | License |
 |---|---|---|---|
 | LVFace ViT-L (WebFace42M) | 98.06 | very big, too heavy for phone; ViT-B maybe | Code MIT, weights non-commercial |
-| AdaFace IR101 (WebFace12M) | ~97.7 | ~65M params | Weights tagged MIT, but WebFace data is non-commercial. Strong on blurry faces. |
+| AdaFace IR101 (WebFace12M) | ~97.7 | ~65M params | MIT (ONNX mirror). Strong on blurry faces. |
 | ArcFace R50 (buffalo_l, Immich default) | ~97 | ~43M params | InsightFace, non-commercial |
 | EdgeFace | 94.85 (small one) | 1-18M params | Idiap, unclear, ask on request |
 | MobileFaceNet | ~93-95 | ~1M params | Depends on source |
@@ -49,7 +49,7 @@ IJB-C TAR at FAR=1e-4 (higher is better).
 - Immich, the biggest open-source photo app, uses non-commercial InsightFace models (buffalo_l) by default.
 - Model files are separate from our GPL code and keep their own license note.
 - For private testing, license does not matter. Decide how to ship after the pick.
-- Checked 2026-10-19 (public GitHub pages only). The UniFace weights come from `yakhyo/adaface-onnx` (code MIT, exported from the official AdaFace weights, IR101 trained on WebFace12M) and `yakhyo/face-image-quality-assessment` (code MIT, exported from the official eDifFIQA weights). Neither page gave a license for the weights then. Update 2026-10-21 (the user): the eDifFIQA and AdaFace weights are both MIT. The AdaFace repo (code MIT) gives none either. I found no official WebFace terms or eDifFIQA weights license online (face-benchmark.org would not load), so the weights are unconfirmed. Decision 2026-10-19: no license means free to use, for a non-commercial open-source app. Use as is.
+- Checked 2026-12-19: YOLOv5-face GPL-3.0, eDifFIQA MIT (the repo includes its weights), SigLIP 2 Apache-2.0, YOLO26 AGPL-3.0, DINOv2-S and Noodle's pet layer Apache-2.0. The AdaFace ONNX weights come from `yakhyo/adaface-onnx` (MIT), IR101 trained on WebFace12M. Decision 2026-12-19 (the user): list AdaFace as MIT, like its ONNX repo; F-Droid metadata declares NonFreeNet for the GitHub model download.
 
 ### Best on paper
 - Detectors: on faces big enough to recognize (WIDER easy/medium) all candidates are within 1-2%. Paper leaders (TinaFace, multi-scale RetinaFace) win only on tiny faces and are too heavy for a phone. Bigger YOLOv5-face (l6, x6) are a bit better than m, not in UniFace.

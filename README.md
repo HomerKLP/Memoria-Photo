@@ -74,7 +74,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Locked folder:** photos and videos in encrypted storage, behind your fingerprint or PIN.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **A scan that keeps the phone cool:** it waits when the phone is warm, pauses when hot, then carries on alone.
+- **Adaptive indexing:** it waits when the phone is warm, pauses when hot, then carries on alone.
 - **Dark theme:** a warm brown that is easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
@@ -95,7 +95,7 @@ Known gap: sound in AC-3, E-AC-3 or DTS (some `.mkv` and camcorder files) plays 
 - No account, no ads, no analytics, no trackers.
 - Faces and names stay in a local database. Android's cloud backup is off, so it never reaches your Google account.
 - The app never copies your library. It works on the phone's own photos, and keeps small grid thumbnails (about 20 KB each, 1 GB at most) in its cache folder, which Android can clear. Locked photos are the one exception: they move into the app's encrypted folder.
-- The internet is used only to download the models once and to check this repo's releases for app updates (daily, can be turned off).
+- The internet is used only to download the models once. The GitHub build also checks this repo's releases for app updates (daily, can be turned off); the `foss` build has no updater.
 
 ## Speed
 
@@ -144,7 +144,7 @@ You need [Android Studio](https://developer.android.com/studio) (for its JDK and
 git clone https://github.com/HomerKLP/Memoria-Photo.git
 cd Memoria-Photo
 make install                   # macOS: build, install over USB, open the app
-./gradlew :app:assembleDebug   # anywhere else, with JAVA_HOME set
+./gradlew :app:assembleStandardDebug   # anywhere else, with JAVA_HOME set
 ```
 
 The debug build installs as "Memoria Debug", next to the release app. `make` alone lists every command.

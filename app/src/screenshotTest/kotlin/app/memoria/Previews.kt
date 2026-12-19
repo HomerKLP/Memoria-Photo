@@ -307,7 +307,7 @@ fun SharedParts() = MemoriaTheme {
 
 // --- State previews: the same screen before and after data arrives. Pairs with LayoutJumpTest,
 // which states the "nothing else may move" rule as an assertion. Regenerate with
-// ./gradlew :app:updateDebugScreenshotTest, compare with :app:validateDebugScreenshotTest.
+// ./gradlew :app:updateStandardDebugScreenshotTest, compare with :app:validateStandardDebugScreenshotTest.
 
 private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryData(
     faces = people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) },
@@ -549,6 +549,28 @@ fun LibraryLoading() =MemoriaTheme { Surface { LibraryContent(data = null) } }
 @Preview(widthDp = 360, heightDp = 1000)
 @Composable
 fun LibraryIndexing() = MemoriaTheme { Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), indexing = true) } }
+
+/** Models card (mockup Library): not downloaded, downloading and stopped; the ready state is LibraryIndexing. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsMissing() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Missing) }
+}
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsDownloading() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Downloading, modelsDone = 77_594_624) }
+}
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 1000)
+@Composable
+fun LibraryModelsStopped() = MemoriaTheme {
+    Surface { LibraryContent(fakeLibrary(people = emptyList(), unsure = emptyList()), models = Models.Status.Stopped, modelsDone = 77_594_624) }
+}
 
 /** Mockup "Folders to skip", two skipped; pairs with skip_checking_rowsStayPut. */
 @PreviewTest

@@ -92,12 +92,14 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val hidden by cachedProduceState("settings", reload) { withContext(Dispatchers.IO) { dao.people().count { it.hidden } } }
     val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
     val running = work.any { it.state == WorkInfo.State.RUNNING }
-    val indexed by remember { dao.doneCount(taggerFile(context).exists(), Tagger.VERSION, objectsFiles(context).all { it.exists() }, ObjectDetector.VERSION) }.collectAsState(0)
+    val indexed by remember { dao.doneCount(Models.present(taggerFile(context)), Tagger.VERSION, objectsFiles(context).all { Models.present(it) }, ObjectDetector.VERSION) }.collectAsState(0)
     val total by cachedProduceState("photoCount", running) { withContext(Dispatchers.IO) { libraryCount(context) } } // a run's new photos count from its start
     var coolWhenHot by remember { mutableStateOf(IndexProgress.coolWhenHot(context)) }
     var cooling by remember { mutableStateOf(false) }
-    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough
-    LaunchedEffect(Unit) { while (true) { cooling = IndexProgress.cooling(context); delay(1000) } }
+    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough while a run is on
+    LaunchedEffect(running) {
+        pollWhile(watch = { running }, read = { IndexProgress.cooling(context) }) { cooling = it }
+    }
     val power = remember { context.getSystemService(PowerManager::class.java) }
     var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -111,7 +113,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     LaunchedEffect(models.first) {
         while (models.first == Models.Status.Downloading) { delay(1000); models = withContext(Dispatchers.IO) { Models.status(context) } }
     }
-    var update by remember { mutableStateOf(Updates.status(context)) }
+    var update by remember { mutableStateOf(if (BuildConfig.UPDATER_ENABLED) Updates.status(context) else Updates.State(Updates.Status.UpToDate)) }
     LaunchedEffect(update.status) {
         while (update.status == Updates.Status.Downloading) { delay(1000); update = withContext(Dispatchers.IO) { Updates.status(context) } }
     }
@@ -128,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     LaunchedEffect(Unit) {
         if (atUpdates) scroll.scrollTo(Int.MAX_VALUE)
         // the daily worker may be a day away, and the row then shows the version found before
-        if (update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
+        if (BuildConfig.UPDATER_ENABLED && update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
     }
     val setCool = { on: Boolean ->
         coolWhenHot = on
@@ -163,7 +165,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         skipped = remember { IndexProgress.skipped(context).size },
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
-        update = update.takeUnless { debug },
+        update = update.takeUnless { debug || !BuildConfig.UPDATER_ENABLED },
         autoUpdate = autoUpdate,
         onCheck = { scope.launch { checkNow() } },
         onUpdate = {

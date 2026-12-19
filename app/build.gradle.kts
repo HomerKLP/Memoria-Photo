@@ -18,8 +18,8 @@ android {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.22.0"
+        versionCode = 27
+        versionName = "0.23.0"
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -38,8 +38,21 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    // standard: GitHub releases, with the in-app updater. foss: no updater and no install permission
+    flavorDimensions += "channel"
+    productFlavors {
+        create("standard") {
+            dimension = "channel"
+            buildConfigField("boolean", "UPDATER_ENABLED", "true")
+        }
+        create("foss") {
+            dimension = "channel"
+            buildConfigField("boolean", "UPDATER_ENABLED", "false")
+        }
+    }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
     testOptions {
@@ -110,7 +123,7 @@ dependencies {
     testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.3.0")
-    // Compose UI tests on a device or emulator (./gradlew connectedDebugAndroidTest)
+    // Compose UI tests on a device or emulator (./gradlew connectedStandardDebugAndroidTest)
     androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

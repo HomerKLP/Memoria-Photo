@@ -143,14 +143,14 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null && intent.getBooleanExtra("openSettings", false)) { atUpdates = intent.getBooleanExtra("atUpdates", false); openSettings++ }
         if (savedInstanceState == null) shortcut(intent)?.let { jump = it }
         val dir = File(getExternalFilesDir(null), "test").apply { mkdirs() }
-        // the models come by themselves on Wi-Fi; on mobile data, or after Cancel, the user taps Download or Retry
+        // standard: the models come by themselves on Wi-Fi. foss: only a tap on Download in Settings starts them
         lifecycleScope.launch(Dispatchers.IO) {
             val wifi = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
-            if (wifi && Models.status(this@MainActivity).first == Models.Status.Missing) Models.download(this@MainActivity, wifiOnly = true)
-            Updates.tidy(this@MainActivity)
+            if (BuildConfig.FLAVOR == "standard" && wifi && Models.status(this@MainActivity).first == Models.Status.Missing) Models.download(this@MainActivity, wifiOnly = true)
+            if (BuildConfig.UPDATER_ENABLED) Updates.tidy(this@MainActivity)
         }
         val debug = debugBuild
-        if (!debug && Updates.auto(this)) Updates.schedule(this)
+        if (BuildConfig.UPDATER_ENABLED && !debug && Updates.auto(this)) Updates.schedule(this)
         setContent { ThemeReveal { MemoriaTheme { Surface { App(dir, openSettings, atUpdates, jump) } } } }
     }
 
@@ -665,12 +665,11 @@ fun runTest(context: Context, dir: File, on: Accelerator, log: (String) -> Unit,
     val pipeline = FacePipeline(context, listOf(on))
     log("$mode: models loaded in %.0f ms".format(ms()))
     t = System.nanoTime()
-    val tagger = if (!File(File(context.getExternalFilesDir(null), "models"), "tagger.tflite").exists()) null else Tagger(context, listOf(on))
+    val tagger = if (!Models.present(taggerFile(context))) null else Tagger(context, listOf(on))
     if (tagger != null) log("$mode: tagger loaded in %.0f ms".format(ms()))
-    val models = File(context.getExternalFilesDir(null), "models")
     t = System.nanoTime()
-    val objects = if (!File(models, "objects.tflite").exists()) null else ObjectDetector(context, listOf(on))
-    val pets = if (objects == null || !File(models, "pets.tflite").exists()) null else PetVectors(context, listOf(on))
+    val objects = if (!Models.present(objectsFiles(context)[0])) null else ObjectDetector(context, listOf(on))
+    val pets = if (objects == null || !Models.present(objectsFiles(context)[1])) null else PetVectors(context, listOf(on))
     if (pets != null) log("$mode: objects and pets loaded in %.0f ms".format(ms()))
     val photos = dir.walk().filter { it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp") }.sorted().toList()
     val results = JSONObject()
