@@ -1,0 +1,4 @@
+- Library: a card tells you when the photo models are missing or downloading, with a Settings link.
+- Library: the card shows download progress and goes away when the models are ready.
+- Adaptive indexing: switching to Fast ends a cooling wait at once.
+- Locked folder: locking drops the photo's faces and saved tiles from the app.

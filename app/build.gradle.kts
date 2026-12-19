@@ -18,8 +18,8 @@ android {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.22.0"
+        versionCode = 27
+        versionName = "0.23.0"
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -38,7 +38,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
-    // standard: GitHub releases, with the in-app updater. foss: F-Droid builds, no updater and no install permission
+    // standard: GitHub releases, with the in-app updater. foss: no updater and no install permission
     flavorDimensions += "channel"
     productFlavors {
         create("standard") {
