@@ -74,7 +74,7 @@ The models were picked on real family photos, not only on paper: 3 face finders 
 - **Locked folder:** photos and videos in encrypted storage, behind your fingerprint or PIN.
 - **Categories:** pets, documents, food, sunsets and 10 more, sorted on the phone.
 - **Search:** people, places, months, categories.
-- **A scan that keeps the phone cool:** it waits when the phone is warm, pauses when hot, then carries on alone.
+- **Adaptive indexing:** it waits when the phone is warm, pauses when hot, then carries on alone.
 - **Dark theme:** a warm brown that is easy on the eyes at night. Follows the phone, or pick Light or Dark in Settings.
 
 See every screen, light and dark, in the [design mockup](https://homerklp.github.io/Memoria-Photo/design.html).
