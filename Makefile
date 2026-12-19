@@ -20,7 +20,7 @@ KEYSTORE ?= $(HOME)/keys/memoria-release.jks
 # The release key's SHA-256; an APK signed with any other key (the debug key above all) is deleted.
 KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 VERSION := $(shell sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-APK := app/build/outputs/apk/release/memoria-$(VERSION).apk
+APK := app/build/outputs/apk/standard/release/memoria-$(VERSION).apk
 
 .PHONY: help install wifi jump apk release pull-db push-models push-media test mockup screenshots shot-check emulator layout behavior perf check
 
