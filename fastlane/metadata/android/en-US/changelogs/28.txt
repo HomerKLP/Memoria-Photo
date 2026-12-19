@@ -1,0 +1,3 @@
+- New app ID for the foss build: io.github.homerklp.memoria.
+- Library: a card shows when the AI models are missing or downloading, with a link to Settings.
+- Locking a photo removes all its saved data and face tiles.
