@@ -99,14 +99,14 @@ object Models {
         return added
     }
 
-    internal fun sha256(file: File): String {
+    internal fun sha256(file: File): String? {
         val digest = MessageDigest.getInstance("SHA-256")
         runCatching {
             file.inputStream().use { s ->
                 val buf = ByteArray(1 shl 16)
                 while (true) { val n = s.read(buf); if (n < 0) break; digest.update(buf, 0, n) }
             }
-        }
+        }.onFailure { return null }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
