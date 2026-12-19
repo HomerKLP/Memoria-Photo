@@ -19,7 +19,7 @@ class BaselineProfileGenerator {
 
     @Test
     fun generate() = rule.collect(
-        packageName = "app.memoria",
+        packageName = "io.github.homerklp.memoria",
         maxIterations = 6, // fewer launches: the phone is not a throwaway test device
         stableIterations = 2,
     ) {

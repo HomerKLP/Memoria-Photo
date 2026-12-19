@@ -50,7 +50,7 @@ Fix ideas: wait for the phone (the user's call, no self-check at load). If one c
 - Seen 2026-11-15 on the test phone: after a touch (and during a 2x hold) the screen runs at 120 Hz, and a 30 fps clip shows frames 24/33/41 ms apart instead of 33 (2x: 8/16/24 instead of 16). At 60 Hz it is even.
 - Why: a `TextureView` shows a frame as soon as ExoPlayer hands it over (up to 50 ms early, on its 10 ms work loop) and ignores the frame's time; a `SurfaceView` waits for it.
 - Fix ideas: the SurfaceView swap (HDR step 2 in `decisions.md`); or Media3's `setEarlySchedulingThresholdUs` with dynamic scheduling (experimental).
-- Check: `adb shell dumpsys gfxinfo app.memoria.debug framestats` while a clip plays, gaps between IntendedVsync.
+- Check: `adb shell dumpsys gfxinfo io.github.homerklp.memoria.debug framestats` while a clip plays, gaps between IntendedVsync.
 
 ## 2x hold takes about half a second to reach full speed
 - Seen 2026-11-17, the price of the pause/play fix below: `speed 2x at 23329 ms` → `speed 1x at 25842 ms`, so 2513 ms of picture in 1594 ms of finger (1.6x): about 0.7 s of the hold ran at 1x. On the 11 s clip: 1564 ms in 1111 ms.
