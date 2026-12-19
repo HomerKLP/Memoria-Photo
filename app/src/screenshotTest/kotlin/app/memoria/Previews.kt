@@ -307,7 +307,7 @@ fun SharedParts() = MemoriaTheme {
 
 // --- State previews: the same screen before and after data arrives. Pairs with LayoutJumpTest,
 // which states the "nothing else may move" rule as an assertion. Regenerate with
-// ./gradlew :app:updateDebugScreenshotTest, compare with :app:validateDebugScreenshotTest.
+// ./gradlew :app:updateStandardDebugScreenshotTest, compare with :app:validateStandardDebugScreenshotTest.
 
 private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryData(
     faces = people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) },

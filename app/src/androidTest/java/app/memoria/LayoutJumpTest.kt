@@ -59,7 +59,7 @@ import org.junit.Test
  * scrolls, nothing else on screen may move. Each test renders one state, notes an anchor's bounds,
  * switches state, and asserts the anchor did not move.
  *
- * This runs on a device or emulator (./gradlew :app:connectedDebugAndroidTest). Use a 360 dp wide
+ * This runs on a device or emulator (./gradlew :app:connectedStandardDebugAndroidTest). Use a 360 dp wide
  * image, the mockup's width.
  */
 class LayoutJumpTest {

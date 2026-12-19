@@ -55,7 +55,7 @@ install:
 # A restart finds it again; the pair survives. Android Studio shares the server and starts a new one on its next command.
 wifi:
 	$(ADB) kill-server
-	$(ADB) start-server
+	$(ADB) start-server </dev/null >/dev/null 2>&1
 	@for i in $$(seq 15); do $(ADB) devices | awk '$$2=="device"' | grep -q . && break; sleep 1; done
 	@$(ADB) devices
 
