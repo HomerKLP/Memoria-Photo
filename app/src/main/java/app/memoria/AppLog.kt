@@ -18,7 +18,7 @@ class MemoriaApp : Application() {
 
 /**
  * Logcat, and in debug builds also `memoria.log` in the app's files folder: some phones drop an app's logcat lines.
- * Read it with `adb shell cat /sdcard/Android/data/io.github.homerklp.memoria.debug/files/memoria.log`.
+ * Read it with `adb shell cat /sdcard/Android/data/app.memoria.debug/files/memoria.log`.
  * At 1 MB it moves to `memoria.log.1`, so the last 1-2 MB stay.
  */
 object AppLog {

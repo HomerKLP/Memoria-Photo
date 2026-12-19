@@ -5,7 +5,7 @@ Speed checks on the release build, newest first. Frame times come from a Perfett
 Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB filled in 17 s.
 
 ```
-record_android_trace -t 30s -b 128mb -a io.github.homerklp.memoria sched freq gfx view input am wm
+record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
 ## 2026-12-16: People & pets open after cold start (0.21.0)

@@ -20,7 +20,7 @@ class ScrollBenchmarks {
 
     @Test
     fun scrollPhotos() = rule.measureRepeated(
-        packageName = "io.github.homerklp.memoria",
+        packageName = "app.memoria",
         metrics = listOf(FrameTimingMetric()),
         iterations = 3,
         startupMode = StartupMode.WARM,

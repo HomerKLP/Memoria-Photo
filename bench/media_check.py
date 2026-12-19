@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / 'app/src/androidTest/assets/media.tsv'
 OUT = ROOT / 'testdata/out'
-REMOTE = '/sdcard/Android/data/io.github.homerklp.memoria.debug/files/media_check.json'
+REMOTE = '/sdcard/Android/data/app.memoria.debug/files/media_check.json'
 ADB = Path.home() / 'Library/Android/sdk/platform-tools/adb'
 
 

@@ -15,7 +15,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.homerklp.memoria"
+        applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
         versionCode = 28
@@ -47,6 +47,7 @@ android {
         }
         create("foss") {
             dimension = "channel"
+            applicationId = "io.github.homerklp.memoria"
             buildConfigField("boolean", "UPDATER_ENABLED", "false")
         }
     }

@@ -20,7 +20,7 @@ class StartupBenchmarks {
 
     @Test
     fun startupCold() = rule.measureRepeated(
-        packageName = "io.github.homerklp.memoria",
+        packageName = "app.memoria",
         metrics = listOf(StartupTimingMetric()),
         iterations = 3,
         startupMode = StartupMode.COLD,
@@ -32,7 +32,7 @@ class StartupBenchmarks {
 
     @Test
     fun startupWarm() = rule.measureRepeated(
-        packageName = "io.github.homerklp.memoria",
+        packageName = "app.memoria",
         metrics = listOf(StartupTimingMetric()),
         iterations = 3,
         startupMode = StartupMode.WARM,

@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-PKG = "io.github.homerklp.memoria"
+PKG = "app.memoria"
 TRACE_ON_PHONE = "/data/misc/perfetto-traces/memoria-perf.pftrace"
 TRACE_CONFIG = f"""buffers {{ size_kb: 131072 fill_policy: RING_BUFFER }}
 duration_ms: 120000
