@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The models, downloaded once from GitHub releases by Android's DownloadManager (`models-v1` the face models, `models-v2` the tagger,
@@ -13,6 +14,9 @@ import java.security.MessageDigest
  */
 object Models {
     enum class Status { Ready, Missing, Downloading, Stopped }
+
+    /** Bumped when a download starts or stops, so a card that read Missing before an auto-download reloads. */
+    val changed = MutableStateFlow(0)
 
     private const val URL = "https://github.com/HomerKLP/Memoria-Photo/releases/download/"
     private class Model(val name: String, val release: String, val size: Long, val sha256: String)
@@ -51,6 +55,7 @@ object Models {
             edit.putLong(m.name, manager(context).enqueue(request))
         }
         edit.apply()
+        changed.value++
     }
 
     /** Cancel: drops the files still coming, DownloadManager deletes their parts. Finished files stay. */
@@ -58,6 +63,7 @@ object Models {
         val ids = ids(context).values
         if (ids.isNotEmpty()) manager(context).remove(*ids.toLongArray())
         prefs(context).edit().clear().putBoolean("stopped", true).apply()
+        changed.value++
     }
 
     /** The row's state and the bytes so far: finished files plus the parts still coming. */
@@ -96,6 +102,7 @@ object Models {
             edit.remove(name)
         }
         edit.commit()
+        if (added) changed.value++
         return added
     }
 

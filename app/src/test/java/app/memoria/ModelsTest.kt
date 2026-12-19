@@ -1,13 +1,30 @@
 package app.memoria
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class ModelsTest {
+
+    @Test fun downloadBumpsChangedAndMarksStatusDownloading() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val before = Models.changed.value
+        Models.download(context)
+        val afterDownload = Models.changed.value
+        assertNotEquals(before, afterDownload)
+        assertEquals(Models.Status.Downloading, Models.status(context).first)
+        Models.cancel(context)
+        assertEquals(Models.Status.Stopped, Models.status(context).first)
+        assertNotEquals(afterDownload, Models.changed.value)
+    }
 
     @Test fun sha256MatchesTheHashOfTheFile() {
         val file = File(Files.createTempDirectory("models").toFile(), "x.tflite.part").apply { writeText("abc") }

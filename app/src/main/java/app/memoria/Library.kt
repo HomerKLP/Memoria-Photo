@@ -177,7 +177,8 @@ fun LibraryScreen(
     val data by cachedProduceState("library", saved, reload) { sharedLibrary(context, saved, reload) }
     // the models card: read again on return from Settings and once a second while a download runs
     var models by remember { mutableStateOf(Models.status(context)) }
-    LaunchedEffect(reload) {
+    val modelsChanged by Models.changed.collectAsState()
+    LaunchedEffect(reload, modelsChanged) {
         pollWhile(
             watch = { it.first == Models.Status.Downloading },
             read = { withContext(Dispatchers.IO) { Models.status(context) } },
