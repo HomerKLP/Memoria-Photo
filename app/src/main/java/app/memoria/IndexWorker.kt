@@ -26,9 +26,22 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** Adaptive scan: the pause between photos on a warm phone, and how often a hot one is checked. */
+/** Adaptive scan: the pause between photos on a warm phone, and how often a hot one is checked (so a switch to Fast wakes it). */
 private const val WARM_PAUSE_MS = 250L
-private const val COOL_POLL_MS = 30_000L
+private const val COOL_POLL_MS = 1_000L
+
+/** Waits while a hot run stays in Adaptive mode: ends when the phone is Cool, the run is stopped, or the user switches to Fast. */
+internal suspend fun waitWhileHot(
+    context: Context,
+    step: () -> Thermal.Step,
+    stopped: () -> Boolean,
+    pause: suspend (Long) -> Unit,
+) {
+    IndexProgress.setCooling(context, true)
+    AppLog.i("cooling · ${Thermal.describe(context)}")
+    while (IndexProgress.coolWhenHot(context) && step() != Thermal.Step.Cool && !stopped()) pause(COOL_POLL_MS)
+    IndexProgress.setCooling(context, false)
+}
 
 /** A photo read ahead on the helper thread: its kind, the 640 px decode the models start from, and its town (0: no GPS). A skipped photo has no decode. */
 private class Prepared(
@@ -213,11 +226,13 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 Thermal.Step.Cool -> Unit
                 Thermal.Step.Warm -> delay(WARM_PAUSE_MS)
                 Thermal.Step.Hot -> {
-                    IndexProgress.setCooling(applicationContext, true)
-                    AppLog.i("cooling · ${Thermal.describe(applicationContext)}")
                     // waits for Cool, not just below Hot: resuming at the hot line would flip back within a minute
-                    while (Thermal.step(applicationContext) != Thermal.Step.Cool && !isStopped) delay(COOL_POLL_MS)
-                    IndexProgress.setCooling(applicationContext, false)
+                    waitWhileHot(
+                        context = applicationContext,
+                        step = { Thermal.step(applicationContext) },
+                        stopped = { isStopped },
+                        pause = { delay(it) },
+                    )
                 }
             }
         }
