@@ -175,14 +175,13 @@ fun LibraryScreen(
     // Keyed on [saved]: the run saves people every so often, so they show up while indexing. [reload]: back from a screen opened over it.
     val saved by peopleSaved.collectAsState()
     val data by cachedProduceState("library", saved, reload) { sharedLibrary(context, saved, reload) }
-    // the models card: read again on return from Settings and once a second while they are not ready
+    // the models card: read again on return from Settings and once a second while a download runs
     var models by remember { mutableStateOf(Models.status(context)) }
     LaunchedEffect(reload) {
-        while (true) {
-            models = withContext(Dispatchers.IO) { Models.status(context) }
-            if (models.first == Models.Status.Ready) break
-            delay(1000)
-        }
+        pollWhile(
+            watch = { it.first == Models.Status.Downloading },
+            read = { withContext(Dispatchers.IO) { Models.status(context) } },
+        ) { models = it }
     }
     LibraryContent(
         data = data,

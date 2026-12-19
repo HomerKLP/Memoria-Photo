@@ -161,6 +161,21 @@ suspend fun <T : Any> preloadCached(key: String, load: suspend () -> T) {
     runCatching { load() }.getOrNull()?.let { cache[key] = it }
 }
 
+/** Reads [read] once, then every [everyMs] ms while [watch] says so: the models card and cooling polls. */
+internal suspend fun <T> pollWhile(
+    everyMs: Long = 1000L,
+    watch: (T) -> Boolean,
+    read: suspend () -> T,
+    onValue: (T) -> Unit,
+) {
+    while (true) {
+        val value = read()
+        onValue(value)
+        if (!watch(value)) break
+        delay(everyMs)
+    }
+}
+
 /**
  * Replaces one cached value in place. A screen that is off composition (Library while a person is open)
  * starts from this cache, so a small change like a new cover shows on its first frame instead of the

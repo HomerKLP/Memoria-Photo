@@ -96,8 +96,10 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val total by cachedProduceState("photoCount", running) { withContext(Dispatchers.IO) { libraryCount(context) } } // a run's new photos count from its start
     var coolWhenHot by remember { mutableStateOf(IndexProgress.coolWhenHot(context)) }
     var cooling by remember { mutableStateOf(false) }
-    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough
-    LaunchedEffect(Unit) { while (true) { cooling = IndexProgress.cooling(context); delay(1000) } }
+    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough while a run is on
+    LaunchedEffect(running) {
+        pollWhile(watch = { running }, read = { IndexProgress.cooling(context) }) { cooling = it }
+    }
     val power = remember { context.getSystemService(PowerManager::class.java) }
     var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
