@@ -226,6 +226,12 @@ interface IndexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertClusters(rows: List<PhotoClusterRow>)
     /** Forgets the rows of [gone] photos and saves [rows] over the old ones, in one step, so a reader never sees half of a pass. */
     @Transaction suspend fun replaceClusters(gone: List<Long>, rows: List<PhotoClusterRow>) { gone.chunked(500).forEach { deleteClusters(it) }; insertClusters(rows) }
+    /** Drops every row of these photos in one step, so a lock leaves no private photo's vectors or tags behind. */
+    @Transaction suspend fun forgetPhotos(ids: List<Long>) {
+        ids.chunked(500).forEach { batch ->
+            deleteFaces(batch); deletePhotos(batch); deleteVectors(batch); deleteTags(batch); deleteBoxes(batch); deleteClusters(batch)
+        }
+    }
     @Query("DELETE FROM face WHERE id IN (:ids)") suspend fun deleteFaceIds(ids: List<Long>)
     @Insert suspend fun insertFaces(faces: List<FaceRow>)
     @Query("DELETE FROM face WHERE photoId = :photoId AND pet") suspend fun deletePets(photoId: Long)

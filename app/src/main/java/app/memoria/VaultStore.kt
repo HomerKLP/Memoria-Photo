@@ -124,10 +124,10 @@ object VaultStore {
     /** The gallery copies are gone: the index rows and the saved grid tiles go too, so People, Search and the cache folder forget the photo. */
     suspend fun commit(context: Context, batch: Batch) = withContext(Dispatchers.IO) {
         val ids = batch.tiles.map { it.id }
-        val dao = Db.get(context).index()
-        dao.deleteFaces(ids)
-        dao.deletePhotos(ids)
+        // Plain pictures first: a failed database delete must not keep a private photo's tiles or face crops
         dropThumbs(context, ids)
+        faceBitmaps.evictAll()
+        Db.get(context).index().forgetPhotos(ids)
     }
 
     /** Android refused the delete: take the encrypted copies back out, so nothing is left in two places. */

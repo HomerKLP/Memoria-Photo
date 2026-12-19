@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -168,6 +169,45 @@ class VaultStoreTest {
         } finally {
             tileFile.delete()
             thumbs.remove(tile.thumbKey)
+        }
+    }
+
+    // Locking drops every index row of the photo and its face crops, not only its face and photo rows
+    @Test fun commit_removesAllIndexRowsAndFaceCrops() = runBlocking {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "vaultstore-${System.nanoTime()}.png")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/VaultStoreTest/")
+        }
+        val photo = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!.also { added += it }
+        resolver.openOutputStream(photo)!!.use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val id = ContentUris.parseId(photo)
+        val dao = Db.get(context).index()
+        val face = FaceRow(id = 999_000_000L + id, photoId = id, box = FloatArray(4), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(4), quality = 0.9f, thumb = ByteArray(1))
+        dao.insert(PhotoRow(id, photo.toString(), PhotoKind.camera, objects = 1), listOf(face))
+        dao.insertVector(PhotoVectorRow(id, 1, floatArrayOf(1f, 0f)))
+        dao.insertTags(listOf(PhotoTagRow(id, 7, "a 0.9")))
+        dao.insertBoxes(listOf(ObjectBoxRow(photoId = id, cls = 16, score = 0.7f, box = FloatArray(4))))
+        dao.replaceClusters(emptyList(), listOf(PhotoClusterRow(id, id, 900)))
+        faceBitmaps.put(face.id, Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).asImageBitmap())
+        try {
+            VaultStore.commit(context, VaultStore.lock(context, listOf(Tile(id, photo, 0L, null))))
+
+            assertNull(dao.photoRow(id))
+            assertNull(dao.thumb(face.id))
+            assertNull(dao.vectorBytes(id))
+            assertNull(dao.tagsOf(id, 7))
+            assertTrue(dao.boxesOf(id).isEmpty())
+            assertTrue(dao.clusters().none { it.photoId == id })
+            assertNull(faceBitmaps.get(face.id))
+        } finally {
+            dao.deleteFaces(listOf(id))
+            dao.deletePhotos(listOf(id))
+            dao.deleteVectors(listOf(id))
+            dao.deleteTags(listOf(id))
+            dao.deleteBoxes(listOf(id))
+            dao.deleteClusters(listOf(id))
+            faceBitmaps.evictAll()
         }
     }
 

@@ -272,6 +272,30 @@ class DaoTest {
         assertEquals(listOf(1L), dao.faceVecs().map { it.id })
     }
 
+    @Test fun forgetPhotos_dropsEveryRowAcrossChunks_otherPhotosStay() = runBlocking {
+        fun face(id: Long, photo: Long) = FaceRow(id = id, photoId = photo, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0))
+        dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera, objects = 1), listOf(face(1, 1)))
+        dao.insert(PhotoRow(2, "DCIM/Camera/b.jpg", PhotoKind.camera, objects = 1), listOf(face(2, 2)))
+        for (p in listOf(1L, 2L)) {
+            dao.insertVector(PhotoVectorRow(p, 1, floatArrayOf(1f, 0f)))
+            dao.insertTags(listOf(PhotoTagRow(p, 7, "a 0.9")))
+            dao.insertBoxes(listOf(ObjectBoxRow(photoId = p, cls = CAT, score = 0.7f, box = FloatArray(4))))
+        }
+        dao.replaceClusters(emptyList(), listOf(PhotoClusterRow(1, 1, 900), PhotoClusterRow(2, 2, 900)))
+        // 500 ids before it put 1 in a later chunk: SQLite's 999-variable limit
+        dao.forgetPhotos((100..599).map { it.toLong() } + 1L)
+        assertEquals(null, dao.photoRow(1))
+        assertEquals(null, dao.thumb(1))
+        assertEquals(null, dao.vectorBytes(1))
+        assertEquals(null, dao.tagsOf(1, 7))
+        assertTrue(dao.boxesOf(1).isEmpty())
+        assertEquals(listOf(2L), dao.clusters().map { it.photoId })
+        assertEquals(PhotoKind.camera, dao.photoRow(2)?.kind)
+        assertEquals(8, dao.vectorBytes(2))
+        assertEquals("a 0.9", dao.tagsOf(2, 7))
+        assertEquals(1, dao.boxesOf(2).size)
+    }
+
     @Test fun peopleStamp_changesWithEveryRegroupInput() = runBlocking {
         fun face(id: Long, photo: Long) = FaceRow(id = id, photoId = photo, box = FloatArray(0), score = 0.9f, landmarks = FloatArray(0), vector = FloatArray(0), quality = 0.9f, thumb = ByteArray(0))
         suspend fun stamp() = withContext(Dispatchers.IO) { peopleStamp(db) }
