@@ -35,7 +35,7 @@ jobs:
 
       # make check, plus the unit coverage report
       - name: Unit and screenshot tests
-        run: ./gradlew --continue :app:createDebugUnitTestCoverageReport :app:validateDebugScreenshotTest
+        run: ./gradlew --continue :app:createStandardDebugUnitTestCoverageReport :app:validateStandardDebugScreenshotTest
 
       # A push has no emulator part, so its coverage is the unit tests' alone.
       - name: Coverage
@@ -99,7 +99,7 @@ jobs:
           make layout AVD=ci
           ADB=$ANDROID_HOME/platform-tools/adb
           EMULATOR=$ANDROID_HOME/emulator/emulator
-          TASK=:app:createDebugAndroidTestCoverageReport
+          TASK=:app:createStandardDebugAndroidTestCoverageReport
           UI_FILTER="-Pandroid.testInstrumentationRunnerArguments.numShards=4 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}"
 
       - uses: actions/upload-artifact@v4

@@ -15,7 +15,7 @@ DENSITY ?= 480
 # The AVD's screen lock, set for the locked folder. After a boot Android keeps app storage shut until it is typed.
 PIN ?= 1234
 # CI swaps in the coverage report task, which runs the same tests first
-TASK ?= :app:connectedDebugAndroidTest
+TASK ?= :app:connectedStandardDebugAndroidTest
 KEYSTORE ?= $(HOME)/keys/memoria-release.jks
 # The release key's SHA-256; an APK signed with any other key (the debug key above all) is deleted.
 KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
@@ -47,8 +47,8 @@ help:
 # The app starts with the launcher intent, like the icon: a task made by a plain `am start -n` is not the icon's task,
 # so a tap on the icon later opens a second MainActivity on the grid instead of returning to the open screen.
 install:
-	./gradlew :app:assembleDebug
-	$(ADB) $(PHONE) install -r app/build/outputs/apk/debug/app-debug.apk
+	./gradlew :app:assembleStandardDebug
+	$(ADB) $(PHONE) install -r app/build/outputs/apk/standard/debug/app-standard-debug.apk
 	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity
 
 # The phone gone from `adb devices` over Wi-Fi: a stale adb server loses mDNS discovery, so the pair looks lost.
@@ -65,9 +65,9 @@ jump:
 	$(ADB) $(PHONE) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.memoria.debug/app.memoria.MainActivity -f 0x24000000 $(if $(S),--es screen $(S)) $(if $(T),--es tab $(T)) $(if $(Z),--es zoom $(Z))
 
 apk:
-	./gradlew :app:assembleRelease
+	./gradlew :app:assembleStandardRelease
 	rm -f $(APK)
-	PATH="$(JAVA_HOME)/bin:$$PATH" $(APKSIGNER) sign --ks $(KEYSTORE) --out $(APK) app/build/outputs/apk/release/app-release-unsigned.apk
+	PATH="$(JAVA_HOME)/bin:$$PATH" $(APKSIGNER) sign --ks $(KEYSTORE) --out $(APK) app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
 	PATH="$(JAVA_HOME)/bin:$$PATH" $(APKSIGNER) verify --print-certs $(APK) | grep -qi 'SHA-256 digest: $(KEY_SHA256)' \
 		|| { rm -f $(APK); echo "Not signed with the release key, APK deleted"; exit 1; }
 	@echo "Signed with the release key: $(APK)"
@@ -89,10 +89,10 @@ pull-db:
 	for f in memoria.db memoria.db-wal memoria.db-shm; do $(ADB) $(PHONE) exec-out run-as app.memoria.debug cat databases/$$f > testdata/out/db/$$f || exit 1; done
 
 test:
-	./gradlew :app:testDebugUnitTest $(if $(T),--tests '$(T)')
+	./gradlew :app:testStandardDebugUnitTest $(if $(T),--tests '$(T)')
 
 screenshots:
-	./gradlew :app:updateDebugScreenshotTest
+	./gradlew :app:updateStandardDebugScreenshotTest
 
 # The whole mockup as one PNG (testdata/out/mockup.png); look at it before and after a design change.
 mockup:
@@ -100,7 +100,7 @@ mockup:
 	node bench/mockup.mjs docs/design.html testdata/out/mockup.png
 
 shot-check:
-	./gradlew :app:validateDebugScreenshotTest
+	./gradlew :app:validateStandardDebugScreenshotTest
 
 emulator:
 	$(EMULATOR) -avd $(AVD) -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect &
@@ -134,7 +134,7 @@ layout:
 
 # The behavior tests that need no device run on the JVM; `make test` runs them too.
 behavior:
-	./gradlew :app:testDebugUnitTest --tests 'app.memoria.BehaviorTest' --tests 'app.memoria.PhotoSelectionTest'
+	./gradlew :app:testStandardDebugUnitTest --tests 'app.memoria.BehaviorTest' --tests 'app.memoria.PhotoSelectionTest'
 
 # Taps and dumpsys on the installed app, so its data stays (a Gradle device run uninstalls the app).
 perf:

@@ -111,7 +111,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     LaunchedEffect(models.first) {
         while (models.first == Models.Status.Downloading) { delay(1000); models = withContext(Dispatchers.IO) { Models.status(context) } }
     }
-    var update by remember { mutableStateOf(Updates.status(context)) }
+    var update by remember { mutableStateOf(if (BuildConfig.UPDATER_ENABLED) Updates.status(context) else Updates.State(Updates.Status.UpToDate)) }
     LaunchedEffect(update.status) {
         while (update.status == Updates.Status.Downloading) { delay(1000); update = withContext(Dispatchers.IO) { Updates.status(context) } }
     }
@@ -128,7 +128,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     LaunchedEffect(Unit) {
         if (atUpdates) scroll.scrollTo(Int.MAX_VALUE)
         // the daily worker may be a day away, and the row then shows the version found before
-        if (update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
+        if (BuildConfig.UPDATER_ENABLED && update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
     }
     val setCool = { on: Boolean ->
         coolWhenHot = on
@@ -163,7 +163,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         skipped = remember { IndexProgress.skipped(context).size },
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
-        update = update.takeUnless { debug },
+        update = update.takeUnless { debug || !BuildConfig.UPDATER_ENABLED },
         autoUpdate = autoUpdate,
         onCheck = { scope.launch { checkNow() } },
         onUpdate = {

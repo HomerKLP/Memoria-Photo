@@ -147,10 +147,10 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val wifi = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
             if (wifi && Models.status(this@MainActivity).first == Models.Status.Missing) Models.download(this@MainActivity, wifiOnly = true)
-            Updates.tidy(this@MainActivity)
+            if (BuildConfig.UPDATER_ENABLED) Updates.tidy(this@MainActivity)
         }
         val debug = debugBuild
-        if (!debug && Updates.auto(this)) Updates.schedule(this)
+        if (BuildConfig.UPDATER_ENABLED && !debug && Updates.auto(this)) Updates.schedule(this)
         setContent { ThemeReveal { MemoriaTheme { Surface { App(dir, openSettings, atUpdates, jump) } } } }
     }
 

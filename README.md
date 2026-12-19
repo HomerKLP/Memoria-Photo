@@ -144,7 +144,7 @@ You need [Android Studio](https://developer.android.com/studio) (for its JDK and
 git clone https://github.com/HomerKLP/Memoria-Photo.git
 cd Memoria-Photo
 make install                   # macOS: build, install over USB, open the app
-./gradlew :app:assembleDebug   # anywhere else, with JAVA_HOME set
+./gradlew :app:assembleStandardDebug   # anywhere else, with JAVA_HOME set
 ```
 
 The debug build installs as "Memoria Debug", next to the release app. `make` alone lists every command.
