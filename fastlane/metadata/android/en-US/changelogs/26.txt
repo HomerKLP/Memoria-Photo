@@ -1,0 +1,4 @@
+- Adaptive indexing: the scan waits when the phone is warm, pauses when hot, and carries on when it cools.
+- Immersive layout for Days: each month opens with its best photo and day headings are gone (View menu).
+- Smaller release app: closed Qualcomm NPU libraries removed; runs on GPU, then CPU.
+- Library: search, people and pets, albums, places, categories and shortcuts.

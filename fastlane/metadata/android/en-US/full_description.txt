@@ -1,0 +1,18 @@
+Memoria Photo is a private gallery for your phone's photos and videos. It finds your people and pets, groups photos by place and category, and keeps everything on the device: no cloud, no account, no ads, no trackers.
+
+PEOPLE AND PETS
+Memoria scans your photos in the background and groups faces into people. It also finds cats and dogs and groups them into pets. A person starts only from sharp faces seen in 6 or more photos, so screenshots and memes do not add strangers. Unsure faces wait for you: answer Yes, No or Not a face. Name someone once and their photos follow. Rename, merge and hide people as you like.
+
+PHOTOS AND VIEWER
+Browse the timeline by day, or pinch out to months and years. Similar shots share one tile, with the best photo shown. Swipe through the viewer, zoom, check details (date, place, camera, people and pets), and turn the phone sideways. Videos play with seek, double tap to skip 5 seconds and hold for 2x speed. Motion photos play their short clip on hold.
+
+ORGANIZE
+Albums from phone folders, new albums and moving photos. Places by town, with offline town names. Categories such as pets, food, documents and sunsets. Favorites, videos and trash use the phone's own ones. An optional locked folder keeps photos and videos encrypted behind your fingerprint or PIN. Optional media management asks before a delete, restore or move.
+
+PRIVATE AND FAST
+All AI runs on the phone. Photos and face data never leave the device. The scan adapts to the phone's temperature: it waits when warm, pauses when hot, and carries on by itself.
+
+MODELS AND NETWORK
+The AI models are not part of the APK (about 425 MB). In this foss build, they download once from GitHub releases only after you tap Download in Settings > Photo scan > Models. The download can be canceled. After that the app works offline; there is no in-app updater and no other network use.
+
+Requires Android 13 or newer. Free software under GPL-3.0. Source code: https://github.com/HomerKLP/Memoria-Photo
