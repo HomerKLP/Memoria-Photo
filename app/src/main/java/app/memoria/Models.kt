@@ -99,7 +99,7 @@ object Models {
         return added
     }
 
-    private fun sha256(file: File): String {
+    internal fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         runCatching {
             file.inputStream().use { s ->
