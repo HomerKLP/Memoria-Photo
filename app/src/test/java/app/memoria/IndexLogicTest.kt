@@ -10,10 +10,14 @@ import org.junit.Test
 class IndexLogicTest {
 
     @Test fun aModelThatWontLoad_countsNoWorkUntilItsFileChanges() {
-        val file = File.createTempFile("tagger", ".tflite").apply { writeText("model"); deleteOnExit() }
+        val dir = java.nio.file.Files.createTempDirectory("models").toFile()
+        val file = File(dir, "tagger.tflite").apply { java.io.RandomAccessFile(this, "rw").use { it.setLength(184_129_376L) } }
         val broken = setOf(modelStamp(listOf(file)))
         assertFalse(modelsUsable(listOf(file), broken))
         assertTrue(modelsUsable(listOf(file), emptySet()))
+        assertFalse("a short file counts as missing", modelsUsable(listOf(File(dir, "recognizer.tflite").apply { writeText("x") }), emptySet()))
+        assertFalse(Models.present(File(dir, "recognizer.tflite").apply { writeText("x") }))
+        assertTrue(Models.present(file))
         file.setLastModified(file.lastModified() - 60_000) // a new download
         assertTrue(modelsUsable(listOf(file), broken))
         assertFalse(modelsUsable(listOf(File(file.path + ".gone")), emptySet()))

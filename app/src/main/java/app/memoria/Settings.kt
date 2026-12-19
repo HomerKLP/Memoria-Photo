@@ -92,7 +92,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val hidden by cachedProduceState("settings", reload) { withContext(Dispatchers.IO) { dao.people().count { it.hidden } } }
     val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
     val running = work.any { it.state == WorkInfo.State.RUNNING }
-    val indexed by remember { dao.doneCount(taggerFile(context).exists(), Tagger.VERSION, objectsFiles(context).all { it.exists() }, ObjectDetector.VERSION) }.collectAsState(0)
+    val indexed by remember { dao.doneCount(Models.present(taggerFile(context)), Tagger.VERSION, objectsFiles(context).all { Models.present(it) }, ObjectDetector.VERSION) }.collectAsState(0)
     val total by cachedProduceState("photoCount", running) { withContext(Dispatchers.IO) { libraryCount(context) } } // a run's new photos count from its start
     var coolWhenHot by remember { mutableStateOf(IndexProgress.coolWhenHot(context)) }
     var cooling by remember { mutableStateOf(false) }

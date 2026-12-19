@@ -88,7 +88,7 @@ private fun canReadPhotos(context: Context): Boolean {
 }
 
 fun modelsReady(context: Context) =
-    listOf("detector_raw", "recognizer", "quality").all { File(File(context.getExternalFilesDir(null), "models"), "$it.tflite").exists() }
+    listOf("detector_raw", "recognizer", "quality").all { Models.present(File(File(context.getExternalFilesDir(null), "models"), "$it.tflite")) }
 
 /** The work a run would do ([indexPlan], like the worker), plus photos and videos with no GPS read yet, plus 1 when the clusters are out of date. Videos count too, so a new video starts its own run. */
 private suspend fun changedPhotos(context: Context): Int {

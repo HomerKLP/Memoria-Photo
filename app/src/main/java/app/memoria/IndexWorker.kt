@@ -140,8 +140,8 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val done = dao.photoIds().toHashSet()
         val tagged = dao.taggedIds(Tagger.VERSION).toHashSet()
         val boxed = dao.boxedIds(ObjectDetector.VERSION).toHashSet()
-        val tagging = taggerFile(applicationContext).exists()
-        val boxing = objectsFiles(applicationContext).all { it.exists() }
+        val tagging = Models.present(taggerFile(applicationContext))
+        val boxing = objectsFiles(applicationContext).all { Models.present(it) }
         val plan = indexPlan(all, done, tagged, boxed, tagging, boxing)
         // photos deleted from the phone: forget them, their faces, vectors and boxes, so counts and people match the phone
         if (!testOnly) plan.gone.chunked(500).forEach { dao.deleteFaces(it); dao.deletePhotos(it); dao.deleteVectors(it); dao.deleteTags(it); dao.deleteBoxes(it) }

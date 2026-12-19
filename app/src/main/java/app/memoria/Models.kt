@@ -25,6 +25,10 @@ object Models {
         Model("pets", "models-v3", 44_138_000, "2311c603eee8d8a0a32db7c2a07a485531b69055b809c4e8cb76448ff7a68b33"),
     )
     val TOTAL = FILES.sumOf { it.size }
+    private val SIZES = FILES.associate { "${it.name}.tflite" to it.size }
+
+    /** A model is there only with its exact size, so a cut `adb push` or copy counts as missing and gets downloaded again. */
+    fun present(file: File) = file.length() == SIZES[file.name]
 
     private fun prefs(context: Context) = context.getSharedPreferences("models", Context.MODE_PRIVATE)
     private fun dir(context: Context) = File(context.getExternalFilesDir(null), "models")
@@ -39,7 +43,7 @@ object Models {
         val coming = ids(context)
         val edit = prefs(context).edit().putBoolean("stopped", false)
         for (m in FILES) {
-            if (m.name in coming || File(dir(context), "${m.name}.tflite").exists()) continue
+            if (m.name in coming || present(File(dir(context), "${m.name}.tflite"))) continue
             File(dir(context), "${m.name}.tflite.part").delete() // DownloadManager will not write over a file
             val request = DownloadManager.Request(Uri.parse("$URL${m.release}/${m.name}.tflite"))
                 .setTitle("Memoria models").setDestinationInExternalFilesDir(context, "models", "${m.name}.tflite.part")
@@ -58,7 +62,7 @@ object Models {
 
     /** The row's state and the bytes so far: finished files plus the parts still coming. */
     fun status(context: Context): Pair<Status, Long> {
-        val here = FILES.filter { File(dir(context), "${it.name}.tflite").exists() }.sumOf { it.size }
+        val here = FILES.filter { present(File(dir(context), "${it.name}.tflite")) }.sumOf { it.size }
         if (here == TOTAL) return Status.Ready to TOTAL
         val ids = ids(context)
         if (ids.isEmpty()) return (if (prefs(context).getBoolean("stopped", false)) Status.Stopped else Status.Missing) to here
