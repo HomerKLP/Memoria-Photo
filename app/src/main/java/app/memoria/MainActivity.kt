@@ -87,6 +87,9 @@ import androidx.work.WorkInfo
 import com.google.ai.edge.litert.Accelerator
 import java.io.File
 import java.io.Serializable
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -608,6 +611,12 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     // read again when a run starts or ends, not on every photo
     val running = work.any { it.state == WorkInfo.State.RUNNING }
     val numbers by produceState<DevNumbers?>(null, running) { value = withContext(Dispatchers.IO) { devNumbers(dao) } }
+    val modelsChanged by Models.changed.collectAsState()
+    val models by produceState(Models.TOTAL, modelsChanged) { value = withContext(Dispatchers.IO) { Models.status(context).second } }
+    val lastIndex = remember(running) {
+        IndexProgress.lastAt(context).takeIf { it > 0 }
+            ?.let { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) } ?: "never"
+    }
     var heat by remember { mutableStateOf("") }
     // live: battery temperature, the system level and its headroom; read every second while this screen is open
     LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); delay(1000) } }
@@ -633,9 +642,14 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
         log = "Index ${work.firstOrNull()?.state ?: "-"}\n$log",
         preview = preview,
         media = media,
+        models = models,
+        lastIndex = lastIndex,
         onBack = onBack,
         onRunCpu = { start(Accelerator.CPU) },
         onRunGpu = { start(Accelerator.GPU) },
+        onDeleteModels = {
+            scope.launch(Dispatchers.IO) { Models.delete(context); AppLog.i("dev: models deleted"); log += "\nModels deleted" }
+        },
         onIndexTest = { index.launch(arrayOf(photos, Manifest.permission.POST_NOTIFICATIONS)) },
         onCheckMedia = {
             busy = true

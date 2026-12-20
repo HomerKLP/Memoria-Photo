@@ -682,7 +682,7 @@ fun DevToolsLoading() = MemoriaTheme { Surface { DevToolsContent(busy = false, n
 @Composable
 fun DevTools() = MemoriaTheme {
     Surface {
-        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), heat = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67", log = "Index SUCCEEDED\nPhotos: …/files/test")
+        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), heat = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67", log = "Index SUCCEEDED\nPhotos: …/files/test", lastIndex = "20 Dec 2026, 14:32")
     }
 }
 

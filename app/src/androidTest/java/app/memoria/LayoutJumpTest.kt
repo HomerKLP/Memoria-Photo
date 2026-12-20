@@ -277,9 +277,20 @@ class LayoutJumpTest {
         var numbers by mutableStateOf<DevNumbers?>(null)
         rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = numbers, log = "Index SUCCEEDED") } } }
 
-        val logBefore = rule.onNodeWithText("Log").top()
+        val logBefore = rule.onNodeWithText("LOG").top()
         rule.runOnIdle { numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226) }
-        assertSame("Log head", logBefore, rule.onNodeWithText("Log").top())
+        assertSame("Log head", logBefore, rule.onNodeWithText("LOG").top())
+    }
+
+    /** Delete models changes the row's second line only, so Index below it stays. */
+    @Test fun devTools_modelsDeleted_rowsStayPut() {
+        var models by mutableStateOf(Models.TOTAL)
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "", models = models) } } }
+
+        val folderBefore = rule.onNodeWithText("Index test folder").top()
+        rule.runOnIdle { models = 0L }
+        rule.onNodeWithText("No models on this phone").assertExists()
+        assertSame("Index test folder", folderBefore, rule.onNodeWithText("Index test folder").top())
     }
 
     @Test fun devTools_busy_rowsStayPut() {
@@ -298,11 +309,11 @@ class LayoutJumpTest {
         var media by mutableStateOf<MediaCheckState?>(null)
         rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "", media = media) } } }
 
-        val numbersBefore = rule.onNodeWithText("Numbers").top()
+        val numbersBefore = rule.onNodeWithText("NUMBERS").top()
         rule.runOnIdle { media = MediaCheckState(23, 55) }
-        assertSame("Numbers head while checking", numbersBefore, rule.onNodeWithText("Numbers").top())
+        assertSame("Numbers head while checking", numbersBefore, rule.onNodeWithText("NUMBERS").top())
         rule.runOnIdle { media = MediaCheckState(55, 55, MediaCheckReport(listOf(MediaCheckResult("a.mp4", "fail")), emptyList(), 61_000)) }
-        assertSame("Numbers head after the result", numbersBefore, rule.onNodeWithText("Numbers").top())
+        assertSame("Numbers head after the result", numbersBefore, rule.onNodeWithText("NUMBERS").top())
     }
 
     @Test fun library_emptyToPeople_peopleRowStaysSameHeight() {

@@ -490,6 +490,15 @@ figure.land { width: calc(760px * var(--z)); }
 .set.models .track.off, .set.run .track.off, .set.update .track.off { visibility: hidden; }
 .set.models .pill-btn, .set.run .pill-btn, .set.update .pill-btn { flex: none; width: 88px; padding: 0; }
 .set div > span em { color: var(--accent); font-style: normal; font-weight: 500; }
+/* Dev tools, compact: small caps heads with a line above, 40 tall rows, small logs; the whole page fits one screen */
+.tools .head { padding: 12px 16px 4px; border-top: 1px solid var(--line); }
+.tools .head:first-child { border-top: 0; padding-top: 4px; }
+.tools .head h3 { font: 700 12px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
+.tools .set { gap: 12px; min-height: 40px; padding: 4px 16px; }
+.tools .set > svg.i { width: 18px; height: 18px; }
+.tools .set b { font-size: 13px; line-height: 1.3; }
+.tools .set div > span { font-size: 11px; line-height: 1.3; }
+.tools .log { margin: 4px 16px 8px; font-size: 11px; line-height: 1.4; }
 /* one line: a second line mid-run would push the rows below down */
 .set.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
@@ -624,6 +633,7 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-person-add" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
   <symbol id="i-heart-line" viewBox="0 0 24 24"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
@@ -668,7 +678,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Albums, Places and Categories: the heading's right side says "Hold and drag to reorder"; Places and Categories gained a heading (<a href="#albums-all">Albums</a>, <a href="#places-all">Places</a>, <a href="#categories-all">Categories</a>).</p>
+  <p class="latest">Built: Star on GitHub in Settings, and the compact Dev tools with Delete models and the last index time (<a href="#page-settings">Settings</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2522,6 +2532,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set"><svg class="i"><use href="#i-upload"/></svg><div><b>Import face data</b><span>From an export file</span></div></div>
           <div class="head"><h3>About</h3></div>
           <div class="set"><svg class="i"><use href="#i-info"/></svg><div><b>Memoria Photo 0.2.0</b><span>Open source, GPL-3.0 · Licenses</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
+          <div class="set"><svg class="i"><use href="#i-star"/></svg><div><b>Star on GitHub</b><span>A star helps others find Memoria</span></div><svg class="i"><use href="#i-chevron"/></svg></div>
           <div class="set update"><svg class="i"><use href="#i-check"/></svg><div><b>Updates</b><span>Up to date · checked today</span><div class="track off"><div></div></div></div><button class="pill-btn">Check</button></div>
           <div class="set"><svg class="i"><use href="#i-history"/></svg><div><b>Check for updates</b><span>Once a day, notifies you of a new version</span></div><span class="switch" role="switch" aria-checked="true"></span></div>
           <div class="head"><h3>Developer</h3><span class="hint">Debug builds only</span></div>
@@ -2529,7 +2540,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Settings: Models, then Scan, the only place that shows a run. Scan mode is Adaptive, so a hot phone waits. The Developer section shows in debug builds only.</figcaption>
+      <figcaption>Settings: Models, then Scan, the only place that shows a run. Scan mode is Adaptive, so a hot phone waits. Star on GitHub opens the repo page in the browser. The Developer section shows in debug builds only.</figcaption>
     </figure>
     <figure id="settings-new">
       <div class="phone" id="settings-new-phone"></div>
@@ -2664,7 +2675,7 @@ figure.land { width: calc(760px * var(--z)); }
       <figcaption>Licenses: one plain row per thing Memoria uses. The last row opens <code>THIRD_PARTY.md</code> on GitHub.</figcaption>
     </figure>
     <figure id="devtools">
-      <div class="phone">
+      <div class="phone tools">
         <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
         <div class="subbar">
           <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
@@ -2674,8 +2685,10 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="head"><h3>Models</h3></div>
           <div class="set"><svg class="i"><use href="#i-play"/></svg><div><b>Run on CPU</b><span>Time the models on the test photos</span></div></div>
           <div class="set"><svg class="i"><use href="#i-play"/></svg><div><b>Run on GPU</b><span>Same photos, on the GPU</span></div></div>
+          <div class="set"><svg class="i"><use href="#i-trash-line"/></svg><div><b>Delete models</b><span>Removes 425 MB from this phone</span></div></div>
           <div class="head"><h3>Index</h3></div>
           <div class="set"><svg class="i"><use href="#i-folder"/></svg><div><b>Index test folder</b><span>Pictures/MemoriaTest only</span></div></div>
+          <div class="log">Last index  20 Dec 2026, 14:32</div>
           <div class="head"><h3>Heat</h3></div>
           <div class="log">Battery 39.5 °C · status none · headroom 0.21 / light 0.67</div>
           <div class="head"><h3>Media</h3></div>
@@ -2694,7 +2707,20 @@ Photos: …/files/test</div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Dev tools: debug builds only. The model speed test, the test folder index, the heat read every second (battery, the system's level and headroom) and the media check.</figcaption>
+      <figcaption>Dev tools: debug builds only, compact so it fits one screen. The model speed test, Delete models, the test folder index with the last run's time, the heat read every second and the media check.</figcaption>
+    </figure>
+    <figure id="devtools-delete">
+      <div class="phone modal tools" id="devtools-delete-phone">
+        <div class="scrim">
+          <div class="dialog" role="alertdialog" aria-labelledby="devtools-delete-title">
+            <svg class="i"><use href="#i-trash-line"/></svg>
+            <b id="devtools-delete-title">Delete local models?</b>
+            <p>Removes the 6 models and any partial downloads from this phone. Download them again in Settings.</p>
+            <div class="dialog-btns"><button class="text-btn">Cancel</button><button class="text-btn danger">Delete</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Delete models: it asks first. Models and Library then show Missing, and Settings offers Download.</figcaption>
     </figure>
   </div>
   <h3 id="page-media">Media management</h3>
@@ -3515,6 +3541,7 @@ const behind = (sel, id) => document.getElementById(id).prepend(...[...document.
 behind("#page-photos .phone", "media-ask-phone");
 behind("#settings .phone", "media-on-phone");
 document.querySelector("#media-on-phone .set.media span").textContent = "On · Memoria asks instead of Android";
+behind("#devtools .phone", "devtools-delete-phone");
 behind("#photos-select .phone", "ask-trash-phone");
 behind("#trash-select .phone", "ask-delete-phone");
 behind("#trash-select .phone", "ask-restore-phone");

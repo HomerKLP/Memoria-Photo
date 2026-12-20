@@ -67,6 +67,14 @@ object Models {
         changed.value++
     }
 
+    /** Dev tools' Delete models: stops any download, then removes the model files and their parts. Missing after, not Stopped. */
+    fun delete(context: Context) {
+        cancel(context)
+        prefs(context).edit().clear().apply()
+        for (m in FILES) for (ext in listOf(".tflite", ".tflite.part")) File(dir(context), m.name + ext).delete()
+        changed.value++
+    }
+
     /** The row's state and the bytes so far: finished files plus the parts still coming. */
     fun status(context: Context): Pair<Status, Long> {
         val here = FILES.filter { present(File(dir(context), "${it.name}.tflite")) }.sumOf { it.size }

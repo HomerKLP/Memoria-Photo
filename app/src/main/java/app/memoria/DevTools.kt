@@ -3,24 +3,42 @@ package app.memoria
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 
@@ -56,7 +74,7 @@ fun devNumbersText(n: DevNumbers?) =
         "People  named ${n.named} · unnamed ${n.unnamed} · hidden ${n.hidden}\n" +
         "Places  with town ${n.withTown} · without ${n.withoutTown}"
 
-/** Dev tools page from the mockup: rows like Settings, then the numbers and the log. A busy run greys the Run rows. */
+/** Dev tools page from the mockup (`#devtools`): compact rows and small heads, so it fits one screen. A busy run greys the Run rows. */
 @Composable
 fun DevToolsContent(
     busy: Boolean,
@@ -65,27 +83,37 @@ fun DevToolsContent(
     log: String,
     preview: Pair<Bitmap, List<Face>>? = null,
     media: MediaCheckState? = null,
+    models: Long = Models.TOTAL, // bytes of model files on the phone
+    lastIndex: String = "never",
     onBack: () -> Unit = {},
     onRunCpu: () -> Unit = {},
     onRunGpu: () -> Unit = {},
+    onDeleteModels: () -> Unit = {},
     onIndexTest: () -> Unit = {},
     onCheckMedia: () -> Unit = {},
 ) {
+    var asking by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         TopBar("Dev tools", "Debug builds only", onBack = onBack)
-        SectionHead("Models")
-        SettingRow(R.drawable.ic_play, "Run on CPU", "Time the models on the test photos", onRunCpu.takeIf { !busy })
-        SettingRow(R.drawable.ic_play, "Run on GPU", "Same photos, on the GPU", onRunGpu.takeIf { !busy })
-        SectionHead("Index")
-        SettingRow(R.drawable.ic_folder, "Index test folder", "Pictures/MemoriaTest only", onIndexTest)
-        SectionHead("Heat")
+        ToolHead("Models", first = true)
+        ToolRow(R.drawable.ic_play, "Run on CPU", "Time the models on the test photos", onRunCpu.takeIf { !busy })
+        ToolRow(R.drawable.ic_play, "Run on GPU", "Same photos, on the GPU", onRunGpu.takeIf { !busy })
+        ToolRow(
+            R.drawable.ic_trash_line, "Delete models",
+            if (models > 0) "Removes ${Models.mb(models)} MB from this phone" else "No models on this phone",
+            { asking = true }.takeIf { !busy && models > 0 },
+        )
+        ToolHead("Index")
+        ToolRow(R.drawable.ic_folder, "Index test folder", "Pictures/MemoriaTest only", onIndexTest)
+        Mono("Last index  $lastIndex")
+        ToolHead("Heat")
         Mono(heat, minLines = 1)
-        SectionHead("Media")
-        SettingRow(R.drawable.ic_check, "Check media files", "Open the test photos and videos", onCheckMedia.takeIf { !busy })
+        ToolHead("Media")
+        ToolRow(R.drawable.ic_check, "Check media files", "Open the test photos and videos", onCheckMedia.takeIf { !busy })
         Mono(mediaCheckText(media), minLines = 3)
-        SectionHead("Numbers")
+        ToolHead("Numbers")
         Mono(devNumbersText(numbers), minLines = 4)
-        SectionHead("Log")
+        ToolHead("Log")
         preview?.let { (bitmap, faces) ->
             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth())
@@ -99,12 +127,51 @@ fun DevToolsContent(
         }
         Mono(log)
     }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        icon = { Icon(painterResource(R.drawable.ic_trash_line), null) },
+        title = { Text("Delete local models?") },
+        text = { Text("Removes the 6 models and any partial downloads from this phone. Download them again in Settings.") },
+        confirmButton = {
+            TextButton({ asking = false; onDeleteModels() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text("Cancel") } },
+        containerColor = MaterialTheme.colorScheme.background,
+        iconContentColor = MaterialTheme.colorScheme.error,
+    )
 }
 
-/** Mockup `.log`: small muted monospace text, 16 dp from the edge. */
+/** Mockup `.tools .head`: small bold caps, a hairline above every head but the first. */
+@Composable
+private fun ToolHead(title: String, first: Boolean = false) {
+    if (!first) HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    Text(
+        title.uppercase(), Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 4.dp else 12.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Mockup `.tools .set`: [SettingRow] at 40 dp, smaller icon and text. No [onClick]: greyed out. */
+@Composable
+private fun ToolRow(icon: Int, title: String, info: String, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().alpha(if (onClick == null) 0.38f else 1f).heightIn(min = 40.dp).clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column {
+            Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            Text(info, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Mockup `.tools .log`: small muted monospace text, 16 dp from the edge. */
 @Composable
 private fun Mono(text: String, minLines: Int = 1) =
     Text(
-        text, Modifier.padding(horizontal = 16.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+        text, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal,
         color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = minLines,
     )

@@ -83,6 +83,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private const val REPO = "https://github.com/HomerKLP/Memoria-Photo"
+
 /** Settings from the Library gear. Backup waits for its design. */
 @SuppressLint("BatteryLife") // not on Play: Android's own battery exemption dialog for background indexing
 @Composable
@@ -165,6 +167,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onRescan = { rescan = true },
         onHidden = onHidden,
         onLicenses = onLicenses,
+        onStar = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
         skipped = remember { IndexProgress.skipped(context).size },
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
@@ -269,6 +272,7 @@ fun SettingsContent(
     onRescan: () -> Unit = {},
     onHidden: () -> Unit = {},
     onLicenses: () -> Unit = {},
+    onStar: () -> Unit = {},
     skipped: Int = 0,
     onSkip: () -> Unit = {},
     onDev: (() -> Unit)? = null, // null: a release build, no Developer section
@@ -333,6 +337,7 @@ fun SettingsContent(
         SettingRow(R.drawable.ic_upload, "Import face data", "From an export file")
         SectionHead("About")
         SettingRow(R.drawable.ic_info, "Memoria Photo $version", "Open source, GPL-3.0 · Licenses", onLicenses) { Chevron() }
+        SettingRow(R.drawable.ic_star, "Star on GitHub", "A star helps others find Memoria", onStar) { Chevron() }
         if (update != null) {
             UpdatesRow(update, onCheck, onUpdate, onCancelUpdate, onInstall, onReleasePage)
             SettingRow(R.drawable.ic_history, "Check for updates", "Once a day, notifies you of a new version", { onAutoUpdate(!autoUpdate) }) {
