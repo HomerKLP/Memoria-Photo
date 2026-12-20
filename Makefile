@@ -22,7 +22,7 @@ KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 VERSION := $(shell sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 APK := app/build/outputs/apk/standard/release/memoria-$(VERSION).apk
 
-.PHONY: help install wifi jump apk release pull-db push-models push-media test mockup screenshots shot-check emulator layout behavior perf check
+.PHONY: help install wifi jump apk release pull-db push-models push-media test lint mockup screenshots shot-check emulator layout behavior perf check
 
 help:
 	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone (USB, else Wi-Fi), open it (stops if the build fails)"
@@ -36,12 +36,13 @@ help:
 	@echo "make test        unit tests (pure logic, no device); one class: make test T=DetailsGpsTest"
 	@echo "make mockup      docs/design.html as one tall PNG in testdata/out/mockup.png (Brave headless, no device)"
 	@echo "make screenshots refresh screenshot baselines (no device)"
+	@echo "make lint        Android lint, fails on new warnings beyond app/lint-baseline.xml (no device)"
 	@echo "make shot-check  validate screenshots against the baselines (no device)"
 	@echo "make emulator    boot $(AVD) and set $(DENSITY) density (360 dp wide)"
 	@echo "make layout      every androidTest on a headless emulator (boots it if needed, closes it after); some: make layout T='ViewerTest|MigrationTest'"
 	@echo "make behavior    BehaviorTest and PhotoSelectionTest on the JVM (Robolectric, no emulator); BehaviorDeviceTest runs with make layout"
 	@echo "make perf        cold start + janky frames per screen on the phone's release build (make release first; keeps the data)"
-	@echo "make check       unit + shot-check, no device (the quick gate)"
+	@echo "make check       unit + shot-check + lint, no device (the quick gate)"
 
 # No pipes here: a pipe hides gradle's exit code, and a failed build would install the old APK.
 # The app starts with the launcher intent, like the icon: a task made by a plain `am start -n` is not the icon's task,
@@ -99,6 +100,9 @@ mockup:
 	@mkdir -p testdata/out
 	node bench/mockup.mjs docs/design.html testdata/out/mockup.png
 
+lint:
+	./gradlew :app:lintStandardDebug
+
 shot-check:
 	./gradlew :app:validateStandardDebugScreenshotTest
 
@@ -140,7 +144,7 @@ behavior:
 perf:
 	uv run bench/perf.py $(if $(filter -s,$(PHONE)),--serial $(word 2,$(PHONE)))
 
-check: test shot-check
+check: test shot-check lint
 
 # bench file:app name (Models.kt). adb makes them shell's, so the app reads them only as rw-rw-rw- (bugs.md, "Memoria Debug never auto-indexed").
 MODEL_NAMES := yolov5m_raw_fp16:detector_raw adaface_ir_101_fp16:recognizer ediffiqa_t_fp16:quality siglip2_b16_fp16:tagger yolo26_m_fp16:objects noodle_s_fp16:pets

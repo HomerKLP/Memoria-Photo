@@ -66,10 +66,14 @@ android {
         jniLibs.useLegacyPackaging = true
     }
     lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
         // arm64 only on purpose: phones and the Mac emulator (ndk abiFilters)
         disable += "ChromeOsAbiSupport"
         // style hint only: KTX would touch 15 files for no behavior change
         disable += "UseKtx"
+        // new releases change these messages, so CI would fail with no code change
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
 

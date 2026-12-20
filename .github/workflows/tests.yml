@@ -35,7 +35,7 @@ jobs:
 
       # make check, plus the unit coverage report
       - name: Unit and screenshot tests
-        run: ./gradlew --continue :app:createStandardDebugUnitTestCoverageReport :app:validateStandardDebugScreenshotTest
+        run: ./gradlew --continue :app:createStandardDebugUnitTestCoverageReport :app:validateStandardDebugScreenshotTest :app:lintStandardDebug
 
       # A push has no emulator part, so its coverage is the unit tests' alone.
       - name: Coverage
