@@ -47,6 +47,7 @@ android {
         }
         create("foss") {
             dimension = "channel"
+            applicationId = "io.github.homerklp.memoria"
             buildConfigField("boolean", "UPDATER_ENABLED", "false")
         }
     }
