@@ -33,6 +33,7 @@
 - Detector swap to YOLO11s-pose face (half the size, likely ~2x less compute, `docs/face-pipeline.md`). Bench it on the same photos; if it finds as many faces, replace YOLOv5m. Needs a new Kotlin decode (no anchors).
 - Optional: OCR, so search finds the text inside documents, receipts and screenshots. Runs only on photos the tagger marks as one; an open model, no ML Kit.
 - Be a photo picker for other apps (`ACTION_PICK` / `GET_CONTENT`). Open with from other apps is done (2026-11-26).
+- Target Android 17 (`targetSdk` 36 to 37). Checked 2026-12-20: none of its new rules for apps targeting it touch our code. Then drop `OldTargetApi` from `app/lint-baseline.xml`, run `make check` and every emulator test.
 
 ## Ideas
 
