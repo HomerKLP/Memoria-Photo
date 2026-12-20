@@ -1,5 +1,6 @@
 package app.memoria
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
@@ -55,7 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -105,6 +106,7 @@ internal fun viewerUp(width: Int, height: Int, overlap: Float): Float =
 /** Full-screen photos, swipe sideways for the next one. Opens on the tile with id start. */
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class]) // the player's scrubbing mode
 @Composable
+@SuppressLint("SourceLockedOrientationActivity") // the app is portrait; the viewer turns itself only while open
 fun Viewer(
     start: Long, tiles: List<Tile>, onBack: () -> Unit, showInAlbum: Boolean = true,
     onShowInAlbum: ((Tile) -> Unit)? = null, // null: no album screen to open (another app opened the viewer)
@@ -138,11 +140,11 @@ fun Viewer(
     var holding by remember { mutableStateOf(false) } // 2x while a finger is down
     var motionClip by remember { mutableStateOf<Long?>(null) } // the motion photo whose clip the player holds, paused
     var motionPlaying by remember { mutableStateOf(false) } // its clip plays while a finger is down
-    var videoAspect by remember { mutableStateOf(0f) } // the held video's own width / height: a TextureView stretches without it
+    var videoAspect by remember { mutableFloatStateOf(0f) } // the held video's own width / height: a TextureView stretches without it
     var hdr by remember { mutableStateOf(false) } // the held video is HLG or PQ (Dolby Vision from a phone is HLG underneath)
     // The video the player holds: only its page draws the video, and a nudged page never restarts it
     var prepared by remember { mutableStateOf<Long?>(null) }
-    var pill by remember { mutableStateOf(0) } // +5 s / −5 s, on the half that was tapped
+    var pill by remember { mutableIntStateOf(0) } // +5 s / −5 s, on the half that was tapped
     var touched by remember { mutableIntStateOf(0) } // any finger on the viewer restarts the controls' 2 s fade
     var menuOpen by remember { mutableStateOf(false) }
     DisposableEffect(player) {
@@ -222,7 +224,7 @@ fun Viewer(
     var closing by remember { mutableStateOf(false) }
     // The downward pull follows the finger and shrinks the photo, then springs back or closes
     val dragY = remember { Animatable(0f) }
-    val screenH = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenH = LocalWindowInfo.current.containerSize.height.toFloat()
     var view by remember { mutableStateOf(IntSize.Zero) } // the window, for the sideways layout below
     // Sideways the grid under the viewer is laid out sideways too, and the app never shows that: there the
     // backdrop stays black, and a close turns the window upright under it before the grid fades in.

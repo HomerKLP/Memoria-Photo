@@ -17,6 +17,7 @@
     <application
         android:name=".MemoriaApp"
         android:allowBackup="false"
+        tools:ignore="DataExtractionRules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="${appName}"
@@ -28,6 +29,7 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -40,6 +42,7 @@
             android:name=".ViewActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:screenOrientation="portrait"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar">

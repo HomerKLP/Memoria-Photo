@@ -1,5 +1,6 @@
 package app.memoria
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
@@ -47,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,13 +84,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Settings from the Library gear. Backup waits for its design. */
+@SuppressLint("BatteryLife") // not on Play: Android's own battery exemption dialog for background indexing
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit, onLicenses: () -> Unit, onDev: () -> Unit, atUpdates: Boolean = false) {
     val context = LocalContext.current
     val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     val dao = remember { Db.get(context).index() }
     val scope = rememberCoroutineScope()
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     val hidden by cachedProduceState("settings", reload) { withContext(Dispatchers.IO) { dao.people().count { it.hidden } } }
     val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
     val running = work.any { it.state == WorkInfo.State.RUNNING }

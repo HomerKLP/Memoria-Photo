@@ -65,6 +65,12 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+    lint {
+        // arm64 only on purpose: phones and the Mac emulator (ndk abiFilters)
+        disable += "ChromeOsAbiSupport"
+        // style hint only: KTX would touch 15 files for no behavior change
+        disable += "UseKtx"
+    }
 }
 
 ksp {
@@ -105,6 +111,8 @@ dependencies {
     implementation("androidx.work:work-runtime:2.12.0")
     // the fingerprint / phone PIN sheet for the locked folder
     implementation("androidx.biometric:biometric:1.4.0-rc01")
+    // EXIF reads: more tags and bug fixes than the platform ExifInterface
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
     // the video player: hardware decode through the platform's MediaCodec, our own minimal controls
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     // Installs baseline profiles (ours and the ones Compose/AndroidX ship) on first run

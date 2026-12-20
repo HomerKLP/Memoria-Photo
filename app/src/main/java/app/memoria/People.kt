@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -103,7 +104,7 @@ fun PeopleScreen(
     val scope = rememberCoroutineScope()
     val db = remember { Db.get(context) }
     val dao = remember { db.index() }
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     var naming by remember { mutableStateOf<Person?>(null) }
     var merging by remember { mutableStateOf<Person?>(null) }
     var covering by remember { mutableStateOf<Person?>(null) }

@@ -73,7 +73,7 @@ class LayoutJumpTest {
 
     /** The tab screen's bottom bar as MainActivity builds it: four actions in the Select bar. */
     @androidx.compose.runtime.Composable
-    private fun bottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
+    private fun TestBottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
         BottomBar(
             selecting,
             selectBar = { SelectBar(favorite = false, onShare = {}, onFavorite = {}, onDelete = {}, onLock = {}, modifier = Modifier.testTag("selectBar")) },
@@ -1023,7 +1023,7 @@ class LayoutJumpTest {
     /** The tabs fade out under the taller Select bar: while both show, the tabs must not move up. */
     @Test fun bottomBar_startSelecting_tabsStayPut() {
         var selecting by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+        rule.setContent { MemoriaTheme { Surface { TestBottomBar(selecting) } } }
 
         val before = rule.onNodeWithTag("tabs").bottom()
         rule.mainClock.autoAdvance = false
@@ -1036,7 +1036,7 @@ class LayoutJumpTest {
     /** Select mode ends: the tabs fade in while the taller Select bar fades out, and must not drop when it is gone. */
     @Test fun bottomBar_cancelSelecting_tabsStayPut() {
         var selecting by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+        rule.setContent { MemoriaTheme { Surface { TestBottomBar(selecting) } } }
 
         val before = rule.onNodeWithTag("tabs").bottom()
         rule.runOnUiThread { selecting = true }

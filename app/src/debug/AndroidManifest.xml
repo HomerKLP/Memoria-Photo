@@ -1,10 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application>
         <!-- The activity the Compose tests run in: the viewer turns it sideways like MainActivity,
              and a rebuild would lose the composition, so the same portrait lock and config changes. -->
         <activity
             android:name="androidx.activity.ComponentActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:screenOrientation="portrait" />
     </application>
 </manifest>

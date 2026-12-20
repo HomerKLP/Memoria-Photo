@@ -3,7 +3,7 @@ package app.memoria
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -378,7 +378,7 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
         ) { name -> fix { newPerson(db, f, p, name) } }
     }
     // "…" rows hold the space while the debug rows load, so nothing moves when they fill in
-    DetailsContent(tile, info, faces, names, onFixFace = { fixing = it }, modifier, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)
+    DetailsContent(tile, info, faces, names, modifier = modifier, onFixFace = { fixing = it }, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)
 }
 
 /** The panel's body, split from the load so previews and layout tests can render it. Light text for the viewer's black. */
@@ -388,8 +388,8 @@ fun DetailsContent(
     info: PhotoInfo?,
     faces: List<FaceVec>,
     names: Map<Long, String?>,
-    onFixFace: (FaceVec) -> Unit = {},
     modifier: Modifier = Modifier,
+    onFixFace: (FaceVec) -> Unit = {},
     debug: List<Pair<String, String>>? = null, // debug builds only, five rows from [debugRows]; null = no section
     zone: ZoneId = ZoneId.systemDefault(),
 ) {

@@ -1,5 +1,6 @@
 package app.memoria
 
+import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
@@ -84,6 +85,7 @@ object Models {
      * Checks the finished files and gives them their real name; a failed or damaged one is dropped and the row
      * says Stopped. Hashes up to 176 MB, so off the main thread. True when this call added a model.
      */
+    @SuppressLint("ApplySharedPref") // runs on Dispatchers.IO; the sync write cannot lose a finished download id in a crash
     fun settle(context: Context): Boolean {
         val ids = ids(context)
         if (ids.isEmpty()) return false

@@ -241,7 +241,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     }
     // Photos tab select mode (mockup "Photos, selecting"): the picked tiles, shared so the bottom bar swaps
     val selection = remember { PhotoSelection() }
-    var photosReload by remember { mutableStateOf(0) } // bumped after a bulk action, so the grid refetches
+    var photosReload by remember { mutableIntStateOf(0) } // bumped after a bulk action, so the grid refetches
     var pendingTrash by remember { mutableStateOf(false) }
     var pendingFavorite by remember { mutableStateOf<Boolean?>(null) }
     val selectAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->

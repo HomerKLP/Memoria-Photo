@@ -3,7 +3,7 @@ package app.memoria
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlin.math.roundToInt
 import android.Manifest
 import android.content.ContentValues
@@ -472,7 +472,7 @@ fun PhotosContent(
     val touch = remember { floatArrayOf(0.5f, 0.5f, 0f) }
     val gridTopPx = with(density) { gridTop.toPx() }
     val firstRowPx = with(density) { (gridTop + if (wall) 0.dp else monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month, if any
-    val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
+    val tileHalfPx = LocalWindowInfo.current.containerSize.width / 6f
     // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom). [to] is how far the grid
     // grows (above 1) or shrinks (below 1) before it settles; [center] zooms about the middle, for a tap that is not on the grid
     val tapZoom = { to: Float, center: Boolean, change: () -> Unit ->
