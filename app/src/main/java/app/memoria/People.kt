@@ -147,7 +147,7 @@ fun PeopleScreen(
         onCover = { covering = it },
         onHide = { p ->
             // NonCancellable: Back right after a tap closes this scope, and the write must still land
-            if (p.hidden) scope.launch { withContext(Dispatchers.IO + NonCancellable) { dao.setHidden(p.id, false) }; reload++ } else hiding = p
+            if (p.hidden) scope.launch { withContext(Dispatchers.IO + NonCancellable) { dao.setHidden(p.id, false) }; AppLog.i("people: unhid person ${p.id}"); reload++ } else hiding = p
         },
         selected = selected,
         onSelect = { selected = it },
@@ -155,6 +155,7 @@ fun PeopleScreen(
             selected = null
             scope.launch {
                 val merged = withContext(Dispatchers.IO + NonCancellable) { runCatching { mergeAll(db, list) } }
+                    .onSuccess { AppLog.i("people: merged ${list.size} people into one") }.onFailure { AppLog.w("people: merge of ${list.size} failed", it) }
                 merged.exceptionOrNull()?.let { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
                 reload++
             }
@@ -165,6 +166,7 @@ fun PeopleScreen(
         onReorder = { ids ->
             scope.launch {
                 withContext(Dispatchers.IO + NonCancellable) { db.withTransaction { ids.forEachIndexed { i, id -> dao.setPos(id, i) } } }
+                AppLog.i("people: reordered ${ids.size} people")
                 // the Library row starts from its cache on Back, so its first frame shows the new order too
                 updateCached("library", LibraryData::class.java) { d -> d.copy(faces = d.faces.sortedBy { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) }
                 reload++
@@ -176,6 +178,7 @@ fun PeopleScreen(
             merging = null
             scope.launch {
                 val merged = withContext(Dispatchers.IO + NonCancellable) { runCatching { mergePeople(db, p, other) } }
+                    .onSuccess { AppLog.i("people: merged ${other.id} into ${p.id}") }.onFailure { AppLog.w("people: merge of ${other.id} into ${p.id} failed", it) }
                 merged.exceptionOrNull()?.let { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
                 reload++
             }
@@ -186,6 +189,7 @@ fun PeopleScreen(
             covering = null
             scope.launch {
                 withContext(Dispatchers.IO + NonCancellable) { dao.setCover(p.id, faceId) }
+                AppLog.i("people: cover of ${p.id} set to face $faceId")
                 // The Library tab is off composition while this person is open, so update its cache (and
                 // People's) in place; otherwise its first frame back shows the old cover, then flips.
                 updateCached("library", LibraryData::class.java) { it.withCover(p.id, faceId) }
@@ -211,6 +215,7 @@ fun PeopleScreen(
                     hiding = null
                     scope.launch {
                         withContext(Dispatchers.IO + NonCancellable) { dao.setHidden(p.id, true) }
+                        AppLog.i("people: hid person ${p.id}")
                         reload++
                     }
                     onPersonBack()
@@ -239,6 +244,7 @@ fun PeopleScreen(
                     selected = null
                     scope.launch {
                         withContext(Dispatchers.IO + NonCancellable) { db.withTransaction { list.forEach { dao.setHidden(it.id, true) } } }
+                        AppLog.i("people: hid ${list.size} people")
                         reload++
                     }
                 }) { Text("Hide") }
@@ -254,6 +260,7 @@ fun PeopleScreen(
             unmergeBusy = true
             scope.launch {
                 withContext(Dispatchers.IO + NonCancellable) { unmergePeople(db, p, faces) }
+                AppLog.i("people: split ${faces.size} parts off ${p.id}")
                 unmergeBusy = false
                 unmerging = null
             }
@@ -267,6 +274,7 @@ fun PeopleScreen(
             naming = null
             scope.launch {
                 withContext(Dispatchers.IO + NonCancellable) { dao.setName(p.id, name.trim().ifEmpty { null }) }
+                AppLog.i("people: ${if (name.isBlank()) "cleared the name of" else "named"} person ${p.id}")
                 reload++
             }
         }

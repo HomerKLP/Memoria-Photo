@@ -109,9 +109,10 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         allowed = power.isIgnoringBatteryOptimizations(context.packageName)
+        AppLog.i("settings: background work ${if (allowed) "allowed" else "not allowed"}")
     }
     var media by remember { mutableStateOf(MediaStore.canManageMedia(context)) }
-    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { media = MediaStore.canManageMedia(context) }
+    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { media = MediaStore.canManageMedia(context); AppLog.i("settings: media management ${if (media) "on" else "off"}") }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     var rescan by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf(Models.status(context)) }
@@ -140,6 +141,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val setCool = { on: Boolean ->
         coolWhenHot = on
         IndexProgress.setCoolWhenHot(context, on) // a run that is on now reads it for the next photo
+        AppLog.i("settings: scan mode ${if (on) "adaptive" else "fast"}")
     }
 
     SettingsContent(
@@ -155,8 +157,8 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         total = total ?: 0,
         startedAt = IndexProgress.startedAt(context),
         base = IndexProgress.base(context),
-        onPauseIndex = { IndexControl.pause(context) },
-        onResumeIndex = { IndexControl.resume(context) },
+        onPauseIndex = { IndexControl.pause(context); AppLog.i("index: paused") },
+        onResumeIndex = { IndexControl.resume(context); AppLog.i("index: resumed") },
         onBack = onBack,
         onCool = setCool,
         onBackgroundWork = {
@@ -167,7 +169,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onRescan = { rescan = true },
         onHidden = onHidden,
         onLicenses = onLicenses,
-        onStar = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+        onStar = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { AppLog.w("settings: repo page failed", it) } },
         skipped = remember { IndexProgress.skipped(context).size },
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
@@ -186,7 +188,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onReleasePage = { Updates.openPage(context) },
         onAutoUpdate = { on -> autoUpdate = on; Updates.setAuto(context, on) },
         media = media,
-        onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) } },
+        onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) }.onFailure { AppLog.w("settings: media page failed", it) } },
         theme = ThemeMode.current,
         onTheme = pickTheme,
         scroll = scroll,
@@ -209,6 +211,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
                         }
                         IndexProgress.finish(context)
                         IndexControl.start(context, testOnly = false)
+                        AppLog.i("index: find faces again, all faces and people deleted")
                     }
                     reload++
                 }

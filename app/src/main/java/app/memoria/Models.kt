@@ -47,6 +47,7 @@ object Models {
     fun download(context: Context, wifiOnly: Boolean = false) {
         val coming = ids(context)
         val edit = prefs(context).edit().putBoolean("stopped", false)
+        var started = 0
         for (m in FILES) {
             if (m.name in coming || present(File(dir(context), "${m.name}.tflite"))) continue
             File(dir(context), "${m.name}.tflite.part").delete() // DownloadManager will not write over a file
@@ -54,8 +55,10 @@ object Models {
                 .setTitle("Memoria models").setDestinationInExternalFilesDir(context, "models", "${m.name}.tflite.part")
                 .setAllowedOverMetered(!wifiOnly)
             edit.putLong(m.name, manager(context).enqueue(request))
+            started++
         }
         edit.apply()
+        AppLog.i("models: download started for $started files${if (wifiOnly) ", Wi-Fi only" else ""}")
         changed.value++
     }
 
@@ -64,6 +67,7 @@ object Models {
         val ids = ids(context).values
         if (ids.isNotEmpty()) manager(context).remove(*ids.toLongArray())
         prefs(context).edit().clear().putBoolean("stopped", true).apply()
+        AppLog.i("models: download cancelled, ${ids.size} files dropped")
         changed.value++
     }
 
@@ -108,6 +112,7 @@ object Models {
             val part = File(dir(context), "$name.tflite.part")
             val good = status == DownloadManager.STATUS_SUCCESSFUL && sha256(part) == FILES.first { it.name == name }.sha256
             if (good) added = part.renameTo(File(dir(context), "$name.tflite")) || added else edit.putBoolean("stopped", true)
+            AppLog.i("models: $name ${if (good) "downloaded" else "failed, status $status"}")
             manager(context).remove(id) // deletes the part if it is still there; null status: cleared in the system's Downloads
             edit.remove(name)
         }

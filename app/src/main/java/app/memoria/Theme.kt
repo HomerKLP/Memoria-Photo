@@ -192,12 +192,19 @@ enum class ThemeMode(val label: String, val icon: Int) {
         fun set(context: Context, mode: ThemeMode) {
             current = mode
             prefs(context).edit().putString("mode", mode.name).apply()
+            AppLog.i("theme: ${mode.name.lowercase()}")
         }
     }
 }
 
 // The mockup's one font, Onest, bundled because some OEMs swap the system font. Screens pick a style below, never a fontFamily.
 private val onest = FontFamily(Font(R.font.onest_regular), Font(R.font.onest_medium, FontWeight.Medium), Font(R.font.onest_bold, FontWeight.Bold))
+
+// JetBrains Mono, subset to Latin and Cyrillic, no ligatures: OnePlus maps the system monospace to a proportional font.
+private val jetBrainsMono = FontFamily(Font(R.font.jetbrains_mono))
+
+/** Dev tools' aligned text (logs, numbers): JetBrains Mono at [Typography.labelSmall]'s size (the mockup's `.log`). */
+val Typography.mono: TextStyle get() = labelSmall.copy(fontFamily = jetBrainsMono, fontWeight = FontWeight.Normal)
 
 // The mockup's type scale, the only text sizes in the app (ThemeTypeTest). Screens pick a role and may add a fontWeight.
 // Body lines are 1.4x the size like the mockup's `font: 14px/1.4`, titles 1.2x. letterSpacing 0: the mockup has none.

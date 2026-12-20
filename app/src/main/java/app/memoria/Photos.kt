@@ -222,9 +222,10 @@ fun PhotosScreen(
     val mediaAsk = rememberMediaAsk()
     val askMedia = { if (!favoritesOnly && granted) mediaAsk() }
     // the face search notification, optional: asked once, after the photos dialog, so a no is never asked again
-    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askMedia() }
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AppLog.i("photos: notifications ${if (it) "allowed" else "denied"}"); askMedia() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = media.all(::has)
+        AppLog.i("photos: media permission ${if (granted) "granted" else "denied"}")
         // ponytail: a first dialog closed with Back reads as blocked too; Open settings still lets the user allow
         blocked = !granted && context.findActivity()?.let { a -> media.none(a::shouldShowRequestPermissionRationale) } == true
         if (!has(Manifest.permission.POST_NOTIFICATIONS)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else askMedia()
@@ -309,9 +310,9 @@ fun PhotosScreen(
         items = if (groupSimilar && clusters == null) null else items,
         grouped = grouped,
         groupSimilar = groupSimilar,
-        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply() },
+        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply(); AppLog.i("photos: group similar ${if (it) "on" else "off"}") },
         immersive = immersive,
-        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply() },
+        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply(); AppLog.i("photos: layout ${if (it) "immersive" else "classic"}") },
         granted = granted,
         blocked = blocked,
         onAsk = onAsk,

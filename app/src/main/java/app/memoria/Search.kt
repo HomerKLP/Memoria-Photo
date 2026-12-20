@@ -141,8 +141,8 @@ fun SearchScreen(onBack: () -> Unit, onOpen: (Hit) -> Unit, onSeeAllPeople: () -
         onQuery = { query = it },
         onBack = onBack,
         onOpen = { h -> saveRecent((listOf(line(h)) + recent.filter { it != line(h) }).take(10)); onOpen(h) },
-        onRemoveRecent = { h -> saveRecent(recent.filter { it != line(h) }) },
-        onClearRecent = { saveRecent(emptyList()) },
+        onRemoveRecent = { h -> saveRecent(recent.filter { it != line(h) }); AppLog.i("search: removed 1 recent") },
+        onClearRecent = { saveRecent(emptyList()); AppLog.i("search: cleared recents") },
         onSeeAllPeople = onSeeAllPeople,
     )
 }

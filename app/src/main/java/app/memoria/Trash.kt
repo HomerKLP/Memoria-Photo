@@ -51,8 +51,10 @@ fun TrashScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _ 
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     var reload by remember { mutableIntStateOf(0) }
     // viewerEdits: a restore or a delete for good in the viewer, reloaded when it closes
-    LaunchedEffect(reload, viewerEdits) { items = withContext(Dispatchers.IO) { runCatching { trash(context) }.getOrDefault(emptyList()) } }
+    LaunchedEffect(reload, viewerEdits) { items = withContext(Dispatchers.IO) { runCatching { trash(context) }.onFailure { AppLog.w("trash: list failed", it) }.getOrDefault(emptyList()) } }
+    var asked by remember { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        AppLog.i(if (result.resultCode == Activity.RESULT_OK) asked else "trash: Android said no")
         if (result.resultCode == Activity.RESULT_OK) { selected = emptySet(); reload++ }
     }
     val mediaConfirm = rememberMediaConfirm()
@@ -64,6 +66,7 @@ fun TrashScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _ 
             val uris = withClips(context, tiles, trashed = true)
             val request = if (restore) MediaStore.createTrashRequest(context.contentResolver, uris, false)
             else MediaStore.createDeleteRequest(context.contentResolver, uris)
+            asked = if (restore) "trash: restored ${tiles.size} items" else if (all) "trash: emptied, ${tiles.size} items deleted for good" else "trash: deleted ${tiles.size} items for good"
             launcher.launch(IntentSenderRequest.Builder(request.intentSender).build())
         }
     }

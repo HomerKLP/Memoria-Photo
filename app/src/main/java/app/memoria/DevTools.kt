@@ -3,6 +3,7 @@ package app.memoria
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -31,13 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
@@ -80,7 +84,7 @@ fun DevToolsContent(
     busy: Boolean,
     numbers: DevNumbers?,
     heat: String = "",
-    log: String,
+    log: String, // the last lines of memoria.log
     preview: Pair<Bitmap, List<Face>>? = null,
     media: MediaCheckState? = null,
     models: Long = Models.TOTAL, // bytes of model files on the phone
@@ -125,7 +129,26 @@ fun DevToolsContent(
                 }
             }
         }
-        Mono(log)
+        // a fixed window, so new lines never move the page; it starts at the newest line and follows it
+        Column(
+            Modifier.testTag("devLog").padding(start = 16.dp, end = 16.dp, top = 4.dp).fillMaxWidth().height(240.dp)
+                .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                .verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp),
+        ) {
+            val mono = MaterialTheme.typography.mono
+            if (log.isEmpty()) Text("No log lines yet", style = mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else for (line in log.lines()) {
+                // "00:13:19 I message": the time and level in a column, a long message wraps under itself, warnings in red
+                val head = STAMPED.matches(line.take(11))
+                Row {
+                    Text(if (head) line.take(10) else " ".repeat(10), style = mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (head) line.drop(11) else line, Modifier.weight(1f).padding(start = 8.dp), style = mono,
+                        color = if (head && line[9] == 'W') MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
@@ -167,11 +190,12 @@ private fun ToolRow(icon: Int, title: String, info: String, onClick: (() -> Unit
     }
 }
 
+private val STAMPED = Regex("""\d\d:\d\d:\d\d [IW] """)
+
 /** Mockup `.tools .log`: small muted monospace text, 16 dp from the edge. */
 @Composable
 private fun Mono(text: String, minLines: Int = 1) =
     Text(
-        text, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal,
+        text, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), style = MaterialTheme.typography.mono,
         color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = minLines,
     )

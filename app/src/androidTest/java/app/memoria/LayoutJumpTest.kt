@@ -282,6 +282,16 @@ class LayoutJumpTest {
         assertSame("Log head", logBefore, rule.onNodeWithText("LOG").top())
     }
 
+    /** The log window has a fixed height: 50 new lines scroll inside it. */
+    @Test fun devTools_logTail_windowKeepsItsHeight() {
+        var log by mutableStateOf("")
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = log) } } }
+
+        val before = rule.onNodeWithTag("devLog").getUnclippedBoundsInRoot()
+        rule.runOnIdle { log = (1..50).joinToString("\n") { "00:13:$it I line $it" } }
+        assertEquals("log window", before, rule.onNodeWithTag("devLog").getUnclippedBoundsInRoot())
+    }
+
     /** Delete models changes the row's second line only, so Index below it stays. */
     @Test fun devTools_modelsDeleted_rowsStayPut() {
         var models by mutableStateOf(Models.TOTAL)

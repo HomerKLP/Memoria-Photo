@@ -32,6 +32,7 @@ fun LicensesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     LicensesContent(onBack) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FULL_TEXTS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { AppLog.w("licenses: full texts page failed", it) }
     }
 }
 
@@ -47,6 +48,7 @@ fun LicensesContent(onBack: () -> Unit = {}, onFullTexts: () -> Unit = {}) {
         LicenseRow("GeoNames", "Town names, towns of 1,000+ only · CC BY 4.0")
         SectionHead("Fonts")
         LicenseRow("Onest", "All text · SIL OFL 1.1")
+        LicenseRow("JetBrains Mono", "Logs in Dev tools · SIL OFL 1.1")
         SectionHead("Libraries")
         LicenseRow("LiteRT", "Runs the models · Apache 2.0")
         LicenseRow("AndroidX, Compose, Material", "App code and UI · Apache 2.0")

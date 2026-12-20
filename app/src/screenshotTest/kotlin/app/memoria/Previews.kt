@@ -675,14 +675,14 @@ fun LicensesPage() = MemoriaTheme { Surface { LicensesContent() } }
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
-fun DevToolsLoading() = MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "Index -\nPhotos: …/files/test") } }
+fun DevToolsLoading() = MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "") } }
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 900)
 @Composable
 fun DevTools() = MemoriaTheme {
     Surface {
-        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), heat = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67", log = "Index SUCCEEDED\nPhotos: …/files/test", lastIndex = "20 Dec 2026, 14:32")
+        DevToolsContent(busy = false, numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226), heat = "Battery 39.5 °C · status none · headroom 0.21 / light 0.67", log = "00:12:58 I app start: 0.23.0, Android 36\n00:13:02 I models loaded in 840 ms\n00:13:40 I indexed 42 photos, tagged 42, caught up 0 in 38 s\n00:15:02 W player: ERROR_CODE_DECODING_FAILED", lastIndex = "20 Dec 2026, 14:32")
     }
 }
 

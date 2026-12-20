@@ -84,7 +84,7 @@ fun rememberPick(): Pick {
         val onOk = then
         then = null
         scope.launch {
-            if (result.resultCode == Activity.RESULT_OK) { onOk?.invoke(); ids = null }
+            if (result.resultCode == Activity.RESULT_OK) { onOk?.invoke(); ids = null } else AppLog.i("select: Android said no")
             viewerEdits++ // our own photos changed before the confirm, even on Cancel
         }
     }
@@ -99,6 +99,7 @@ fun rememberPick(): Pick {
                 val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(picked.map { it.uri }))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 context.startActivity(Intent.createChooser(send, null))
+                AppLog.i("share: ${picked.size} items")
             }
         },
         favorite = { picked ->
@@ -107,13 +108,16 @@ fun rememberPick(): Pick {
                 // one MediaStore write per photo: off the main thread, a few hundred take seconds
                 val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, fav) }.isFailure } }
                 updateTiles(picked.filter { it !in foreign }.map { it.copy(favorite = fav) })
-                if (foreign.isEmpty()) done()
-                else confirm(MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, fav)) { updateTiles(foreign.map { it.copy(favorite = fav) }) }
+                if (foreign.isEmpty()) { done(); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items") }
+                else confirm(MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, fav)) {
+                    updateTiles(foreign.map { it.copy(favorite = fav) })
+                    AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items")
+                }
             }
         },
         delete = { picked ->
             if (picked.isNotEmpty()) mediaConfirm(trashQuestion(picked)) {
-                confirm(MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)) { forgetTiles(picked.map { it.id }.toSet()) }
+                confirm(MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)) { forgetTiles(picked.map { it.id }.toSet()); AppLog.i("trash: moved ${picked.size} items") }
             }
         },
         lock = { picked -> lockTiles(picked) },

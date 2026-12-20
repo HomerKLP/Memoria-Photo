@@ -335,7 +335,7 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
             val dao = db.index()
             row = dao.photoRow(tile.id)
             // the town the index saved; parsing the 139k-town list here stalled the first open. Not indexed: no Place.
-            val info = runCatching { loadInfo(context, tile, row?.town) }.getOrNull()
+            val info = runCatching { loadInfo(context, tile, row?.town) }.onFailure { AppLog.w("details: info of ${tile.id} failed", it) }.getOrNull()
             // only this photo's faces and the people's names: no whole-library read
             // people left to right, like the photo, then pets
             val photoFaces = if (tile.duration != null) emptyList() else dao.viewerFaces(tile.id).sortedWith(compareBy({ it.pet }, { it.box[0] }))
@@ -369,13 +369,13 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
     if (all != null) fixing?.let { f ->
         val p = all.firstOrNull { it.id == f.personId }
         if (p != null && p.name.isNullOrBlank()) NamePersonSheet(p, onDismiss = { fixing = null }) { name ->
-            fix { db.index().setName(p.id, name.trim().ifEmpty { null }) }
+            fix { db.index().setName(p.id, name.trim().ifEmpty { null }); AppLog.i("people: ${if (name.isBlank()) "cleared the name of" else "named"} person ${p.id}") }
         } else WhoIsThisSheet(
             f, p, all,
             onDismiss = { fixing = null },
-            onPick = { to -> fix { moveFace(db, f, p, to) } },
-            onRemove = p?.let { { fix { removeTag(db, f, it) } } },
-        ) { name -> fix { newPerson(db, f, p, name) } }
+            onPick = { to -> fix { moveFace(db, f, p, to); AppLog.i("people: moved face ${f.id} from ${p?.id} to ${to.id}") } },
+            onRemove = p?.let { { fix { removeTag(db, f, it); AppLog.i("people: removed face ${f.id} from ${it.id}") } } },
+        ) { name -> fix { val id = newPerson(db, f, p, name); AppLog.i("people: face ${f.id} became new person $id") } }
     }
     // "…" rows hold the space while the debug rows load, so nothing moves when they fill in
     DetailsContent(tile, info, faces, names, modifier = modifier, onFixFace = { fixing = it }, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)

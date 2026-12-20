@@ -16,4 +16,5 @@ suspend fun saveItemOrder(context: Context, kind: String, items: List<String>) =
         db.index().clearItemOrder(kind)
         db.index().insertItemOrder(items.mapIndexed { i, id -> ItemOrderRow(kind, id, i) })
     }
+    AppLog.i("$kind: reordered ${items.size} items")
 }

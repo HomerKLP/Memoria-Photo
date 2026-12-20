@@ -207,7 +207,7 @@ fun ViewerPage(
     val image by produceState(thumb, tile.id) {
         val full = withContext(viewerLoads) {
             // MediaStore keeps only a small video thumbnail, so take a sharp frame from the file
-            if (tile.duration != null) videoPoster(context, tile) else runCatching { viewerPhoto(context, tile) }.getOrNull()
+            if (tile.duration != null) videoPoster(context, tile) else runCatching { viewerPhoto(context, tile) }.onFailure { AppLog.w("viewer: photo ${tile.id} failed", it) }.getOrNull()
         }
         if (full != null) value = full
     }

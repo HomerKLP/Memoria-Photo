@@ -32,12 +32,12 @@ fun mediaSettingsIntent(context: Context) = Intent(Settings.ACTION_REQUEST_MANAG
  */
 @Composable
 fun rememberMediaAsk(
-    openSettings: () -> Unit = LocalContext.current.let { c -> { runCatching { c.startActivity(mediaSettingsIntent(c)) } } },
+    openSettings: () -> Unit = LocalContext.current.let { c -> { runCatching { c.startActivity(mediaSettingsIntent(c)) }.onFailure { AppLog.w("media: settings page failed", it) } } },
 ): () -> Unit {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("media", Context.MODE_PRIVATE) }
     var asking by remember { mutableStateOf(false) }
-    val close = { asking = false; prefs.edit().putBoolean("asked", true).apply() }
+    val close = { asking = false; prefs.edit().putBoolean("asked", true).apply(); AppLog.i("media: first ask closed") }
     if (asking) AlertDialog(
         onDismissRequest = close,
         icon = { Icon(painterResource(R.drawable.ic_photo), null) },

@@ -416,22 +416,24 @@ fun Viewer(
     var pending by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         pending?.let { (id, favorite) ->
-            if (result.resultCode == Activity.RESULT_OK) { favorites[id] = favorite; viewerEdits++ }
+            if (result.resultCode == Activity.RESULT_OK) { favorites[id] = favorite; viewerEdits++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for 1 item") }
+            else AppLog.i("favorites: Android said no")
             pending = null
         }
     }
     val favorite = favorites[tile.id] ?: tile.favorite
     // Trash: Android asks the user, then the next photo slides in. In the trash, Restore and Delete for good
-    var leaving by remember { mutableStateOf<Long?>(null) }
+    var leaving by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val leaveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        leaving?.let { id ->
-            if (result.resultCode == Activity.RESULT_OK) { list = list.filterNot { it.id == id }; forgetTiles(setOf(id)); viewerEdits++ }
+        leaving?.let { (id, done) ->
+            if (result.resultCode == Activity.RESULT_OK) { list = list.filterNot { it.id == id }; forgetTiles(setOf(id)); viewerEdits++; AppLog.i(done) }
+            else AppLog.i("viewer: Android said no")
             leaving = null
         }
     }
     val mediaConfirm = rememberMediaConfirm()
-    fun askLeave(id: Long, request: PendingIntent) {
-        leaving = id
+    fun askLeave(id: Long, request: PendingIntent, done: String) {
+        leaving = id to done
         leaveAsk.launch(IntentSenderRequest.Builder(request.intentSender).build())
     }
     // Move to album: the sheet picks a folder, Android asks for consent when the file belongs to another app.
@@ -453,13 +455,14 @@ fun Viewer(
     val moveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         movePending?.let { (id, path) ->
             if (result.resultCode == Activity.RESULT_OK) list.firstOrNull { it.id == id }
-                ?.let { runCatching { movePhoto(context, it, path) }.onSuccess { afterMove(id) } }
+                ?.let { runCatching { movePhoto(context, it, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure { AppLog.w("albums: move failed", it) } }
+            else AppLog.i("albums: Android said no to the move")
             movePending = null
         }
     }
     fun applyMove(id: Long, path: String) {
         val t = list.firstOrNull { it.id == id } ?: return
-        runCatching { movePhoto(context, t, path) }.onSuccess { afterMove(id) }.onFailure {
+        runCatching { movePhoto(context, t, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure {
             movePending = id to path
             val ask = MediaStore.createWriteRequest(context.contentResolver, withClips(context, listOf(t)))
             moveAsk.launch(IntentSenderRequest.Builder(ask.intentSender).build())
@@ -587,6 +590,7 @@ fun Viewer(
                         val send = Intent(Intent.ACTION_SEND).setType(context.contentResolver.getType(tile.uri))
                             .putExtra(Intent.EXTRA_STREAM, tile.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         context.startActivity(Intent.createChooser(send, null))
+                        AppLog.i("share: 1 item")
                     }
                 },
                 onFavorite = {
@@ -596,6 +600,7 @@ fun Viewer(
                         favorites[tile.id] = next
                         updateTiles(listOf(tile.copy(favorite = next)))
                         viewerEdits++
+                        AppLog.i("favorites: ${if (next) "on" else "off"} for 1 item")
                     } catch (e: SecurityException) {
                         // someone else's photo: Android asks the user once, then remembers
                         pending = tile.id to next
@@ -609,12 +614,12 @@ fun Viewer(
                 // in the trash the trash icon deletes for good; Restore puts the item back
                 onDelete = {
                     if (vault) vaultAsking = true
-                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createDeleteRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true))) }
-                    else mediaConfirm(trashQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile)), true)) }
+                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createDeleteRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true)), "trash: deleted 1 item for good") }
+                    else mediaConfirm(trashQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile)), true), "trash: moved 1 item") }
                 },
                 trashed = trashed,
                 foreign = foreign,
-                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false)) } },
+                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false), "trash: restored 1 item") } },
                 menuItems = if (trashed || vault || foreign) emptyList() else if (tile.duration != null) buildList {
                     // a video: the photo menu minus Edit in… and Use as…, which need a still photo (mockup "Video, More")
                     add(MenuItem(R.drawable.ic_refresh, "Loop", checked = loop) { loop = !loop })
@@ -704,7 +709,7 @@ fun Viewer(
                 vaultAsking = false
                 scope.launch {
                     val item = VaultStore.item(context, tile.id) ?: return@launch
-                    runCatching { VaultStore.delete(context, listOf(item)) }
+                    runCatching { VaultStore.delete(context, listOf(item)) }.onFailure { AppLog.w("vault: delete failed", it) }
                     vaultLeaving(tile.id)
                 }
             }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
