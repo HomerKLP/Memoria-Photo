@@ -190,6 +190,7 @@ fun CategoriesContent(categories: List<Category>?, onBack: () -> Unit = {}, onOp
     LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Categories", categories?.let { if (it.size == 1) "1 category" else "${it.size} categories" }, onBack = onBack)
+        SectionHead("In your photos", hint = "Hold and drag to reorder")
         LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.testTag("categoriesGrid"), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

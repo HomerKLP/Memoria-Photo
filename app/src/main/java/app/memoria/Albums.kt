@@ -181,7 +181,7 @@ fun AlbumsContent(albums: List<Album>?, onBack: () -> Unit = {}, onOpenAlbum: (L
     LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Albums", albums?.let { a -> "${a.size} albums · ${a.sumOf { it.tiles.size }} items" }, onBack = onBack)
-        SectionHead("On this device", hint = "Device folders")
+        SectionHead("On this device", hint = "Hold and drag to reorder")
         LazyVerticalGrid(
             GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -169,18 +169,22 @@ fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (I
             R.drawable.ic_pin, "No places yet",
             "Photos with a location show up here, by town. For new ones, turn on location in your camera app",
         )
-        else LazyVerticalGrid(
-            GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(order, key = { it.id }) { p ->
-                ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
-                    CoverTile(
-                        p.cover, p.name, "${p.tiles.size}",
-                        Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                            .lift(lifted, RoundedCornerShape(12.dp))
-                            .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
-                    )
+        else {
+            // shown while loading too, so the grid never moves down under it
+            SectionHead("Towns", hint = "Hold and drag to reorder")
+            LazyVerticalGrid(
+                GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(order, key = { it.id }) { p ->
+                    ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                        CoverTile(
+                            p.cover, p.name, "${p.tiles.size}",
+                            Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                                .lift(lifted, RoundedCornerShape(12.dp))
+                                .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
+                        )
+                    }
                 }
             }
         }

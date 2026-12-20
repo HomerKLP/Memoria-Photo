@@ -1217,6 +1217,16 @@ class LayoutJumpTest {
         assertSame("On this device", headerBefore, rule.onNodeWithText("On this device").top())
     }
 
+    /** Places: the cover grid loads after the bar; the "Towns" heading must not move. */
+    @Test fun places_loadingToLoaded_headerStaysPut() {
+        var places by mutableStateOf<List<Place>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+
+        val headerBefore = rule.onNodeWithText("Towns").top()
+        rule.runOnIdle { places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 3))) }
+        assertSame("Towns", headerBefore, rule.onNodeWithText("Towns").top())
+    }
+
     /** Places: loaded and empty, the empty state takes the grid's place; the bar and its subtitle must not move. */
     @Test fun places_loadingToEmpty_keepsBarAndEmptyStateInPlace() {
         var places by mutableStateOf<List<Place>?>(null)
@@ -1240,14 +1250,16 @@ class LayoutJumpTest {
         assertEquals("menu right edge", 8f, (screen - rule.onNodeWithText("Photos").getUnclippedBoundsInRoot().right).value, 1f)
     }
 
-    /** Categories: the cover grid loads after the bar; the title must not move. */
+    /** Categories: the cover grid loads after the bar; the title and the "In your photos" heading must not move. */
     @Test fun categories_loadingToLoaded_titleStaysPut() {
         var categories by mutableStateOf<List<Category>?>(null)
         rule.setContent { MemoriaTheme { Surface { CategoriesContent(categories) } } }
 
         val titleBefore = rule.onNodeWithText("Categories").top()
+        val headerBefore = rule.onNodeWithText("In your photos").top()
         rule.runOnIdle { categories = listOf(Category("pet", "Pets", emptyList(), tile(1), albumTiles(1, 5)), Category("food", "Food", emptyList(), tile(2), albumTiles(2, 3))) }
         assertSame("title", titleBefore, rule.onNodeWithText("Categories").top())
+        assertSame("In your photos", headerBefore, rule.onNodeWithText("In your photos").top())
     }
 
     /** Albums: alone in the grid while loading, the New album tile would slide from the first slot to the last. */

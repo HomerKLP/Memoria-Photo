@@ -668,7 +668,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Library: models card built: it shows when models are missing, downloading or stopped, opens Settings, and fades and collapses in 150 ms when scanning starts (<a href="#library-missing">Library</a>).</p>
+  <p class="latest">Albums, Places and Categories: the heading's right side says "Hold and drag to reorder"; Places and Categories gained a heading (<a href="#albums-all">Albums</a>, <a href="#places-all">Places</a>, <a href="#categories-all">Categories</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1823,12 +1823,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Albums</b><span>12 albums · 3,880 items</span></div>
         </div>
         <div class="scroll">
-          <div class="head"><h3>On this device</h3><span class="hint">Device folders</span></div>
+          <div class="head"><h3>On this device</h3><span class="hint">Hold and drag to reorder</span></div>
           <div class="places all" id="album-grid"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover. Long press and drag a tile to move it, like People: it lifts and the order is saved on drop. New album stays last.</figcaption>
+      <figcaption>Albums: phone folders and albums you make. Name and count sit on the cover. Hold and drag a tile to move it, like People: it lifts and the order is saved on drop. The heading says so on the right. New album stays last.</figcaption>
     </figure>
     <figure id="album">
       <div class="phone has-slider">
@@ -1976,11 +1976,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Places</b><span>12 places · 1,108 photos</span></div>
         </div>
         <div class="scroll">
+          <div class="head"><h3>Towns</h3><span class="hint">Hold and drag to reorder</span></div>
           <div class="places all" id="place-grid"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Places: one tile per town, most photos first until you move one. Long press and drag, like Albums. Town names come from GPS and a town list in the app.</figcaption>
+      <figcaption>Places: one tile per town, most photos first until you move one. Hold and drag, like Albums; the heading says so. Town names come from GPS and a town list in the app.</figcaption>
     </figure>
     <figure id="place">
       <div class="phone">
@@ -2041,11 +2042,12 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="title"><b>Categories</b><span>12 categories</span></div>
         </div>
         <div class="scroll">
+          <div class="head"><h3>In your photos</h3><span class="hint">Hold and drag to reorder</span></div>
           <div class="places all" id="category-grid"></div>
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Categories: one tile per category, most photos first until you move one. Long press and drag, like Albums. The cover is the photo the tagger is surest of.</figcaption>
+      <figcaption>Categories: one tile per category, most photos first until you move one. Hold and drag, like Albums; the heading says so. The cover is the photo the tagger is surest of.</figcaption>
     </figure>
     <figure id="category">
       <div class="phone">
