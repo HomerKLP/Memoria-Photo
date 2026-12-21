@@ -621,7 +621,8 @@ fun Viewer(
                 foreign = foreign,
                 onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false), "trash: restored 1 item") } },
                 menuItems = if (trashed || vault || foreign) emptyList() else if (tile.duration != null) buildList {
-                    // a video: the photo menu minus Edit in… and Use as…, which need a still photo (mockup "Video, More")
+                    // a video: the photo menu minus Use as…, which needs a still photo (mockup "Video, More")
+                    add(MenuItem(R.drawable.ic_edit, "Edit in…") { editedIn = true; editIn(context, tile) })
                     add(MenuItem(R.drawable.ic_refresh, "Loop", checked = loop) { loop = !loop })
                     add(MenuItem(R.drawable.ic_play, "Open in the phone's player") { openInPlayer(context, tile) })
                     if (showInAlbum && onShowInAlbum != null) add(MenuItem(R.drawable.ic_folder, "Show in album") { onShowInAlbum(tile) })

@@ -64,6 +64,13 @@ Fix ideas: wait for the phone (the user's call, no self-check at load). If one c
 - Why: `pickCovers` runs before the tag scores load, then again with them.
 - Fix ideas (later, not this release): save the latest month's pick (or the scores) locally and refresh it after every index run, so the opener has the real cover on the first frame; or wait for the scores and show a blank opener until then.
 
+## Sideways, the video More menu runs off the bottom
+
+The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp and holds 7 items with 2 dividers (410 dp), so the disabled Compress video is cut off. Before Edit in… (2026-12-21) it was 362 dp, already 2 dp over.
+
+- Steps: open a video, turn the phone, tap More.
+- Fix ideas: let `Menu` (`Ui.kt`) scroll when it does not fit, or drop Compress video until it is built.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.

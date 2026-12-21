@@ -684,7 +684,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Dev tools: logs and numbers in JetBrains Mono, so columns line up; log messages wrap under themselves, warnings in red (<a href="#devtools-log">Dev tools</a>).</p>
+  <p class="latest">Video, More: Edit in… on top, like the photo menu; it hands the video to an editor app (<a href="#player-more">Video, More</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1370,6 +1370,7 @@ figure.land { width: calc(760px * var(--z)); }
     <figure id="player-more">
       <div class="phone dark viewer video" id="player-more-phone">
         <div class="menu" role="menu">
+          <button class="mi" role="menuitem"><svg class="i"><use href="#i-edit"/></svg>Edit in…</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-refresh"/></svg>Loop</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-play"/></svg>Open in the phone's player</button>
           <button class="mi" role="menuitem"><svg class="i"><use href="#i-folder"/></svg>Show in album</button>
@@ -1380,7 +1381,7 @@ figure.land { width: calc(760px * var(--z)); }
           <button class="mi off" role="menuitem" aria-disabled="true"><svg class="i"><use href="#i-video"/></svg>Compress video</button>
         </div>
       </div>
-      <figcaption>Video, More: the photo menu without Edit in… and Use as…, plus Loop and Open in the phone's player.</figcaption>
+      <figcaption>Video, More: the photo menu without Use as…, plus Loop and Open in the phone's player. Edit in… hands the video to an editor app.</figcaption>
     </figure>
     <figure id="player-landscape" class="land">
       <div class="phone dark viewer video land">
