@@ -108,11 +108,20 @@ class PeriodsTest {
         assertEquals(3, pickCovers(tiles, emptyMap(), mapOf(1L to vec(0.0))).size)
     }
 
-    @Test fun coverPool_isTheBest12_andPoolIdsCoverEveryMonthAndYear() {
+    @Test fun covers_aPhotoWithNoSubject_waitsForTheOnesWithOne_butTheBestAndAFavoriteDoNot() {
+        val s = scores(1L to mapOf("nice" to 0.9f), 2L to mapOf("nice" to 0.8f), 3L to mapOf("nice" to 0.7f, "city" to 0.1f), 4L to mapOf("nice" to 0.6f, "portrait" to 0.1f))
+        val tiles = (1L..4L).map { tile(it) }
+        assertEquals(listOf(1L, 3L, 4L), ids(pickCovers(tiles, s))) // 1 is the best, so it stays first
+        val s2 = s + (1L to mapOf("nice" to 0.9f, "food" to 0.1f))
+        assertEquals(listOf(1L, 2L, 3L), ids(pickCovers(tiles.map { if (it.id <= 2) it.copy(favorite = true) else it }, s2)))
+        assertEquals(listOf(1L, 3L, 2L), ids(pickCovers(tiles.take(3), s2))) // no third subject: the photo without one fills
+    }
+
+    @Test fun coverPool_isTheBest24_andPoolIdsCoverEveryMonthAndYear() {
         val tiles = (1L..30L).map { tile(it, date = it) }
-        assertEquals((30L downTo 19L).toList(), ids(coverPool(tiles, emptyMap()))) // no scores: the newest 12
+        assertEquals((30L downTo 7L).toList(), ids(coverPool(tiles, emptyMap()))) // no scores: the newest 24
         val items: List<TimelineItem> = listOf(Header("m1", "x", true)) + tiles.map { it.copy(date = day(2026, 10, 1) + it.id) }
-        assertEquals(12, coverPoolIds(items, emptyMap()).size) // one month, one year: the same 12
+        assertEquals(24, coverPoolIds(items, emptyMap()).size) // one month, one year: the same 24
     }
 
     @Test fun covers_aMonthWithTwoPhotos_hasTwo() {

@@ -88,6 +88,31 @@ TAGS = {
 # it keeps, no category; the place's best-scoring photo wins. COVER_TRIES is the set the picks sheets compare.
 COVER = ['a photo of a beautiful place']
 COVER_TRIES = ['a beautiful travel photo', 'a scenic landscape photo', 'a photo of a beautiful place']
+# Junk lines: a photo above one's cutoff is a cover only when there is nothing better. Not categories. One entry each, a mean of
+# them blurs. Cutoffs set by eye on the debug app's vectors, and why not "a blurry photo": docs/tagger.md, "Cover lines".
+JUNK = {
+    'a solid color image': 0.10,  # black, grey and white shots, a finger over the lens
+    'a plain wall': 0.11,
+    'a photo of a computer screen': 0.12,
+    'a photo of a TV screen': 0.11,
+    'a screenshot of a phone screen': 0.108,
+    'a photo of a document': 0.09,
+    'a passport or an ID card': 0.11,
+    'a whiteboard with writing': 0.07,
+    'a serial number on a device': 0.10,
+    'a product label': 0.085,
+    'a photo of a product in a store': 0.092,
+    'a cardboard box': 0.087,
+    'a close-up of skin': 0.115,
+}
+# Themes for the covers' variety, where no shipped tag tells: like JUNK, one entry a line, not categories. Cutoff: the mean + 2
+# standard deviations over the debug app's good photos; a weaker match is close to random (docs/tagger.md, "Cover lines").
+THEMES = {
+    'city': {'a beautiful city view': 0.09, 'an interesting building': 0.093},
+    'nature': {'a beautiful landscape': 0.079, 'a river or a lake': 0.07, 'a park with trees': 0.084},
+    'friends': {'a happy moment with friends': 0.094, 'a family photo': 0.082},
+    'portrait': {'a portrait of a smiling person': 0.092, 'a person posing in front of a view': 0.101},
+}
 DEV = 'mps' if torch.backends.mps.is_available() else 'cpu'
 
 
@@ -357,6 +382,9 @@ def export(target):
     cv = text_vectors('siglip2_b16_app', COVER).mean(axis=0)
     out.append({'id': 'nice', 'name': 'Beautiful places', 'words': [], 'cutoff': -1.0,  # not a category: the prompt that picks a Place cover
                 'vector': [round(float(x), 6) for x in cv / np.linalg.norm(cv)]})
+    for tag, name, lines in [('junk', 'Not a cover', JUNK)] + [(t, t.capitalize(), lines) for t, lines in THEMES.items()]:
+        out += [{'id': tag, 'name': name, 'words': [], 'cutoff': cut, 'vector': [round(float(x), 6) for x in line]}
+                for cut, line in zip(lines.values(), text_vectors('siglip2_b16_app', list(lines)))]
     dst = ROOT / 'app/src/main/assets/tags.json'
     dst.write_text(json.dumps({'model': 1, 'tags': out}))  # model: Tagger.VERSION these cutoffs were set for
     print(f'{dst}: {dst.stat().st_size >> 10} KB')
