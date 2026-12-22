@@ -8,6 +8,7 @@ What Memoria uses that others made. Memoria itself is GPL-3.0 (`LICENSE`).
 |---|---|---|
 | [GeoNames](https://www.geonames.org) | Offline town names (`assets/towns.tsv`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Onest](https://github.com/googlefonts/onest) | All text | [SIL OFL 1.1](https://openfontlicense.org) |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (subset: Latin and Cyrillic) | Logs in Dev tools | [SIL OFL 1.1](https://openfontlicense.org) |
 | [LiteRT](https://github.com/google-ai-edge/LiteRT) (`litert`, `litert-gpu`) | Runs the models | Apache 2.0 |
 | AndroidX (Room, WorkManager, Activity, Profile Installer), Jetpack Compose, Material 3 and Material icons | App code and UI | Apache 2.0 |
 | Kotlin | Language and runtime | Apache 2.0 |

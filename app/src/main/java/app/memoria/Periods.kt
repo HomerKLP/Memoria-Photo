@@ -81,14 +81,14 @@ var photosZoom by mutableStateOf(ZoomLevel.Days)
 /** One month or year tile: its name, how many photos it holds, and the 3 photos that stand for it. */
 class Period(val key: String, val year: Int, val name: String, val count: Int, val covers: List<Tile>)
 
-// a document or a meme is a poor face for a month, and so is a file that is not a [Tile.real] photo; a video comes after the photos. They cover a month only when it has nothing better
-private val notCovers = setOf("document", "meme")
+// a document, a meme or junk ([JUNK_TAG]) is a poor face for a month, and so is a file that is not a [Tile.real] photo; a video comes after the photos. They cover a month only when it has nothing better
+private val notCovers = setOf("document", "meme", JUNK_TAG)
 
 // two photos this alike (cosine of the tagger's vectors) are twins: a burst or a retake. 0.96 for a pair 9 s apart, 0.5 to 0.86 for the others of that month.
 private const val TWIN = 0.9f
 
-// a month or a year picks its covers from its best 12, so only 12 vectors are read per group
-private const val COVER_POOL = 12
+// a month or a year picks its covers from its best 24, so only 24 vectors are read per group. With 12, a third fewer months get 3 different subjects.
+private const val COVER_POOL = 24
 
 private fun Tile.tier(scores: Map<Long, Map<String, Float>>) =
     (if (!real || scores[id].orEmpty().keys.any { it in notCovers }) 2 else 0) + (if (duration != null) 1 else 0)
@@ -103,7 +103,8 @@ fun coverPool(tiles: List<Tile>, scores: Map<Long, Map<String, Float>>): List<Ti
 
 /**
  * The 3 covers, from the [coverPool]. The best is the first; each next one is the best left that shares no subject tag (selfie, food,
- * pet...) with the covers so far, so a month is not 3 shots of one thing. A lower tier is used only when the ones above run out, and a
+ * city...) with the covers so far, so a month is not 3 shots of one thing. A photo with no subject tag waits for the ones that have
+ * one, unless it is a favorite. A lower tier is used only when the ones above run out, and a
  * photo that is a twin of a cover ([vectors]: photo id to tagger vector) never is, so a month of twins has fewer covers.
  * [scores]: photo id to tag id to score.
  */
@@ -115,9 +116,10 @@ fun pickCovers(tiles: List<Tile>, scores: Map<Long, Map<String, Float>>, vectors
         return picked.any { p -> vectors[p.id]?.let { dot(v, it) >= TWIN } == true }
     }
     for (tier in coverPool(tiles, scores).groupBy { it.tier(scores) }.values) {
-        for (t in tier) {
-            if (picked.size == 3) break
-            val subject = scores[t.id].orEmpty().keys.filter { it != COVER_TAG }.ifEmpty { listOf("") } // a photo with no tag is its own subject
+        for (untagged in listOf(false, true)) for (t in tier) {
+            val tags = scores[t.id].orEmpty().keys - COVER_TAG
+            if (picked.size == 3 || t in picked || tags.isEmpty() && !untagged && !t.favorite && picked.isNotEmpty()) continue
+            val subject = tags.ifEmpty { setOf("") } // a photo with no tag is its own subject
             if (subject.none { it in used } && !twin(t)) { picked += t; used += subject }
         }
         for (t in tier) if (picked.size < 3 && t !in picked && !twin(t)) picked += t

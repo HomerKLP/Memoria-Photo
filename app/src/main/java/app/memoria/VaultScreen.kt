@@ -362,7 +362,7 @@ fun LockedScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _
             val picked = items.filter { it.id in selected }
             selected = emptySet()
             scope.launch {
-                runCatching { VaultStore.delete(context, picked) }
+                runCatching { VaultStore.delete(context, picked) }.onFailure { AppLog.w("vault: delete of ${picked.size} items failed", it) }
                 reload++
                 viewerEdits++
             }

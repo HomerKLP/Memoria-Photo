@@ -205,6 +205,7 @@ internal fun editIn(context: Context, tile: Tile) {
     val type = context.contentResolver.getType(tile.uri) ?: "*/*"
     val edit = Intent(Intent.ACTION_EDIT).setDataAndType(tile.uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { context.startActivity(Intent.createChooser(edit, null)) }
+        .onSuccess { AppLog.i("viewer: edit in opened") }.onFailure { AppLog.w("viewer: edit in failed", it) }
 }
 
 /** More > Use as…: set as wallpaper / contact photo through Android's chooser. */
@@ -213,6 +214,7 @@ internal fun useAs(context: Context, tile: Tile) {
     val use = Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(tile.uri, type)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra("mimeType", type)
     runCatching { context.startActivity(Intent.createChooser(use, null)) }
+        .onSuccess { AppLog.i("viewer: use as opened") }.onFailure { AppLog.w("viewer: use as failed", it) }
 }
 
 /** More > Open in the phone's player, and the way out of a file our decoder refuses (mockup "Video, cannot play"). */
@@ -222,7 +224,7 @@ internal fun openInPlayer(context: Context, tile: Tile) {
     // a chooser without our own viewer: Memoria takes ACTION_VIEW too, and would open the file it just refused
     val choose = Intent.createChooser(view, null)
         .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, ViewActivity::class.java)))
-    runCatching { context.startActivity(choose) }
+    runCatching { context.startActivity(choose) }.onFailure { AppLog.w("viewer: open in player failed", it) }
 }
 
 /** m:ss like every player: "1:24 / 3:10" in the mockup "Video, playing". */

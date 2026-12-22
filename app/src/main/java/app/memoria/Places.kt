@@ -1,7 +1,7 @@
 package app.memoria
 
 import android.content.Context
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
@@ -94,9 +94,9 @@ fun photoGps(context: Context, uri: Uri): Pair<Double, Double>? =
 
 /** GPS from [exif], null if it has none. */
 fun photoGps(exif: ExifInterface): Pair<Double, Double>? {
-    val ll = FloatArray(2)
-    if (!exif.getLatLong(ll) || ll[0] == 0f && ll[1] == 0f) return null // some cameras write 0,0 when they have no GPS
-    return ll[0].toDouble() to ll[1].toDouble()
+    val ll = exif.latLong ?: return null
+    if (ll[0] == 0.0 && ll[1] == 0.0) return null // some cameras write 0,0 when they have no GPS
+    return ll[0] to ll[1]
 }
 
 /** A town and its photos, newest first. [cover] is the photo the tagger finds most like a nice place, else the newest. */
@@ -169,18 +169,22 @@ fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (I
             R.drawable.ic_pin, "No places yet",
             "Photos with a location show up here, by town. For new ones, turn on location in your camera app",
         )
-        else LazyVerticalGrid(
-            GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(order, key = { it.id }) { p ->
-                ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
-                    CoverTile(
-                        p.cover, p.name, "${p.tiles.size}",
-                        Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                            .lift(lifted, RoundedCornerShape(12.dp))
-                            .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
-                    )
+        else {
+            // shown while loading too, so the grid never moves down under it
+            SectionHead("Towns", hint = "Hold and drag to reorder")
+            LazyVerticalGrid(
+                GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(order, key = { it.id }) { p ->
+                    ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                        CoverTile(
+                            p.cover, p.name, "${p.tiles.size}",
+                            Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                                .lift(lifted, RoundedCornerShape(12.dp))
+                                .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
+                        )
+                    }
                 }
             }
         }

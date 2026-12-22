@@ -73,7 +73,7 @@ class LayoutJumpTest {
 
     /** The tab screen's bottom bar as MainActivity builds it: four actions in the Select bar. */
     @androidx.compose.runtime.Composable
-    private fun bottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
+    private fun TestBottomBar(selecting: Boolean) = Box(Modifier.fillMaxSize()) {
         BottomBar(
             selecting,
             selectBar = { SelectBar(favorite = false, onShare = {}, onFavorite = {}, onDelete = {}, onLock = {}, modifier = Modifier.testTag("selectBar")) },
@@ -277,9 +277,30 @@ class LayoutJumpTest {
         var numbers by mutableStateOf<DevNumbers?>(null)
         rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = numbers, log = "Index SUCCEEDED") } } }
 
-        val logBefore = rule.onNodeWithText("Log").top()
+        val logBefore = rule.onNodeWithText("LOG").top()
         rule.runOnIdle { numbers = DevNumbers(1402, 180, 124, 2870, 685, 9, 33, 2, 1480, 226) }
-        assertSame("Log head", logBefore, rule.onNodeWithText("Log").top())
+        assertSame("Log head", logBefore, rule.onNodeWithText("LOG").top())
+    }
+
+    /** The log window has a fixed height: 50 new lines scroll inside it. */
+    @Test fun devTools_logTail_windowKeepsItsHeight() {
+        var log by mutableStateOf("")
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = log) } } }
+
+        val before = rule.onNodeWithTag("devLog").getUnclippedBoundsInRoot()
+        rule.runOnIdle { log = (1..50).joinToString("\n") { "00:13:$it I line $it" } }
+        assertEquals("log window", before, rule.onNodeWithTag("devLog").getUnclippedBoundsInRoot())
+    }
+
+    /** Delete models changes the row's second line only, so Index below it stays. */
+    @Test fun devTools_modelsDeleted_rowsStayPut() {
+        var models by mutableStateOf(Models.TOTAL)
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "", models = models) } } }
+
+        val folderBefore = rule.onNodeWithText("Index test folder").top()
+        rule.runOnIdle { models = 0L }
+        rule.onNodeWithText("No models on this phone").assertExists()
+        assertSame("Index test folder", folderBefore, rule.onNodeWithText("Index test folder").top())
     }
 
     @Test fun devTools_busy_rowsStayPut() {
@@ -298,11 +319,11 @@ class LayoutJumpTest {
         var media by mutableStateOf<MediaCheckState?>(null)
         rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "", media = media) } } }
 
-        val numbersBefore = rule.onNodeWithText("Numbers").top()
+        val numbersBefore = rule.onNodeWithText("NUMBERS").top()
         rule.runOnIdle { media = MediaCheckState(23, 55) }
-        assertSame("Numbers head while checking", numbersBefore, rule.onNodeWithText("Numbers").top())
+        assertSame("Numbers head while checking", numbersBefore, rule.onNodeWithText("NUMBERS").top())
         rule.runOnIdle { media = MediaCheckState(55, 55, MediaCheckReport(listOf(MediaCheckResult("a.mp4", "fail")), emptyList(), 61_000)) }
-        assertSame("Numbers head after the result", numbersBefore, rule.onNodeWithText("Numbers").top())
+        assertSame("Numbers head after the result", numbersBefore, rule.onNodeWithText("NUMBERS").top())
     }
 
     @Test fun library_emptyToPeople_peopleRowStaysSameHeight() {
@@ -1023,7 +1044,7 @@ class LayoutJumpTest {
     /** The tabs fade out under the taller Select bar: while both show, the tabs must not move up. */
     @Test fun bottomBar_startSelecting_tabsStayPut() {
         var selecting by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+        rule.setContent { MemoriaTheme { Surface { TestBottomBar(selecting) } } }
 
         val before = rule.onNodeWithTag("tabs").bottom()
         rule.mainClock.autoAdvance = false
@@ -1036,7 +1057,7 @@ class LayoutJumpTest {
     /** Select mode ends: the tabs fade in while the taller Select bar fades out, and must not drop when it is gone. */
     @Test fun bottomBar_cancelSelecting_tabsStayPut() {
         var selecting by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { bottomBar(selecting) } } }
+        rule.setContent { MemoriaTheme { Surface { TestBottomBar(selecting) } } }
 
         val before = rule.onNodeWithTag("tabs").bottom()
         rule.runOnUiThread { selecting = true }
@@ -1217,6 +1238,16 @@ class LayoutJumpTest {
         assertSame("On this device", headerBefore, rule.onNodeWithText("On this device").top())
     }
 
+    /** Places: the cover grid loads after the bar; the "Towns" heading must not move. */
+    @Test fun places_loadingToLoaded_headerStaysPut() {
+        var places by mutableStateOf<List<Place>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+
+        val headerBefore = rule.onNodeWithText("Towns").top()
+        rule.runOnIdle { places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 3))) }
+        assertSame("Towns", headerBefore, rule.onNodeWithText("Towns").top())
+    }
+
     /** Places: loaded and empty, the empty state takes the grid's place; the bar and its subtitle must not move. */
     @Test fun places_loadingToEmpty_keepsBarAndEmptyStateInPlace() {
         var places by mutableStateOf<List<Place>?>(null)
@@ -1240,14 +1271,16 @@ class LayoutJumpTest {
         assertEquals("menu right edge", 8f, (screen - rule.onNodeWithText("Photos").getUnclippedBoundsInRoot().right).value, 1f)
     }
 
-    /** Categories: the cover grid loads after the bar; the title must not move. */
+    /** Categories: the cover grid loads after the bar; the title and the "In your photos" heading must not move. */
     @Test fun categories_loadingToLoaded_titleStaysPut() {
         var categories by mutableStateOf<List<Category>?>(null)
         rule.setContent { MemoriaTheme { Surface { CategoriesContent(categories) } } }
 
         val titleBefore = rule.onNodeWithText("Categories").top()
+        val headerBefore = rule.onNodeWithText("In your photos").top()
         rule.runOnIdle { categories = listOf(Category("pet", "Pets", emptyList(), tile(1), albumTiles(1, 5)), Category("food", "Food", emptyList(), tile(2), albumTiles(2, 3))) }
         assertSame("title", titleBefore, rule.onNodeWithText("Categories").top())
+        assertSame("In your photos", headerBefore, rule.onNodeWithText("In your photos").top())
     }
 
     /** Albums: alone in the grid while loading, the New album tile would slide from the first slot to the last. */

@@ -18,8 +18,8 @@ android {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.23.0"
+        versionCode = 28
+        versionName = "0.23.1"
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -65,6 +65,16 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+    lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        // arm64 only on purpose: phones and the Mac emulator (ndk abiFilters)
+        disable += "ChromeOsAbiSupport"
+        // style hint only: KTX would touch 15 files for no behavior change
+        disable += "UseKtx"
+        // new releases change these messages, so CI would fail with no code change
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+    }
 }
 
 ksp {
@@ -105,6 +115,8 @@ dependencies {
     implementation("androidx.work:work-runtime:2.12.0")
     // the fingerprint / phone PIN sheet for the locked folder
     implementation("androidx.biometric:biometric:1.4.0-rc01")
+    // EXIF reads: more tags and bug fixes than the platform ExifInterface
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
     // the video player: hardware decode through the platform's MediaCodec, our own minimal controls
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     // Installs baseline profiles (ours and the ones Compose/AndroidX ship) on first run

@@ -220,6 +220,15 @@ class VideoFileTest {
         rule.onNodeWithContentDescription("Play").assertDoesNotExist() // the card replaces the player line
     }
 
+    /** Video, More starts with Edit in…, like a photo's (mockup "Video, More"). */
+    @Test fun videoMore_hasEditIn() {
+        val tile = clipTile("videos/video_land.mp4")
+        rule.setContent { MemoriaTheme { Viewer(tile.id, listOf(tile), onBack = {}) } }
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Edit in…").assertIsDisplayed()
+        rule.onNodeWithText("Loop").assertIsDisplayed()
+    }
+
     /**
      * A neighbour video keeps its own shape: the player's size was handed to every page, so a portrait clip
      * next to a playing landscape one slid in as a small landscape box, then jumped (2026-11-13).

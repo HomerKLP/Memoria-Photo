@@ -118,30 +118,32 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     HelpRecognizeContent(
         current, at, q?.size, skipped, onBack,
         onSkip = { skipped++; pos = at + 1 },
-        onNo = { face, person -> answer(mapOf(face.id to null)) { removeTag(db, face, person) } },
+        onNo = { face, person -> answer(mapOf(face.id to null)) { removeTag(db, face, person); AppLog.i("recognize: no, face ${face.id} is not ${person.id}") } },
         onYes = { face, person ->
             val twinFaces = person.twinsOf(face)
             val twins = twinFaces.map { it.id }
             done += twins
             answer(twinFaces.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) {
                 dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins)
+                AppLog.i("recognize: yes, face ${face.id} is ${person.id}, ${twins.size} look-alikes settled")
             }
         },
         onSomeoneElse = { picking = true },
-        onNotFace = { face -> answer(mapOf(face.id to null)) { dao.notFace(face.id) } },
+        onNotFace = { face -> answer(mapOf(face.id to null)) { dao.notFace(face.id); AppLog.i("recognize: face ${face.id} is not a face") } },
     )
     if (picking && current != null) {
         val (face, person) = current
         WhoIsThisSheet(
             face, person, people.orEmpty() + added,
             onDismiss = { picking = false },
-            onPick = { to -> picking = false; answer(mapOf(face.id to null)) { moveFace(db, face, person, to) } },
+            onPick = { to -> picking = false; answer(mapOf(face.id to null)) { moveFace(db, face, person, to); AppLog.i("recognize: face ${face.id} moved from ${person.id} to ${to.id}") } },
         ) { name ->
             picking = false
             settle(mapOf(face.id to null))
             pos = at + 1
             scope.launch {
                 val id = withContext(Dispatchers.IO + NonCancellable) { newPerson(db, face, person, name) }
+                AppLog.i("recognize: face ${face.id} became new person $id")
                 added = added + Person(listOf(face), face, id, name)
             }
         }
@@ -381,7 +383,7 @@ private fun FacePhoto(face: FaceVec) {
                 }.turnedBy(turn)
                 // boxes are in index pixels: the photo with its longest side capped at 4096 (loadPhoto)
                 bitmap.asImageBitmap() to max(bitmap.width, bitmap.height).toFloat() / min(side, 4096)
-            }.getOrNull()
+            }.onFailure { AppLog.w("recognize: photo ${face.photoId} failed", it) }.getOrNull()
         }
     }
     Canvas(

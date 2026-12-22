@@ -1,5 +1,6 @@
 package app.memoria
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
@@ -55,7 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -105,6 +106,7 @@ internal fun viewerUp(width: Int, height: Int, overlap: Float): Float =
 /** Full-screen photos, swipe sideways for the next one. Opens on the tile with id start. */
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class]) // the player's scrubbing mode
 @Composable
+@SuppressLint("SourceLockedOrientationActivity") // the app is portrait; the viewer turns itself only while open
 fun Viewer(
     start: Long, tiles: List<Tile>, onBack: () -> Unit, showInAlbum: Boolean = true,
     onShowInAlbum: ((Tile) -> Unit)? = null, // null: no album screen to open (another app opened the viewer)
@@ -138,11 +140,11 @@ fun Viewer(
     var holding by remember { mutableStateOf(false) } // 2x while a finger is down
     var motionClip by remember { mutableStateOf<Long?>(null) } // the motion photo whose clip the player holds, paused
     var motionPlaying by remember { mutableStateOf(false) } // its clip plays while a finger is down
-    var videoAspect by remember { mutableStateOf(0f) } // the held video's own width / height: a TextureView stretches without it
+    var videoAspect by remember { mutableFloatStateOf(0f) } // the held video's own width / height: a TextureView stretches without it
     var hdr by remember { mutableStateOf(false) } // the held video is HLG or PQ (Dolby Vision from a phone is HLG underneath)
     // The video the player holds: only its page draws the video, and a nudged page never restarts it
     var prepared by remember { mutableStateOf<Long?>(null) }
-    var pill by remember { mutableStateOf(0) } // +5 s / −5 s, on the half that was tapped
+    var pill by remember { mutableIntStateOf(0) } // +5 s / −5 s, on the half that was tapped
     var touched by remember { mutableIntStateOf(0) } // any finger on the viewer restarts the controls' 2 s fade
     var menuOpen by remember { mutableStateOf(false) }
     DisposableEffect(player) {
@@ -222,7 +224,7 @@ fun Viewer(
     var closing by remember { mutableStateOf(false) }
     // The downward pull follows the finger and shrinks the photo, then springs back or closes
     val dragY = remember { Animatable(0f) }
-    val screenH = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenH = LocalWindowInfo.current.containerSize.height.toFloat()
     var view by remember { mutableStateOf(IntSize.Zero) } // the window, for the sideways layout below
     // Sideways the grid under the viewer is laid out sideways too, and the app never shows that: there the
     // backdrop stays black, and a close turns the window upright under it before the grid fades in.
@@ -414,22 +416,24 @@ fun Viewer(
     var pending by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         pending?.let { (id, favorite) ->
-            if (result.resultCode == Activity.RESULT_OK) { favorites[id] = favorite; viewerEdits++ }
+            if (result.resultCode == Activity.RESULT_OK) { favorites[id] = favorite; viewerEdits++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for 1 item") }
+            else AppLog.i("favorites: Android said no")
             pending = null
         }
     }
     val favorite = favorites[tile.id] ?: tile.favorite
     // Trash: Android asks the user, then the next photo slides in. In the trash, Restore and Delete for good
-    var leaving by remember { mutableStateOf<Long?>(null) }
+    var leaving by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val leaveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        leaving?.let { id ->
-            if (result.resultCode == Activity.RESULT_OK) { list = list.filterNot { it.id == id }; forgetTiles(setOf(id)); viewerEdits++ }
+        leaving?.let { (id, done) ->
+            if (result.resultCode == Activity.RESULT_OK) { list = list.filterNot { it.id == id }; forgetTiles(setOf(id)); viewerEdits++; AppLog.i(done) }
+            else AppLog.i("viewer: Android said no")
             leaving = null
         }
     }
     val mediaConfirm = rememberMediaConfirm()
-    fun askLeave(id: Long, request: PendingIntent) {
-        leaving = id
+    fun askLeave(id: Long, request: PendingIntent, done: String) {
+        leaving = id to done
         leaveAsk.launch(IntentSenderRequest.Builder(request.intentSender).build())
     }
     // Move to album: the sheet picks a folder, Android asks for consent when the file belongs to another app.
@@ -451,13 +455,14 @@ fun Viewer(
     val moveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         movePending?.let { (id, path) ->
             if (result.resultCode == Activity.RESULT_OK) list.firstOrNull { it.id == id }
-                ?.let { runCatching { movePhoto(context, it, path) }.onSuccess { afterMove(id) } }
+                ?.let { runCatching { movePhoto(context, it, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure { AppLog.w("albums: move failed", it) } }
+            else AppLog.i("albums: Android said no to the move")
             movePending = null
         }
     }
     fun applyMove(id: Long, path: String) {
         val t = list.firstOrNull { it.id == id } ?: return
-        runCatching { movePhoto(context, t, path) }.onSuccess { afterMove(id) }.onFailure {
+        runCatching { movePhoto(context, t, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure {
             movePending = id to path
             val ask = MediaStore.createWriteRequest(context.contentResolver, withClips(context, listOf(t)))
             moveAsk.launch(IntentSenderRequest.Builder(ask.intentSender).build())
@@ -585,6 +590,7 @@ fun Viewer(
                         val send = Intent(Intent.ACTION_SEND).setType(context.contentResolver.getType(tile.uri))
                             .putExtra(Intent.EXTRA_STREAM, tile.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         context.startActivity(Intent.createChooser(send, null))
+                        AppLog.i("share: 1 item")
                     }
                 },
                 onFavorite = {
@@ -594,6 +600,7 @@ fun Viewer(
                         favorites[tile.id] = next
                         updateTiles(listOf(tile.copy(favorite = next)))
                         viewerEdits++
+                        AppLog.i("favorites: ${if (next) "on" else "off"} for 1 item")
                     } catch (e: SecurityException) {
                         // someone else's photo: Android asks the user once, then remembers
                         pending = tile.id to next
@@ -607,14 +614,15 @@ fun Viewer(
                 // in the trash the trash icon deletes for good; Restore puts the item back
                 onDelete = {
                     if (vault) vaultAsking = true
-                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createDeleteRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true))) }
-                    else mediaConfirm(trashQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile)), true)) }
+                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createDeleteRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true)), "trash: deleted 1 item for good") }
+                    else mediaConfirm(trashQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile)), true), "trash: moved 1 item") }
                 },
                 trashed = trashed,
                 foreign = foreign,
-                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false)) } },
+                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false), "trash: restored 1 item") } },
                 menuItems = if (trashed || vault || foreign) emptyList() else if (tile.duration != null) buildList {
-                    // a video: the photo menu minus Edit in… and Use as…, which need a still photo (mockup "Video, More")
+                    // a video: the photo menu minus Use as…, which needs a still photo (mockup "Video, More")
+                    add(MenuItem(R.drawable.ic_edit, "Edit in…") { editedIn = true; editIn(context, tile) })
                     add(MenuItem(R.drawable.ic_refresh, "Loop", checked = loop) { loop = !loop })
                     add(MenuItem(R.drawable.ic_play, "Open in the phone's player") { openInPlayer(context, tile) })
                     if (showInAlbum && onShowInAlbum != null) add(MenuItem(R.drawable.ic_folder, "Show in album") { onShowInAlbum(tile) })
@@ -702,7 +710,7 @@ fun Viewer(
                 vaultAsking = false
                 scope.launch {
                     val item = VaultStore.item(context, tile.id) ?: return@launch
-                    runCatching { VaultStore.delete(context, listOf(item)) }
+                    runCatching { VaultStore.delete(context, listOf(item)) }.onFailure { AppLog.w("vault: delete failed", it) }
                     vaultLeaving(tile.id)
                 }
             }) { Text("Delete", color = MaterialTheme.colorScheme.error) }

@@ -3,7 +3,7 @@ package app.memoria
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlin.math.roundToInt
 import android.Manifest
 import android.content.ContentValues
@@ -222,9 +222,10 @@ fun PhotosScreen(
     val mediaAsk = rememberMediaAsk()
     val askMedia = { if (!favoritesOnly && granted) mediaAsk() }
     // the face search notification, optional: asked once, after the photos dialog, so a no is never asked again
-    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askMedia() }
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AppLog.i("photos: notifications ${if (it) "allowed" else "denied"}"); askMedia() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = media.all(::has)
+        AppLog.i("photos: media permission ${if (granted) "granted" else "denied"}")
         // ponytail: a first dialog closed with Back reads as blocked too; Open settings still lets the user allow
         blocked = !granted && context.findActivity()?.let { a -> media.none(a::shouldShowRequestPermissionRationale) } == true
         if (!has(Manifest.permission.POST_NOTIFICATIONS)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else askMedia()
@@ -309,9 +310,9 @@ fun PhotosScreen(
         items = if (groupSimilar && clusters == null) null else items,
         grouped = grouped,
         groupSimilar = groupSimilar,
-        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply() },
+        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply(); AppLog.i("photos: group similar ${if (it) "on" else "off"}") },
         immersive = immersive,
-        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply() },
+        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply(); AppLog.i("photos: layout ${if (it) "immersive" else "classic"}") },
         granted = granted,
         blocked = blocked,
         onAsk = onAsk,
@@ -472,7 +473,7 @@ fun PhotosContent(
     val touch = remember { floatArrayOf(0.5f, 0.5f, 0f) }
     val gridTopPx = with(density) { gridTop.toPx() }
     val firstRowPx = with(density) { (gridTop + if (wall) 0.dp else monthHeadingHeight(below = 2.dp)).toPx() } // under the pinned month, if any
-    val tileHalfPx = with(density) { (LocalConfiguration.current.screenWidthDp / 6f).dp.toPx() }
+    val tileHalfPx = LocalWindowInfo.current.containerSize.width / 6f
     // a tap that changes the level: a pinch release without the finger (mockup "Motion", tap zoom). [to] is how far the grid
     // grows (above 1) or shrinks (below 1) before it settles; [center] zooms about the middle, for a tap that is not on the grid
     val tapZoom = { to: Float, center: Boolean, change: () -> Unit ->

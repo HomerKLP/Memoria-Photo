@@ -2,7 +2,7 @@ package app.memoria
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract

@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 
 /** Which photos a tag gets, its cover and the order. Robolectric: [Tile] needs a real Uri. */
 @RunWith(AndroidJUnit4::class)
@@ -58,6 +59,28 @@ class CategoriesTest {
         val tags = Tag.load(InstrumentationRegistry.getInstrumentation().targetContext)
         assertTrue(tags.isNotEmpty())
         assertTrue(tags.all { it.vector.size == 768 })
+    }
+
+    /** `junk_shots.tsv`: the tagger's vectors of made-up black, finger, grey and white shots, one a line. */
+    @Test fun emptyShots_areNeverACoverOrACategory_withTheShippedTags() {
+        val tags = Tag.load(InstrumentationRegistry.getInstrumentation().targetContext)
+        for (line in File("src/test/resources/junk_shots.tsv").readLines()) {
+            val (name, vector) = line.split('\t')
+            val rows = rows(tags, 1L to vector.split(' ').map { it.toFloat() }.toFloatArray()) + PhotoTagRow(2, 0, "nice 0.01")
+            val tiles = listOf(tile(1, 200), tile(2, 100)) // the empty shot is newer, and its raw score is higher
+            assertEquals(name, 2L, pickCovers(tiles, tagScores(rows)).first().id)
+            val town = tiles.map { PhotoRow(it.id, "p${it.id}", PhotoKind.camera, townId = 7, town = "Town") }
+            assertEquals(name, 2L, places(town, tiles, niceScores(rows)).single().cover?.id)
+            assertEquals(name, emptyList<String>(), categories(tags, rows, tiles).map { it.id })
+        }
+    }
+
+    @Test fun coverOnlyTags_areNoCategories() {
+        val tags = Tag.load(InstrumentationRegistry.getInstrumentation().targetContext)
+        val hits = tags.mapIndexed { i, t -> PhotoTagRow(i.toLong(), 0, "${t.id} 0.5") } // one photo for each line of the file
+        val shown = categories(tags, hits, tags.indices.map { tile(it.toLong()) }).map { it.id }
+        assertEquals(14, shown.size)
+        assertEquals(emptySet<String>(), shown.toSet() intersect setOf(COVER_TAG, JUNK_TAG, "city", "nature", "friends", "portrait"))
     }
 
     @Test fun petTag_fromBoxesWhenThereAreAny_coverIsTheSurestBox() {

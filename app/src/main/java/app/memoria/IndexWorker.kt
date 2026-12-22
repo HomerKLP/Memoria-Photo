@@ -1,5 +1,7 @@
 package app.memoria
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -147,6 +149,8 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val dao = Db.get(applicationContext).index()
         val testOnly = inputData.getBoolean("testOnly", false)
         if (!testOnly) AutoIndex.missed.set(false) // the list below sees every change made so far
+        // without access MediaStore lists only our own files, and every other photo would count as deleted
+        if (!testOnly && listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO).any { applicationContext.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) return Result.success()
         // a video is indexed like a photo from the start (kind video), but with no tagger and no catch-up pass; the test folder has no videos
         val all = if (testOnly) testPhotos(applicationContext) else libraryPhotos(applicationContext) + libraryVideos(applicationContext)
         val total = all.size

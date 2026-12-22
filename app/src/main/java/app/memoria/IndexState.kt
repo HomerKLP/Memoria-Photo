@@ -32,11 +32,14 @@ object IndexProgress {
     fun setSkipped(context: Context, bucket: Long, on: Boolean) {
         val ids = skipped(context).map { "$it" }.toSet()
         prefs(context).edit().putStringSet("skipped", if (on) ids + "$bucket" else ids - "$bucket").apply()
+        AppLog.i("albums: album $bucket ${if (on) "not indexed" else "indexed again"}")
     }
+    /** When the last run ended, for Dev tools; 0 before the first one. */
+    fun lastAt(context: Context) = prefs(context).getLong("last", 0L)
     /** Done: clears the run's base and start time, keeps the paused and scope flags. */
     fun finish(context: Context) {
         IndexSpeed.clear()
-        prefs(context).edit().remove("base").remove("started").remove("cooling").apply()
+        prefs(context).edit().remove("base").remove("started").remove("cooling").putLong("last", System.currentTimeMillis()).apply()
     }
 }
 

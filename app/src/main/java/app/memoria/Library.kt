@@ -330,7 +330,7 @@ fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? =
 
 /** Small accent pill button, like the mockup's Review / Pause. */
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier, sides: Dp = 16.dp) {
+fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, sides: Dp = 16.dp) {
     Text(
         text,
         modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary)
@@ -356,8 +356,11 @@ fun PeopleRow(faces: List<Person>?, onOpen: (Long) -> Unit, onSeeAll: () -> Unit
     // A row follows its first person when they move (a drag on People), so it scrolled to the end; at the start, stay there.
     // Read without observing, or every scroll would recompose the row.
     val state = rememberLazyListState()
-    remember(faces?.firstOrNull()?.id) {
+    // remember, not LaunchedEffect: the reset must run before the row measures, or the row anchors to the moved person first
+    val firstId = faces?.firstOrNull()?.id
+    remember(firstId) {
         Snapshot.withoutReadObservation { if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0) }
+        firstId
     }
     LazyRow(
         Modifier.testTag("peopleRow").nestedScroll(keepDrag).fillMaxWidth().padding(bottom = 2.dp),

@@ -1,5 +1,6 @@
 package app.memoria
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
@@ -47,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,14 +83,17 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private const val REPO = "https://github.com/HomerKLP/Memoria-Photo"
+
 /** Settings from the Library gear. Backup waits for its design. */
+@SuppressLint("BatteryLife") // not on Play: Android's own battery exemption dialog for background indexing
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit, onLicenses: () -> Unit, onDev: () -> Unit, atUpdates: Boolean = false) {
     val context = LocalContext.current
     val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     val dao = remember { Db.get(context).index() }
     val scope = rememberCoroutineScope()
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     val hidden by cachedProduceState("settings", reload) { withContext(Dispatchers.IO) { dao.people().count { it.hidden } } }
     val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
     val running = work.any { it.state == WorkInfo.State.RUNNING }
@@ -104,9 +109,10 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         allowed = power.isIgnoringBatteryOptimizations(context.packageName)
+        AppLog.i("settings: background work ${if (allowed) "allowed" else "not allowed"}")
     }
     var media by remember { mutableStateOf(MediaStore.canManageMedia(context)) }
-    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { media = MediaStore.canManageMedia(context) }
+    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { media = MediaStore.canManageMedia(context); AppLog.i("settings: media management ${if (media) "on" else "off"}") }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     var rescan by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf(Models.status(context)) }
@@ -135,6 +141,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
     val setCool = { on: Boolean ->
         coolWhenHot = on
         IndexProgress.setCoolWhenHot(context, on) // a run that is on now reads it for the next photo
+        AppLog.i("settings: scan mode ${if (on) "adaptive" else "fast"}")
     }
 
     SettingsContent(
@@ -150,8 +157,8 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         total = total ?: 0,
         startedAt = IndexProgress.startedAt(context),
         base = IndexProgress.base(context),
-        onPauseIndex = { IndexControl.pause(context) },
-        onResumeIndex = { IndexControl.resume(context) },
+        onPauseIndex = { IndexControl.pause(context); AppLog.i("index: paused") },
+        onResumeIndex = { IndexControl.resume(context); AppLog.i("index: resumed") },
         onBack = onBack,
         onCool = setCool,
         onBackgroundWork = {
@@ -162,6 +169,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onRescan = { rescan = true },
         onHidden = onHidden,
         onLicenses = onLicenses,
+        onStar = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { AppLog.w("settings: repo page failed", it) } },
         skipped = remember { IndexProgress.skipped(context).size },
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
@@ -180,7 +188,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onReleasePage = { Updates.openPage(context) },
         onAutoUpdate = { on -> autoUpdate = on; Updates.setAuto(context, on) },
         media = media,
-        onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) } },
+        onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) }.onFailure { AppLog.w("settings: media page failed", it) } },
         theme = ThemeMode.current,
         onTheme = pickTheme,
         scroll = scroll,
@@ -203,6 +211,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
                         }
                         IndexProgress.finish(context)
                         IndexControl.start(context, testOnly = false)
+                        AppLog.i("index: find faces again, all faces and people deleted")
                     }
                     reload++
                 }
@@ -266,6 +275,7 @@ fun SettingsContent(
     onRescan: () -> Unit = {},
     onHidden: () -> Unit = {},
     onLicenses: () -> Unit = {},
+    onStar: () -> Unit = {},
     skipped: Int = 0,
     onSkip: () -> Unit = {},
     onDev: (() -> Unit)? = null, // null: a release build, no Developer section
@@ -330,6 +340,7 @@ fun SettingsContent(
         SettingRow(R.drawable.ic_upload, "Import face data", "From an export file")
         SectionHead("About")
         SettingRow(R.drawable.ic_info, "Memoria Photo $version", "Open source, GPL-3.0 · Licenses", onLicenses) { Chevron() }
+        SettingRow(R.drawable.ic_star, "Star on GitHub", "A star helps others find Memoria", onStar) { Chevron() }
         if (update != null) {
             UpdatesRow(update, onCheck, onUpdate, onCancelUpdate, onInstall, onReleasePage)
             SettingRow(R.drawable.ic_history, "Check for updates", "Once a day, notifies you of a new version", { onAutoUpdate(!autoUpdate) }) {

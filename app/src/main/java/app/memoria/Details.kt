@@ -3,7 +3,7 @@ package app.memoria
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -121,7 +121,7 @@ fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
     }.getOrNull()
     val f = exif?.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0) ?: 0.0
     val exposure = exif?.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0) ?: 0.0
-    val iso = exif?.getAttributeInt(ExifInterface.TAG_ISO_SPEED_RATINGS, 0) ?: 0
+    val iso = exif?.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0) ?: 0
     val focal = exif?.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0) ?: 0.0
     val settings = buildList {
         if (f > 0) add("f/%.1f".format(f))
@@ -335,7 +335,7 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
             val dao = db.index()
             row = dao.photoRow(tile.id)
             // the town the index saved; parsing the 139k-town list here stalled the first open. Not indexed: no Place.
-            val info = runCatching { loadInfo(context, tile, row?.town) }.getOrNull()
+            val info = runCatching { loadInfo(context, tile, row?.town) }.onFailure { AppLog.w("details: info of ${tile.id} failed", it) }.getOrNull()
             // only this photo's faces and the people's names: no whole-library read
             // people left to right, like the photo, then pets
             val photoFaces = if (tile.duration != null) emptyList() else dao.viewerFaces(tile.id).sortedWith(compareBy({ it.pet }, { it.box[0] }))
@@ -369,16 +369,16 @@ fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
     if (all != null) fixing?.let { f ->
         val p = all.firstOrNull { it.id == f.personId }
         if (p != null && p.name.isNullOrBlank()) NamePersonSheet(p, onDismiss = { fixing = null }) { name ->
-            fix { db.index().setName(p.id, name.trim().ifEmpty { null }) }
+            fix { db.index().setName(p.id, name.trim().ifEmpty { null }); AppLog.i("people: ${if (name.isBlank()) "cleared the name of" else "named"} person ${p.id}") }
         } else WhoIsThisSheet(
             f, p, all,
             onDismiss = { fixing = null },
-            onPick = { to -> fix { moveFace(db, f, p, to) } },
-            onRemove = p?.let { { fix { removeTag(db, f, it) } } },
-        ) { name -> fix { newPerson(db, f, p, name) } }
+            onPick = { to -> fix { moveFace(db, f, p, to); AppLog.i("people: moved face ${f.id} from ${p?.id} to ${to.id}") } },
+            onRemove = p?.let { { fix { removeTag(db, f, it); AppLog.i("people: removed face ${f.id} from ${it.id}") } } },
+        ) { name -> fix { val id = newPerson(db, f, p, name); AppLog.i("people: face ${f.id} became new person $id") } }
     }
     // "…" rows hold the space while the debug rows load, so nothing moves when they fill in
-    DetailsContent(tile, info, faces, names, onFixFace = { fixing = it }, modifier, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)
+    DetailsContent(tile, info, faces, names, modifier = modifier, onFixFace = { fixing = it }, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)
 }
 
 /** The panel's body, split from the load so previews and layout tests can render it. Light text for the viewer's black. */
@@ -388,8 +388,8 @@ fun DetailsContent(
     info: PhotoInfo?,
     faces: List<FaceVec>,
     names: Map<Long, String?>,
-    onFixFace: (FaceVec) -> Unit = {},
     modifier: Modifier = Modifier,
+    onFixFace: (FaceVec) -> Unit = {},
     debug: List<Pair<String, String>>? = null, // debug builds only, five rows from [debugRows]; null = no section
     zone: ZoneId = ZoneId.systemDefault(),
 ) {

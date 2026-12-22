@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,6 +27,25 @@ class ModelsTest {
         Models.cancel(context)
         assertEquals(Models.Status.Stopped, Models.status(context).first)
         assertNotEquals(afterDownload, Models.changed.value)
+    }
+
+    @Test fun deleteRemovesTheFilesAndParts_thenMissing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dir = File(context.getExternalFilesDir(null), "models").apply { mkdirs() }
+        val done = File(dir, "objects.tflite").apply { RandomAccessFile(this, "rw").use { it.setLength(41_091_088) } }
+        assertTrue(Models.present(done))
+        Models.download(context)
+        val part = File(dir, "tagger.tflite.part").apply { writeText("half") }
+        val other = File(dir, "notes.txt").apply { writeText("keep") }
+        val before = Models.changed.value
+
+        Models.delete(context)
+
+        assertFalse(done.exists())
+        assertFalse(part.exists())
+        assertTrue(other.exists())
+        assertEquals(Models.Status.Missing to 0L, Models.status(context))
+        assertNotEquals(before, Models.changed.value)
     }
 
     @Test fun sha256MatchesTheHashOfTheFile() {

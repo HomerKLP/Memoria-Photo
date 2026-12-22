@@ -10,6 +10,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 
 /** A locked video for the player: read straight from the vault, and a seek decrypts only the chunks it lands on. */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class VaultDataSource(private val context: Context) : BaseDataSource(false) {
     private var input: VaultInput? = null
     private var at = 0L

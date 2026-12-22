@@ -2520,6 +2520,14 @@ class BehaviorTest {
         assertTrue(trash)
     }
 
+    @Test fun settings_star_fires() {
+        var star = 0
+        rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = true, allowed = true, hidden = 0, version = "0.1", onStar = { star++ }) } } }
+
+        rule.onNodeWithText("Star on GitHub").performScrollTo().performClick()
+        assertEquals(1, star)
+    }
+
     @Test fun settings_devTools_fires() {
         var dev = false
         rule.setContent { MemoriaTheme { Surface { SettingsContent(coolWhenHot = false, allowed = false, hidden = 2, version = "0.1", onDev = { dev = true }) } } }
@@ -2732,6 +2740,31 @@ class BehaviorTest {
         assertTrue(media)
         rule.onNodeWithContentDescription("Back").performClick()
         assertTrue(back)
+    }
+
+    @Test fun devTools_deleteModels_asksFirst() {
+        var deleted = 0
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = false, numbers = null, log = "", onDeleteModels = { deleted++ }) } } }
+
+        rule.onNodeWithText("Delete models").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(0, deleted)
+        rule.onNodeWithText("Delete models").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(1, deleted)
+    }
+
+    @Test fun devTools_noModelsOrBusy_deleteDoesNothing() {
+        var models by mutableStateOf(0L)
+        var busy by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { DevToolsContent(busy = busy, numbers = null, log = "", models = models) } } }
+
+        rule.onNodeWithText("No models on this phone").performClick()
+        rule.onNodeWithText("Delete local models?").assertDoesNotExist()
+        models = Models.TOTAL
+        busy = true
+        rule.onNodeWithText("Delete models").performClick()
+        rule.onNodeWithText("Delete local models?").assertDoesNotExist()
     }
 
     @Test fun devTools_busy_runRowsDoNothing_indexStillWorks() {

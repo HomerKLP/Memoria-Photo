@@ -6,7 +6,9 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
 import java.io.File
+import java.io.RandomAccessFile
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 class MemoriaApp : Application() {
     override fun onCreate() {
@@ -35,12 +37,31 @@ object AppLog {
     fun i(msg: String) { Log.i(TAG, msg); write("I", msg, null) }
     fun w(msg: String, e: Throwable? = null) { Log.w(TAG, msg, e); write("W", msg, e) }
 
+    /** The last [n] lines of `memoria.log`, newest last, the date cut to the time; for Dev tools. Empty in release builds. */
+    fun tail(n: Int = 50): String {
+        val f = file ?: return ""
+        return try {
+            RandomAccessFile(f, "r").use { r ->
+                val size = r.length()
+                val from = (size - 32_768).coerceAtLeast(0) // 50 lines fit easily
+                val bytes = ByteArray((size - from).toInt()).also { r.seek(from); r.readFully(it) }
+                String(bytes).lines().drop(if (from > 0) 1 else 0).filter { it.isNotEmpty() }.takeLast(n)
+                    .joinToString("\n") { it.replace(STAMP, "$1") }
+            }
+        } catch (_: Exception) {
+            "" // rotated or not written yet; the next read gets it
+        }
+    }
+    // always with seconds, so every time in Dev tools has the same width (toString drops ":00")
+    private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
+    private val STAMP = Regex("""^\d{4}-\d\d-\d\d (\d\d:\d\d(?::\d\d)?)\S*""")
+
     @Synchronized
     private fun write(level: String, msg: String, e: Throwable?) {
         val f = file ?: return
         try {
             if (f.length() > MAX_BYTES) f.renameTo(File(f.path + ".1"))
-            f.appendText("${LocalDateTime.now().toString().replace('T', ' ')} $level $msg${e?.let { " | $it" }.orEmpty()}\n")
+            f.appendText("${LocalDateTime.now().format(TIME)} $level $msg${e?.let { " | $it" }.orEmpty()}\n")
         } catch (_: Exception) {
             // a full disk or a missing folder must never stop the index
         }

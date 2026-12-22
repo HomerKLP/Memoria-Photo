@@ -367,9 +367,9 @@ fun SelectBar(
     onShare: () -> Unit,
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
     onMove: (() -> Unit)? = null,
     onLock: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val four = onMove != null || onLock != null
     FloatingBar(modifier) {
@@ -523,9 +523,9 @@ fun MonthSlider(
     dragging: Int?,
     visible: Boolean,
     onDragging: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     label: String? = null,
     onJump: (Int) -> Unit,
-    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     top: Dp = 0.dp,
     bottom: Dp = 0.dp,
@@ -692,7 +692,7 @@ class MenuItem(val icon: Int, val label: String, val dividerBefore: Boolean = fa
  */
 @Composable
 fun Menu(
-    expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem> = emptyList(), modifier: Modifier = Modifier, end: Dp = 8.dp, top: Dp = 88.dp,
+    expanded: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, items: List<MenuItem> = emptyList(), end: Dp = 8.dp, top: Dp = 88.dp,
     extra: @Composable ColumnScope.() -> Unit = {}, // own content under the items (the Photos view menu's zoom pill)
 ) {
     // Starts at the state it is first drawn in, so a preview or a layout test shows it at rest

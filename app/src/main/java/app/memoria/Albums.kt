@@ -181,7 +181,7 @@ fun AlbumsContent(albums: List<Album>?, onBack: () -> Unit = {}, onOpenAlbum: (L
     LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Albums", albums?.let { a -> "${a.size} albums · ${a.sumOf { it.tiles.size }} items" }, onBack = onBack)
-        SectionHead("On this device", hint = "Device folders")
+        SectionHead("On this device", hint = "Hold and drag to reorder")
         LazyVerticalGrid(
             GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -384,9 +384,10 @@ fun AlbumScreen(id: Long, onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit
         // one MediaStore write per photo: off the main thread, a few hundred take seconds
         scope.launch {
             val foreign = withContext(Dispatchers.IO) { picked.filter { runCatching { movePhoto(context, it, path) }.isFailure } }
-            if (foreign.isEmpty()) pick.done()
+            if (foreign.isEmpty()) { pick.done(); AppLog.i("albums: moved ${picked.size} items") }
             else pick.confirm(MediaStore.createWriteRequest(context.contentResolver, withClips(context, foreign))) {
-                withContext(Dispatchers.IO) { foreign.forEach { runCatching { movePhoto(context, it, path) } } }
+                val failed = withContext(Dispatchers.IO) { foreign.count { runCatching { movePhoto(context, it, path) }.isFailure } }
+                AppLog.i("albums: moved ${picked.size - failed} items${if (failed > 0) ", $failed failed" else ""}")
             }
         }
     }

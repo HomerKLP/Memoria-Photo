@@ -71,12 +71,24 @@ class Tag(val id: String, val name: String, val words: List<String>, val cutoff:
 /** The cover tag from `tags.json`: not a category, only the prompt that picks a Place cover. */
 const val COVER_TAG = "nice"
 
+/** The junk lines from `tags.json` (an empty shot, a screen, a paper, a label): not a category, a photo that hits one is a cover only when there is nothing better. */
+const val JUNK_TAG = "junk"
+
+/** Tags from `tags.json` that only pick covers. The last four are the collage's themes with no category of their own (`docs/tagger.md`, "Cover lines"). */
+private val notCategories = setOf(COVER_TAG, JUNK_TAG, "city", "nature", "friends", "portrait")
+
 /** A tag and its photos, newest first. [cover] is the photo the tagger is surest of. */
 class Category(val id: String, val name: String, val words: List<String>, val cover: Tile, val tiles: List<Tile>)
 
-/** A photo's tags for [PhotoTagRow.tags]: each tag its [vector] scores above the cutoff, with the score. A change here needs a new [Tag.stamp]. */
-fun photoTags(tags: List<Tag>, vector: FloatArray): String =
-    tags.mapNotNull { t -> dot(vector, t.vector).takeIf { it > t.cutoff }?.let { "${t.id} $it" } }.joinToString(";")
+/**
+ * A photo's tags for [PhotoTagRow.tags]: each tag its [vector] scores above the cutoff, with the score. A [JUNK_TAG] photo gets no
+ * [COVER_TAG] score, so every cover pick puts it last. A change here needs a new [Tag.stamp].
+ */
+fun photoTags(tags: List<Tag>, vector: FloatArray): String {
+    val hits = tags.mapNotNull { t -> dot(vector, t.vector).takeIf { it > t.cutoff }?.let { t.id to it } }
+    val junk = hits.any { it.first == JUNK_TAG }
+    return hits.filterNot { junk && it.first == COVER_TAG }.joinToString(";") { (id, score) -> "$id $score" }
+}
 
 /**
  * Tags that have photos, most photos first. [tiles] drops photos gone from the phone. Photos only: videos have no vector.
@@ -90,7 +102,7 @@ fun categories(tags: List<Tag>, rows: List<PhotoTagRow>, tiles: List<Tile>, pets
         if (r.tags.isNotEmpty()) for (hit in r.tags.split(';')) hit.split(' ').let { (id, score) -> tagged.getOrPut(id) { mutableListOf() } += tile to score.toFloat() }
     }
     return tags.mapNotNull { tag ->
-        if (tag.id == COVER_TAG) return@mapNotNull null // not a category: only the prompt that picks a Place cover
+        if (tag.id in notCategories) return@mapNotNull null
         val hits = if (tag.id == "pet" && pets != null) pets.mapNotNull { (id, score) -> byId[id]?.let { it to score } } else tagged[tag.id].orEmpty()
         if (hits.isEmpty()) null
         else Category(tag.id, tag.name, tag.words, hits.maxBy { it.second }.first, hits.map { it.first }.sortedByDescending { it.date })
@@ -190,6 +202,7 @@ fun CategoriesContent(categories: List<Category>?, onBack: () -> Unit = {}, onOp
     LaunchedEffect(reorder.isAnyItemDragging) { if (!reorder.isAnyItemDragging && order != saved) { saved = order; onReorder(order) } }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Categories", categories?.let { if (it.size == 1) "1 category" else "${it.size} categories" }, onBack = onBack)
+        SectionHead("In your photos", hint = "Hold and drag to reorder")
         LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.testTag("categoriesGrid"), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

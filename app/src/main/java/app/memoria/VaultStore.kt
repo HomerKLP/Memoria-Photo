@@ -5,7 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -331,6 +332,7 @@ object VaultStore {
                         onChunk(n)
                     }
                 }
+                (out as FileOutputStream).fd.sync() // the vault copy goes next, so this one must be on disk
             } ?: throw IOException("cannot write ${item.name}")
             // Publishing rescans the file and drops an app's date_taken, so a photo with no EXIF date keeps its date by the file time
             runCatching { resolver.query(uri, arrayOf(MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) File(c.getString(0)).setLastModified(item.date) } }

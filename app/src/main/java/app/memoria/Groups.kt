@@ -63,8 +63,9 @@ const val GROUPING_VERSION = 1
  * [answers]: a yes keeps the face with that person and lets faces within 0.5 of it join too, a no rules that person out.
  * [merges]: the groups that hold both main faces of a Merge with become one.
  * A starting face keeps its saved person ([FaceVec.personId]): new faces join people or each other, nobody is split or moved.
+ * [kept]: see [enough].
  */
-fun groupFaces(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges: List<MergeRow> = emptyList(), cut: Float = 0.68f): List<Person> {
+fun groupFaces(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges: List<MergeRow> = emptyList(), cut: Float = 0.68f, kept: Map<Long, Long> = emptyMap()): List<Person> {
     // a face the user fixed by hand follows the answers: it never starts a person (a moved face would go back), and small ones stay
     val answered = answers.map { it.faceId }.toSet()
     val (seeds, others) = all.filter { min(it.box[2] - it.box[0], it.box[3] - it.box[1]) >= 40 || it.id in answered }
@@ -72,7 +73,7 @@ fun groupFaces(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merge
     // the linkage starts from the saved people, so a new face is compared with each person, not with every face
     val start = seeds.filter { it.personId != null }.groupBy { it.personId }.values.toList() + seeds.filter { it.personId == null }.map { listOf(it) }
     // A person needs faces from 6+ photos: fewer is often statues, posters or strangers seen once
-    val auto = averageLinkage(start.map { mean(it) }, cut, start.map { it.size }).map { g -> g.flatMap { start[it] } }.filter { it.distinctBy { f -> f.photoId }.size > 5 }
+    val auto = averageLinkage(start.map { mean(it) }, cut, start.map { it.size }).map { g -> g.flatMap { start[it] } }.filter(enough(seeds, kept))
     // "Who is this?" > New person: a yes to the face's own id. That person grows only by the user's yes, never by distance.
     // A video face never starts one that way either: it is never shown, so no answer can point at it.
     val selfYes = answers.filter { it.yes && it.faceId == it.personFace }.map { it.faceId }.toSet()
@@ -141,8 +142,9 @@ fun groupFaces(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merge
  * Then pets under 0.76 apart join, closest first: one cat's split groups. Loose pictures stay out, so they can't pull two cats together.
  * [merges] join two pets as for people. [answers] come from the viewer's Who is this? (pets have no Help recognize):
  * a picture the user fixed follows them, never the distances. A yes puts it with that pet, a no alone keeps it out of every pet.
+ * [kept]: see [enough].
  */
-fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges: List<MergeRow> = emptyList()): List<Person> {
+fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges: List<MergeRow> = emptyList(), kept: Map<Long, Long> = emptyMap()): List<Person> {
     // older, shorter vectors (DINOv2 alone) wait until the catch-up pass redoes their photo
     val size = all.maxOfOrNull { it.vector.size }
     val answered = answers.map { it.faceId }.toSet()
@@ -167,7 +169,7 @@ fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges
     }
     // a New pet never joins another by distance: the user said it is a different one
     val (made, auto) = groups.partition { g -> g.any { it.id in own } }
-    val shown = auto.filter { g -> g.distinctBy { it.photoId }.size > 5 }.toMutableList()
+    val shown = auto.filter(enough(pets, kept)).toMutableList()
     while (true) {
         val sums = shown.map { mean(it) }
         var best = 0.76f; var a = -1; var b = -1
@@ -191,6 +193,16 @@ fun groupPets(all: List<FaceVec>, answers: List<AnswerRow> = emptyList(), merges
         if (best.second <= 0.68f) video[best.first].add(v)
     }
     return base.indices.map { i -> Person(base[i] + video[i], base[i].maxBy { f -> f.quality }) }.sortedByDescending { it.faces.size }
+}
+
+/**
+ * The 6-photo rule. A saved named or hidden person or pet is past it: it stays in the group with at least half of its [pictures].
+ * [kept]: face id to the id of such a person.
+ */
+private fun enough(pictures: List<FaceVec>, kept: Map<Long, Long>): (List<FaceVec>) -> Boolean {
+    fun count(faces: List<FaceVec>) = faces.mapNotNull { kept[it.id] }.groupingBy { it }.eachCount()
+    val all = count(pictures)
+    return { g -> g.distinctBy { it.photoId }.size > 5 || count(g).any { (person, n) -> n * 2 >= all.getValue(person) } }
 }
 
 /** A person and a pet never merge (docs/design.html, Merge with). */

@@ -126,7 +126,7 @@ fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMov
     // hand the picked photos to [opening] once Android's confirm comes back OK
     var then by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) then?.invoke()
+        if (result.resultCode == Activity.RESULT_OK) then?.invoke() else AppLog.i("albums: Android said no to the new album")
         then = null
     }
     fun finish(moved: List<Tile>) {
@@ -141,9 +141,15 @@ fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMov
         // one MediaStore write per photo: off the main thread, a few hundred take seconds
         scope.launch {
             val foreign = withContext(Dispatchers.IO) { list.filter { runCatching { movePhoto(context, it, path) }.isFailure } }
-            if (foreign.isEmpty()) finish(list)
+            if (foreign.isEmpty()) { AppLog.i("albums: created album with ${list.size} items"); finish(list) }
             else {
-                then = { scope.launch { withContext(Dispatchers.IO) { foreign.forEach { runCatching { movePhoto(context, it, path) } } }; finish(list) } }
+                then = {
+                    scope.launch {
+                        val failed = withContext(Dispatchers.IO) { foreign.count { runCatching { movePhoto(context, it, path) }.isFailure } }
+                        AppLog.i("albums: created album with ${list.size - failed} items${if (failed > 0) ", $failed failed" else ""}")
+                        finish(list)
+                    }
+                }
                 val request = MediaStore.createWriteRequest(context.contentResolver, withClips(context, foreign))
                 ask.launch(IntentSenderRequest.Builder(request.intentSender).build())
             }

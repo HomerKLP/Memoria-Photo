@@ -87,6 +87,9 @@ import androidx.work.WorkInfo
 import com.google.ai.edge.litert.Accelerator
 import java.io.File
 import java.io.Serializable
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -206,7 +209,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     LaunchedEffect(Unit) {
         preloadLibrary(context)
         // the covers first: Albums, Places and Categories open on saved tiles, then the whole library follows in the background
-        launch(Dispatchers.IO) { runCatching { warmThumbs(context, sharedLibrary(context, peopleSaved.value, 0).covers(), tilePx(context)) } }
+        launch(Dispatchers.IO) { runCatching { warmThumbs(context, sharedLibrary(context, peopleSaved.value, 0).covers(), tilePx(context)) }.onFailure { AppLog.w("thumbs: covers warm failed", it) } }
         preloadPeople(context)
         ThumbWorker.start(context)
     }
@@ -241,16 +244,16 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     }
     // Photos tab select mode (mockup "Photos, selecting"): the picked tiles, shared so the bottom bar swaps
     val selection = remember { PhotoSelection() }
-    var photosReload by remember { mutableStateOf(0) } // bumped after a bulk action, so the grid refetches
+    var photosReload by remember { mutableIntStateOf(0) } // bumped after a bulk action, so the grid refetches
     var pendingTrash by remember { mutableStateOf(false) }
     var pendingFavorite by remember { mutableStateOf<Boolean?>(null) }
     val selectAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            if (pendingTrash) forgetTiles(selection.ids)
-            pendingFavorite?.let { fav -> updateTiles(selection.tiles.values.map { it.copy(favorite = fav) }) }
+            if (pendingTrash) { forgetTiles(selection.ids); AppLog.i("trash: moved ${selection.ids.size} items") }
+            pendingFavorite?.let { fav -> updateTiles(selection.tiles.values.map { it.copy(favorite = fav) }); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${selection.ids.size} items") }
             selection.clear()
             photosReload++
-        }
+        } else AppLog.i("photos: Android said no")
         pendingTrash = false
         pendingFavorite = null
     }
@@ -262,6 +265,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
             val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(Intent.createChooser(send, null))
+            AppLog.i("share: ${uris.size} items")
         }
     }
     val favoriteSelected = { favorite: Boolean ->
@@ -270,7 +274,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         scope.launch {
             val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, favorite) }.isFailure } }
             updateTiles(picked.filter { it !in foreign }.map { it.copy(favorite = favorite) })
-            if (foreign.isEmpty()) { selection.clear(); photosReload++ }
+            if (foreign.isEmpty()) { selection.clear(); photosReload++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for ${picked.size} items") }
             else {
                 pendingFavorite = favorite
                 val ask = MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, favorite)
@@ -598,7 +602,7 @@ fun Shortcut(icon: Int, name: String, info: String, modifier: Modifier, onClick:
 @Composable
 fun TestScreen(dir: File, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var log by remember { mutableStateOf("Photos: ${dir.path}") }
+    var log by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<Pair<Bitmap, List<Face>>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<MediaCheckState?>(null) }
@@ -608,20 +612,26 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
     // read again when a run starts or ends, not on every photo
     val running = work.any { it.state == WorkInfo.State.RUNNING }
     val numbers by produceState<DevNumbers?>(null, running) { value = withContext(Dispatchers.IO) { devNumbers(dao) } }
+    val modelsChanged by Models.changed.collectAsState()
+    val models by produceState(Models.TOTAL, modelsChanged) { value = withContext(Dispatchers.IO) { Models.status(context).second } }
+    val lastIndex = remember(running) {
+        IndexProgress.lastAt(context).takeIf { it > 0 }
+            ?.let { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) } ?: "never"
+    }
     var heat by remember { mutableStateOf("") }
-    // live: battery temperature, the system level and its headroom; read every second while this screen is open
-    LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); delay(1000) } }
+    // live: battery temperature, the system level and its headroom, and the log's last lines; read every second while this screen is open
+    LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); log = withContext(Dispatchers.IO) { AppLog.tail() }; delay(1000) } }
     val photos = Manifest.permission.READ_MEDIA_IMAGES
     val index = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[photos] == true) IndexControl.start(context, testOnly = true) else log += "\nNo photo permission"
+        if (granted[photos] == true) IndexControl.start(context, testOnly = true) else AppLog.i("dev: no photo permission")
     }
     val start = { on: Accelerator ->
         busy = true
         scope.launch(Dispatchers.Default) {
             try {
-                runTest(context, dir, on, { AppLog.i("dev: $it"); log += "\n$it" }) { preview = it } // logcat too: the screen's log sits below the preview
+                runTest(context, dir, on, { AppLog.i("dev: $it") }) { preview = it }
             } catch (e: Exception) {
-                log += "\nError: $e"
+                AppLog.w("dev: run failed", e)
             }
             busy = false
         }
@@ -630,12 +640,17 @@ fun TestScreen(dir: File, onBack: () -> Unit) {
         busy = busy,
         numbers = numbers,
         heat = heat,
-        log = "Index ${work.firstOrNull()?.state ?: "-"}\n$log",
+        log = log,
         preview = preview,
         media = media,
+        models = models,
+        lastIndex = lastIndex,
         onBack = onBack,
         onRunCpu = { start(Accelerator.CPU) },
         onRunGpu = { start(Accelerator.GPU) },
+        onDeleteModels = {
+            scope.launch(Dispatchers.IO) { Models.delete(context); AppLog.i("dev: models deleted") }
+        },
         onIndexTest = { index.launch(arrayOf(photos, Manifest.permission.POST_NOTIFICATIONS)) },
         onCheckMedia = {
             busy = true
