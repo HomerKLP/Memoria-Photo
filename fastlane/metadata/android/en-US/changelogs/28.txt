@@ -1,0 +1,7 @@
+- Video: "Edit in…" in the More menu.
+- Settings: "Star on GitHub".
+- A drag hint in the Albums, Places and Categories headings.
+- Covers skip empty shots, screens and papers.
+- Named and hidden people and pets stay with fewer than 6 photos.
+- A scan without photo access now stops and keeps the index.
+- Locked folder: safer move of photos out of it.
