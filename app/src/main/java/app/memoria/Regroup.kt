@@ -37,8 +37,11 @@ suspend fun regroup(db: Db, pins: Map<Long, Long> = emptyMap(), full: Boolean = 
         val answers = dao.answers()
         // a face with no person goes back into the linkage alone: Unmerge (pins) splits that person this way
         val toGroup = faces.map { if (full || it.personId in pins) FaceVec(it.id, it.photoId, it.box, it.vector, it.quality, it.kind, null, it.yes, it.rejected, it.nearSure, it.pet) else it }
+        val named = old.filter { it.name != null || it.hidden }.map { it.id }.toSet()
+        // Unmerge: only the pinned face speaks for its person, so a small part keeps the name
+        val stay = faces.mapNotNull { f -> f.personId?.takeIf { it in named && (pins[it] ?: f.id) == f.id }?.let { f.id to it } }.toMap()
         val t = System.nanoTime()
-        val people = groupFaces(toGroup.filter { !it.pet }, answers, merges) + groupPets(faces.filter { it.pet }, answers, merges)
+        val people = groupFaces(toGroup.filter { !it.pet }, answers, merges, kept = stay) + groupPets(faces.filter { it.pet }, answers, merges, stay)
         val groupMs = (System.nanoTime() - t) / 1_000_000
         val taken = mutableSetOf<Long>()
         // a pinned face no group holds any more pins nothing: that person is carried by overlap as usual
