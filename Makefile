@@ -59,6 +59,10 @@ wifi:
 	$(ADB) start-server </dev/null >/dev/null 2>&1
 	@for i in $$(seq 15); do $(ADB) devices | awk '$$2=="device"' | grep -q . && break; sleep 1; done
 	@$(ADB) devices
+	@# The phone forgot this Mac's key: only a new pair helps. Only the last server's log lines count.
+	@if ! $(ADB) devices | awk '$$2=="device" && !/^emulator-/' | grep -q . \
+		&& awk '/adb starting/ {r = 0} /CERTIFICATE_UNKNOWN/ {r = 1} END {exit !r}' "$${TMPDIR:-/tmp}/adb.$$(id -u).log" 2>/dev/null; then \
+		echo "The phone refuses this Mac's key, pair again: Wireless debugging > Pair device with pairing code, then adb pair <ip:port> <code>"; exit 1; fi
 
 # Debug builds only. CLEAR_TOP|SINGLE_TOP, so a running app gets it in onNewIntent instead of a second activity.
 # Screens: settings, dev, licenses, skip, hidden, people, albums, places, categories, favorites, videos, search, trash.
