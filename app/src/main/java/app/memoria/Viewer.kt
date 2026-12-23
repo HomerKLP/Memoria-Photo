@@ -5,12 +5,12 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.provider.MediaStore
 import android.view.TextureView
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -40,11 +40,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -197,7 +198,11 @@ fun Viewer(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    var list by remember { mutableStateOf(tiles) } // shrinks when a photo goes to the trash
+    // The model lives as long as the activity, so each opening of the viewer is its own session
+    val owner = LocalView.current.context as ComponentActivity
+    val session = rememberSaveable { System.nanoTime() }
+    val model = remember { ViewModelProvider(owner)[ViewerViewModel::class.java].apply { open(session, tiles) } }
+    val list by model::list
     if (list.isEmpty()) { // the app was restarted while the viewer was open, or the last photo was trashed
         LaunchedEffect(Unit) { onBack() }
         return
@@ -411,31 +416,13 @@ fun Viewer(
         }
     }
     BackHandler { if (detailsOpen) settle(false) else close() }
-    // Favorites: our override wins over the timeline, MediaStore is the source of truth on the next open
-    val favorites = remember { mutableStateMapOf<Long, Boolean>() }
-    var pending by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
-    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        pending?.let { (id, favorite) ->
-            if (result.resultCode == Activity.RESULT_OK) { favorites[id] = favorite; viewerEdits++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for 1 item") }
-            else AppLog.i("favorites: Android said no")
-            pending = null
-        }
+    // Android's confirm for a file action; the model knows what to do with the answer
+    val android = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        model.answered(result.resultCode == Activity.RESULT_OK)
     }
-    val favorite = favorites[tile.id] ?: tile.favorite
-    // Trash: Android asks the user, then the next photo slides in. In the trash, Restore and Delete for good
-    var leaving by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    val leaveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        leaving?.let { (id, done) ->
-            if (result.resultCode == Activity.RESULT_OK) { list = list.filterNot { it.id == id }; forgetTiles(setOf(id)); viewerEdits++; AppLog.i(done) }
-            else AppLog.i("viewer: Android said no")
-            leaving = null
-        }
-    }
+    fun ask(request: PendingIntent?) { request?.let { android.launch(IntentSenderRequest.Builder(it.intentSender).build()) } }
+    val favorite = model.favorite(tile)
     val mediaConfirm = rememberMediaConfirm()
-    fun askLeave(id: Long, request: PendingIntent, done: String) {
-        leaving = id to done
-        leaveAsk.launch(IntentSenderRequest.Builder(request.intentSender).build())
-    }
     // Move to album: the sheet picks a folder, Android asks for consent when the file belongs to another app.
     // A photo opened from an album leaves it on a move, so the viewer shows the next one (same as trashing).
     var moving by remember { mutableStateOf(false) }
@@ -445,28 +432,8 @@ fun Viewer(
     var vaultMoving by remember { mutableStateOf<VaultJob?>(null) } // decrypting back to the gallery
     val vaultShare = rememberVaultShare()
     fun vaultLeaving(id: Long) {
-        list = list.filterNot { it.id == id }
-        forgetTiles(setOf(id))
-        viewerEdits++
+        model.gone(id)
         if (list.isEmpty()) close()
-    }
-    fun afterMove(id: Long) { if (!showInAlbum) list = list.filterNot { it.id == id }; viewerEdits++ }
-    var movePending by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    val moveAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        movePending?.let { (id, path) ->
-            if (result.resultCode == Activity.RESULT_OK) list.firstOrNull { it.id == id }
-                ?.let { runCatching { movePhoto(context, it, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure { AppLog.w("albums: move failed", it) } }
-            else AppLog.i("albums: Android said no to the move")
-            movePending = null
-        }
-    }
-    fun applyMove(id: Long, path: String) {
-        val t = list.firstOrNull { it.id == id } ?: return
-        runCatching { movePhoto(context, t, path) }.onSuccess { afterMove(id); AppLog.i("albums: moved 1 item") }.onFailure {
-            movePending = id to path
-            val ask = MediaStore.createWriteRequest(context.contentResolver, withClips(context, listOf(t)))
-            moveAsk.launch(IntentSenderRequest.Builder(ask.intentSender).build())
-        }
     }
     // Playing, the controls fade 2 s after the last touch; paused, or with a menu or the details open, they stay
     LaunchedEffect(barsVisible, playing, touched, details, menuOpen, moving) {
@@ -593,33 +560,19 @@ fun Viewer(
                         AppLog.i("share: 1 item")
                     }
                 },
-                onFavorite = {
-                    val next = !favorite
-                    try {
-                        setFavorite(context, tile, next) // our own photos need no dialog
-                        favorites[tile.id] = next
-                        updateTiles(listOf(tile.copy(favorite = next)))
-                        viewerEdits++
-                        AppLog.i("favorites: ${if (next) "on" else "off"} for 1 item")
-                    } catch (e: SecurityException) {
-                        // someone else's photo: Android asks the user once, then remembers
-                        pending = tile.id to next
-                        val ask = MediaStore.createFavoriteRequest(context.contentResolver, listOf(tile.uri), next)
-                        consent.launch(IntentSenderRequest.Builder(ask.intentSender).build())
-                    }
-                },
+                onFavorite = { ask(model.changeFavorite(tile, !favorite)) },
                 onInfo = { settle(true) },
                 onMoveOut = { vaultMovingOut = true },
                 vault = vault,
                 // in the trash the trash icon deletes for good; Restore puts the item back
                 onDelete = {
                     if (vault) vaultAsking = true
-                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createDeleteRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true)), "trash: deleted 1 item for good") }
-                    else mediaConfirm(trashQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile)), true), "trash: moved 1 item") }
+                    else if (trashed) mediaConfirm(deleteQuestion(listOf(tile))) { ask(model.delete(tile)) }
+                    else mediaConfirm(trashQuestion(listOf(tile))) { ask(model.trash(tile)) }
                 },
                 trashed = trashed,
                 foreign = foreign,
-                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { askLeave(tile.id, MediaStore.createTrashRequest(context.contentResolver, withClips(context, listOf(tile), trashed = true), false), "trash: restored 1 item") } },
+                onRestore = { mediaConfirm(restoreQuestion(listOf(tile))) { ask(model.restore(tile)) } },
                 menuItems = if (trashed || vault || foreign) emptyList() else if (tile.duration != null) buildList {
                     // a video: the photo menu minus Use as…, which needs a still photo (mockup "Video, More")
                     add(MenuItem(R.drawable.ic_edit, "Edit in…") { editedIn = true; editIn(context, tile) })
@@ -717,5 +670,5 @@ fun Viewer(
         },
         dismissButton = { TextButton({ vaultAsking = false }) { Text("Cancel") } },
     )
-    if (moving) MoveToAlbumSheet(listOf(tile), onDismiss = { moving = false }, onMove = { path -> moving = false; applyMove(tile.id, path) })
+    if (moving) MoveToAlbumSheet(listOf(tile), onDismiss = { moving = false }, onMove = { path -> moving = false; ask(model.move(tile.id, path, showInAlbum)) })
 }

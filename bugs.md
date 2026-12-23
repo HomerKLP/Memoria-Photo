@@ -41,6 +41,16 @@ The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp a
 - Steps: open a video, turn the phone, tap More.
 - Fix ideas: let `Menu` (`Ui.kt`) scroll when it does not fit, or drop Compress video until it is built.
 
+## Move to album sheet ignores the first Back after a sideways swipe
+
+- Steps: viewer > More > Move to album, tap an album, Cancel, swipe left on the sheet, press Back. Nothing happens; a second Back closes it.
+- Seen 2026-12-23 on the test phone (debug build). The sheet's code did not change that day; an older build was not checked.
+
+## Indexing crashed once reading photo vectors
+
+- `IllegalStateException: Couldn't read row 224, col 2 from CursorWindow` in `IndexDao.untaggedVectors` (2026-12-22, debug build, from the phone's crash log).
+- Steps: unknown. Fix ideas (guess: rows changed while a large blob query was being read): read in one transaction or in parts.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -49,7 +59,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **Fixing a person's main face moves faces answered against it.** Answers point at the person's main face. If the user moves or removes that main face, after a regroup the faces with a yes for that person follow it. Fix: answer against a few starting faces, or move the answers to the new main face.
 - **Shared state has no owner.** 19 top-level `var`s (17 for the UI: `lastTimeline`, `viewerTile`, `viewTiles`, `vaultKeys`) tie screens together silently. Screens load from the DB themselves, and their caches use string keys and unchecked casts. Albums, Categories, People, Places and Recognize each patch the `library` cache by hand (`updateCached`), so one missed patch shows old data. Fix: one owner for the Library and People data, a ViewModel or a plain class. Not a ViewModel for every screen.
 - **`averageLinkage` holds an n×n float matrix in memory** (`Groups.kt`). Since 2026-11-17 a save links people plus loose faces (39 + 471 on the DB copy, ~1 MB), but a full regroup (a `GROUPING_VERSION` bump) still links every starting face: 17 MB at 2052 faces, ~400 MB at 10k. Store half of it (or float16) before libraries get that big.
-- **Flaky `NavigationTest.search_categoryWordHit_backReturnsToSearchWithTheText`.** Failed once on the emulator (2026-10-31) with Compose's "Detected multithreaded access to SnapshotStateObserver", no app frames in the trace; the class passed 13/13 on a rerun. If it shows again, look for a draw started off the main thread.
+- **Flaky `NavigationTest.search_categoryWordHit_backReturnsToSearchWithTheText`.** Failed once on the emulator (2026-10-31) with Compose's "Detected multithreaded access to SnapshotStateObserver", no app frames in the trace; the class passed 13/13 on a rerun. If it shows again, look for a draw started off the main thread. 2026-12-23: failed once with a 5 s wait timeout at line 269 (the search hit), passed on a rerun.
 - **Dead `photo.path` column.** `PhotoRow.path` (`Index.kt`) is written on insert but no query reads it. Remove it when the schema is next touched (needs a migration).
 - **Settings asks for the update status on the main thread.** `Settings.kt:114` calls `Updates.status()` inside `remember` during composition. It always reads prefs and `getPackageInfo`; when a newer version is stored and a download `id` exists (download in flight), it also runs `DownloadManager.query()` (binder IPC, cursor read) and maybe `remove()`. First frame may hitch a little on a busy phone. The same main-thread calls sit at `Settings.kt:126, 173, 176`, and `Updates.cancel` does `remove()` on main. Fix ideas: keep the last `Updates.State` seeded so the first frame is right, gate the stale check (`Settings.kt:128-132`) until the load arrives or it fires `checkNow()` on every open, and move all `status()`/`cancel()` callers to IO (or make `status` suspend). Not seen on the phone, not measured.
 - **An index run can wipe all people and names with partial access.** `indexPlan` treats every photo MediaStore does not list as deleted. With Android 14+ "Select photos" the app, while open, sees it as full access; a null media query or an SD card out (ignored, the user's call) does the same. Not reproduced. Fix ideas: declare `READ_MEDIA_VISUAL_USER_SELECTED` so it reads as no access (changes what the Photos tab shows, so not done), and fail the run on a null query.

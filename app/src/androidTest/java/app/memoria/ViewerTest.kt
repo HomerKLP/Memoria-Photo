@@ -13,6 +13,9 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -239,6 +242,25 @@ class ViewerTest {
         } finally {
             resolver.delete(other, null, null)
         }
+    }
+
+    // The model outlives the viewer: a second opening must not show what the first one left
+    @Test fun reopen_startsWithAFreshList() {
+        var open by mutableStateOf(true)
+        rule.setContent {
+            MemoriaTheme { CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeAndroid) {
+                if (open) Viewer(tiles[0].id, tiles, onBack = {})
+            } }
+        }
+        click("Delete")
+        assertEquals(tiles[1].id, viewerTile)
+
+        rule.runOnUiThread { open = false }
+        rule.waitForIdle()
+        rule.runOnUiThread { open = true }
+        rule.waitForIdle()
+
+        assertEquals(tiles[0].id, viewerTile)
     }
 
     private fun mediaSwitch(on: Boolean) {
