@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,7 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The real [Viewer] with Android's trash confirm faked as "OK", so the photo list shrinks under the pager.
+ * The real [Viewer] with Android's confirm dialogs faked, "Allow" unless a test says "Deny".
  * Android refuses to trash photos that do not exist, so the test adds three small ones to MediaStore.
  * Runs on an emulator like `BehaviorTest`, never on the phone.
  */
@@ -59,21 +60,40 @@ class ViewerTest {
         Tile(ContentUris.parseId(uri), uri, 0L, null)
     }
 
-    @After fun removeTestPhotos() {
-        tiles.forEach { resolver.delete(it.uri, null, null) }
+    private val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+
+    @Before fun allowReading() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(pkg, android.Manifest.permission.READ_MEDIA_IMAGES)
     }
 
-    private val confirmOk = object : ActivityResultRegistryOwner {
+    @After fun removeTestPhotos() {
+        tiles.forEach { owner(it, pkg); resolver.delete(it.uri, null, null) }
+    }
+
+    /** Null makes it another app's file: we can read it, but Android must ask before a change. */
+    private fun owner(tile: Tile, name: String?) {
+        val value = if (name == null) "owner_package_name:n:" else "owner_package_name:s:$name"
+        val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("content update --uri ${tile.uri} --bind $value")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }
+    }
+
+    private var asked = 0 // how often the viewer asked Android
+    private var answer = Activity.RESULT_OK
+    private var onAllow: () -> Unit = {} // what Android would grant
+
+    private val fakeAndroid = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                dispatchResult(requestCode, Activity.RESULT_OK, Intent())
+                asked++
+                if (answer == Activity.RESULT_OK) onAllow()
+                dispatchResult(requestCode, answer, Intent())
             }
         }
     }
 
     private fun trash(start: Tile) {
         rule.setContent {
-            MemoriaTheme { CompositionLocalProvider(LocalActivityResultRegistryOwner provides confirmOk) {
+            MemoriaTheme { CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeAndroid) {
                 Viewer(start.id, tiles, onBack = {})
             } }
         }
@@ -89,6 +109,136 @@ class ViewerTest {
     @Test fun trash_secondToLastPhoto_showsTheLastOne() {
         trash(tiles[1])
         assertEquals(tiles[2].id, viewerTile)
+    }
+
+    // showInAlbum is false when the viewer was opened from an album
+    private fun show(trashed: Boolean = false, showInAlbum: Boolean = true) {
+        rule.setContent {
+            MemoriaTheme { CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeAndroid) {
+                Viewer(tiles[0].id, tiles, onBack = {}, trashed = trashed, showInAlbum = showInAlbum)
+            } }
+        }
+    }
+
+    private fun click(label: String) {
+        rule.onNodeWithContentDescription(label).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun column(uri: Uri, name: String) = resolver.query(uri, arrayOf(name), null, null, null)!!.use { it.moveToFirst(); it.getString(0) }
+
+    /** A photo in a second folder, so Move to album has somewhere to go. */
+    private fun otherFolder(): Uri {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "viewertestto-${System.nanoTime()}.jpg")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ViewerTestTo")
+        }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+        resolver.openOutputStream(uri)!!.use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        return uri
+    }
+
+    private fun moveToOtherFolder() {
+        click("More")
+        rule.onNodeWithText("Move to album").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("ViewerTestTo").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("ViewerTestTo").performClick()
+        rule.waitForIdle()
+    }
+
+    // viewerEdits tells the screen under the viewer to reload
+    @Test fun trash_denied_keepsThePhoto() {
+        val edits = viewerEdits
+        answer = Activity.RESULT_CANCELED
+        show()
+        click("Delete")
+
+        assertEquals(1, asked)
+        assertEquals(tiles[0].id, viewerTile)
+        assertEquals(edits, viewerEdits)
+    }
+
+    @Test fun trashed_restoreAndDeleteForGood_leaveTheViewer() {
+        val edits = viewerEdits
+        show(trashed = true)
+
+        click("Restore")
+        assertEquals(tiles[1].id, viewerTile)
+        click("Delete")
+        assertEquals(tiles[2].id, viewerTile)
+
+        assertEquals(2, asked)
+        assertEquals(edits + 2, viewerEdits)
+    }
+
+    @Test fun favorite_ownPhoto_savesWithoutAsking() {
+        val edits = viewerEdits
+        show()
+        click("Add to favorites")
+
+        rule.onNodeWithContentDescription("Remove from favorites").assertIsDisplayed()
+        assertEquals("1", column(tiles[0].uri, MediaStore.MediaColumns.IS_FAVORITE))
+        assertEquals(0, asked)
+        assertEquals(edits + 1, viewerEdits)
+    }
+
+    @Test fun favorite_othersPhoto_fillsTheHeartOnlyOnAllow() {
+        val edits = viewerEdits
+        owner(tiles[0], null)
+        show()
+
+        answer = Activity.RESULT_CANCELED
+        click("Add to favorites")
+        rule.onNodeWithContentDescription("Add to favorites").assertIsDisplayed()
+        assertEquals(edits, viewerEdits)
+
+        answer = Activity.RESULT_OK
+        click("Add to favorites")
+        rule.onNodeWithContentDescription("Remove from favorites").assertIsDisplayed()
+        assertEquals(2, asked)
+        assertEquals(edits + 1, viewerEdits)
+    }
+
+    @Test fun move_ownPhotoFromPhotos_staysInTheViewer() {
+        val edits = viewerEdits
+        val other = otherFolder()
+        try {
+            show()
+            moveToOtherFolder()
+
+            assertEquals("Pictures/ViewerTestTo/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
+            assertEquals(tiles[0].id, viewerTile)
+            assertEquals(0, asked)
+            assertEquals(edits + 1, viewerEdits)
+        } finally {
+            resolver.delete(other, null, null)
+        }
+    }
+
+    @Test fun move_othersPhotoFromAlbum_leavesOnlyOnAllow() {
+        val edits = viewerEdits
+        val other = otherFolder()
+        try {
+            owner(tiles[0], null)
+            onAllow = { owner(tiles[0], pkg) }
+            show(showInAlbum = false)
+
+            answer = Activity.RESULT_CANCELED
+            moveToOtherFolder()
+            assertEquals("Pictures/ViewerTest/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
+            assertEquals(tiles[0].id, viewerTile)
+            assertEquals(edits, viewerEdits)
+
+            answer = Activity.RESULT_OK
+            moveToOtherFolder()
+            assertEquals("Pictures/ViewerTestTo/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
+            assertEquals(tiles[1].id, viewerTile)
+            assertEquals(2, asked)
+            assertEquals(edits + 1, viewerEdits)
+        } finally {
+            resolver.delete(other, null, null)
+        }
     }
 
     private fun mediaSwitch(on: Boolean) {
