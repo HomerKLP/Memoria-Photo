@@ -95,6 +95,19 @@ class SharedCacheTest {
         assertEquals(5, LibraryStore.data.value?.videos)
     }
 
+    // The first load can be stopped from writing; a screen asking with the same keys must still get data.
+    @Test fun aChangeDuringTheFirstLoadDoesNotLeaveLibraryEmpty() = runBlocking {
+        LibraryStore.data.value = null
+        val gate = CompletableDeferred<Unit>()
+        val first = async { LibraryStore.load(listOf("first")) { gate.await(); library(1) } }
+        yield() // it has asked
+        LibraryStore.change { it.copy(videos = 5) }
+        gate.complete(Unit)
+        first.await()
+
+        assertEquals(1, LibraryStore.data.value?.videos)
+    }
+
     private fun people(summary: String) = PeopleData(summary, emptyList(), emptyList())
 
     // The warm-up at app start may end after the screen's own load

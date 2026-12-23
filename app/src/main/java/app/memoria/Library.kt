@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -152,9 +153,12 @@ object LibraryStore {
 
     internal suspend fun load(stamp: List<Any?>, read: suspend () -> LibraryData): LibraryData {
         asked = stamp
-        // an older load that ends late must not replace a newer one
-        return sharedValue("library", stamp) { read().also { if (asked == stamp) data.value = it } }
+        // an older load that ends late must not replace a newer one; but a screen must not wait forever on an empty store
+        return sharedValue("library", stamp) { read().also { if (asked == stamp) data.value = it } }.also { data.compareAndSet(null, it) }
     }
+
+    /** Albums alone, scanned again: a folder list must not wait for the rest of the load. */
+    suspend fun loadAlbums(context: Context): List<Album> = albumsInOrder(context).also { list -> data.update { it?.copy(albums = list) } }
 
     /** The next screen shows the change on its first frame, before any load. */
     fun change(transform: (LibraryData) -> LibraryData) {
@@ -164,12 +168,20 @@ object LibraryStore {
     }
 }
 
+/** The albums for Albums and Folders to skip: Library's copy, scanned again on each open. Null: still loading. */
+@Composable
+fun libraryAlbums(): List<Album>? {
+    val context = LocalContext.current
+    val data by LibraryStore.data.collectAsState()
+    val scanned by produceState<List<Album>?>(null) { value = LibraryStore.loadAlbums(context) }
+    return data?.albums ?: scanned // Library itself may not have loaded yet
+}
+
 /** Loads Library once at app start: its first open has no data, so it would show grey skeletons. */
 suspend fun preloadLibrary(context: Context) {
     if (LibraryStore.data.value != null) return
-    // a failed warm-up is dropped, like [preloadCached]'s; Albums' first open starts from the same scan, then scans again
-    val d = runCatching { LibraryStore.load(context, peopleSaved.value, 0) }.getOrNull() ?: return
-    if (d.albums.isNotEmpty()) preloadCached("albums") { d.albums }
+    // a failed warm-up is dropped, not thrown: at app start a missing permission would crash the launch
+    runCatching { LibraryStore.load(context, peopleSaved.value, 0) }
 }
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */

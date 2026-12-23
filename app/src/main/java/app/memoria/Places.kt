@@ -136,11 +136,12 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
-    val places by cachedProduceState("places", saved, reload) { LibraryStore.load(context, saved, reload).places }
+    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
+    val data by LibraryStore.data.collectAsState()
+    val places = data?.places
     val scope = rememberCoroutineScope()
     PlacesContent(places, onBack, onOpenPlace, onReorder = { list ->
-        // the caches start Places and Library from the new order on their next frame, before any load
-        updateCached("places", List::class.java) { list }
+        // Places and Library start from the new order on their next frame, before any load
         LibraryStore.change { it.copy(places = list) }
         scope.launch { saveItemOrder(context, "places", list.map { "${it.id}" }) }
     })

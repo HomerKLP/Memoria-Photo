@@ -144,22 +144,10 @@ fun <T : Any> cachedProduceState(
     load: suspend () -> T,
 ): State<T?> =
     produceState(cache[key] as T?, key, *keys) {
-        // a reload first shows what [updateCached] changed meanwhile (a new order), then loads
-        (cache[key] as T?)?.let { if (value?.let(isEmpty) == false) value = it }
         val fresh = load()
         if (!isEmpty(fresh)) cache[key] = fresh
         value = fresh
     }
-
-/**
- * Fills a screen's cache before it opens, so its first open shows data instead of placeholders.
- * Does nothing when the screen already loaded it. A failed warm-up is dropped, not thrown: it runs
- * at app start, where a missing permission would otherwise crash the launch.
- */
-suspend fun <T : Any> preloadCached(key: String, load: suspend () -> T) {
-    if (cache.containsKey(key)) return
-    runCatching { load() }.getOrNull()?.let { cache[key] = it }
-}
 
 /** Reads [read] once, then every [everyMs] ms while [watch] says so: the models card and cooling polls. */
 internal suspend fun <T> pollWhile(
@@ -176,28 +164,13 @@ internal suspend fun <T> pollWhile(
     }
 }
 
-/**
- * Replaces one cached value in place. A screen that is off composition starts from this cache, so a small
- * change like a new order shows on its first frame instead of the stale value. Does nothing when the key is not
- * cached or holds another type.
- */
-fun <T : Any> updateCached(key: String, type: Class<T>, transform: (T) -> T) = updateInCache(cache, key, type, transform)
-
-/** The same for a [sharedValue]; a load still running is left alone. */
+/** Replaces a finished [sharedValue] in place; a load still running is left alone. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> updateShared(key: String, type: Class<T>, transform: (T) -> T) {
     synchronized(shared) {
         val done = (shared[key] as Deferred<*>?)?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()
         if (type.isInstance(done)) shared[key] = CompletableDeferred(transform(type.cast(done)!!))
     }
-}
-
-/** The map part of [updateCached], split out so it can be unit-tested without a composition. */
-internal fun <T : Any> updateInCache(map: MutableMap<String, Any?>, key: String, type: Class<T>, transform: (T) -> T) {
-    val current = map[key]
-    if (current == null || !type.isInstance(current)) return
-    @Suppress("UNCHECKED_CAST")
-    map[key] = transform(current as T)
 }
 
 /**

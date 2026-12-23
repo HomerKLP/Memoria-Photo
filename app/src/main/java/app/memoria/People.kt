@@ -101,7 +101,7 @@ object PeopleStore {
 /** Loads the list and its first covers at app start, so the first open shows faces instead of grey circles. */
 suspend fun preloadPeople(context: Context) {
     if (PeopleStore.data.value != null) return
-    runCatching { // a failed warm-up is dropped, like [preloadCached]'s
+    runCatching { // a failed warm-up is dropped, like [preloadLibrary]'s
         val dao = Db.get(context).index()
         PeopleStore.load {
             peopleData(dao).also { data ->

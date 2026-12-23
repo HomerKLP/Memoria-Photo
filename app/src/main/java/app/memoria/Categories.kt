@@ -183,11 +183,12 @@ fun CategoryRow(categories: List<Category>?, onOpen: (String) -> Unit, onSeeAll:
 fun CategoriesScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
-    val categories by cachedProduceState("categories", saved, reload) { LibraryStore.load(context, saved, reload).categories }
+    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
+    val data by LibraryStore.data.collectAsState()
+    val categories = data?.categories
     val scope = rememberCoroutineScope()
     CategoriesContent(categories, onBack, onOpenCategory, onReorder = { list ->
-        // the caches start Categories and Library from the new order on their next frame, before any load
-        updateCached("categories", List::class.java) { list }
+        // Categories and Library start from the new order on their next frame, before any load
         LibraryStore.change { it.copy(categories = list) }
         scope.launch { saveItemOrder(context, "categories", list.map { it.id }) }
     })

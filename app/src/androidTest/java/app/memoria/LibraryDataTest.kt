@@ -313,7 +313,11 @@ class LibraryDataTest {
         reorder("Categories", "categories", "Beach", "Food", "food")
     }
 
-    /** Opens [section]'s list, drags [first] onto [second] and checks Library's row on its first frame back. */
+    private fun at(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().positionInRoot
+
+    private fun before(first: String, second: String) = at(first).let { a -> at(second).let { b -> a.y < b.y || a.y == b.y && a.x < b.x } }
+
+    /** Opens [section]'s list, drags [first] onto [second] and checks Library's row, then the list, on their first frames back. */
     private fun reorder(section: String, kind: String, first: String, second: String, secondItem: String) {
         openLibrary()
         waitFor(first)
@@ -325,5 +329,8 @@ class LibraryDataTest {
         holdLoads()
         back()
         assertTrue("Library keeps the old order: $second at ${left(second)}, $first at ${left(first)}", left(second) < left(first))
+        seeAll(section)
+        rule.waitForIdle()
+        assertTrue("$section keeps the old order", before(second, first))
     }
 }
