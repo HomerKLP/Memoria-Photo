@@ -23,6 +23,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -116,10 +117,17 @@ fun categories(tags: List<Tag>, rows: List<PhotoTagRow>, tiles: List<Tile>, pets
 suspend fun scoredTags(context: Context): Pair<List<Tag>, List<PhotoTagRow>> = withContext(Dispatchers.IO) {
     val tags = Tag.load(context)
     if (tags.isEmpty()) return@withContext tags to emptyList()
-    val dao = Db.get(context).index()
-    val new = dao.untaggedVectors(Tagger.VERSION, Tag.stamp)
-    if (new.isNotEmpty()) dao.insertTags(new.map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
-    tags to dao.photoTags(Tag.stamp)
+    scoreNew(context, tags)
+    tags to Db.get(context).index().photoTags(Tag.stamp)
+}
+
+// One transaction: another caller or an index run can't shrink the result while Android still reads it (a crash)
+private suspend fun scoreNew(context: Context, tags: List<Tag>) {
+    val db = Db.get(context)
+    db.withTransaction {
+        val new = db.index().untaggedVectors(Tagger.VERSION, Tag.stamp)
+        if (new.isNotEmpty()) db.index().insertTags(new.map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
+    }
 }
 
 suspend fun loadCategories(context: Context, tiles: List<Tile>, scored: Pair<List<Tag>, List<PhotoTagRow>>? = null): List<Category> = withContext(Dispatchers.IO) {
@@ -146,9 +154,8 @@ fun tagScores(rows: List<PhotoTagRow>): Map<Long, Map<String, Float>> =
 private suspend fun loadCategory(context: Context, id: String): Category? = withContext(Dispatchers.IO) {
     val tags = Tag.load(context)
     val tag = tags.firstOrNull { it.id == id } ?: return@withContext null
+    scoreNew(context, tags)
     val dao = Db.get(context).index()
-    val new = dao.untaggedVectors(Tagger.VERSION, Tag.stamp)
-    if (new.isNotEmpty()) dao.insertTags(new.map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
     val rows = dao.photoTags(Tag.stamp)
     val pets = if (id == "pet" && objectsFiles(context).all { Models.present(it) }) dao.petPhotos() else null
     val ids = pets?.keys?.toList() ?: rows.filter { r -> r.tags.split(';').any { it.substringBefore(' ') == id } }.map { it.photoId }

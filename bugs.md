@@ -46,11 +46,6 @@ The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp a
 - Steps: viewer > More > Move to album, tap an album, Cancel, swipe left on the sheet, press Back. Nothing happens; a second Back closes it.
 - Seen 2026-12-23 on the test phone (debug build). The sheet's code did not change that day; an older build was not checked.
 
-## Indexing crashed once reading photo vectors
-
-- `IllegalStateException: Couldn't read row 224, col 2 from CursorWindow` in `IndexDao.untaggedVectors` (2026-12-22, debug build, from the phone's crash log).
-- Steps: unknown. Fix ideas (guess: rows changed while a large blob query was being read): read in one transaction or in parts.
-
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
@@ -75,6 +70,7 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - **Smaller copies.** The people list and its sort are written in `peopleData`, `Library.kt`, `HelpRecognizeScreen` and `DetailsPanel`. `DetailsPanel` lacks the user's own order (`pos`), so Who is this? in the viewer lists people in another order than People. `AutoIndex`, `Clusters` and `IndexWorker` open the `index` prefs themselves, past `IndexProgress`. Dev tools and the media check sit in `src/main` behind a runtime flag, so release builds carry them.
 
 # Fixed
+- 2026-12-23 The app crashed on first open after a `tags.json` change (more than ~670 photos): the Photos covers and the Library preload scored at once, and one's query shrank under its read (`startPos N > actual rows 0`). Both now read, score and save in one transaction (`scoreNew`). Reproduced only on the emulator, which logs it without crashing.
 - 2026-12-13 People: covers looked soft at 96 dp. Pictures cut before 0.14.0 had a 288 px long side (~224 px short, stretched 1.3x); the recut in 0.14.0/0.15.0 fixed 2185 faces. In the debug DB 35 of 47 covers now match 96 dp at 3x. The rest: 8 pets cut from the 640 decode (up to 1.75x, left as is) and 4 faces small in their photo (no more detail).
 - 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts only the result XMLs newer than the lock dir (its mtime is the run's start), and fails on 0 tests or a `testRunFailed` case (a run that crashed or hit `INSTRUMENTATION_FAILED` still gets BUILD SUCCESSFUL). One run per emulator at a time: `layout` takes `/tmp/memoria-layout-<serial>.lock` (a `mkdir`, released on exit or Ctrl-C) and a second run waits, since the AVD keeps one result XML and two runs would read each other's. Checked: `T=NoSuchTestXyz` fails, a one-test run passes, a held lock waits.
 - 2026-12-13 Cold start read ~30 ms slower than on 2026-11-04 (184 / 230 ms on 11-26). Not seen again: the release build of 12-13 reads 140 / 189 ms (`make perf --zoom`, median of 3), faster than 11-04 (151 / 201). Not checked on a build with `0a2ae76`.
