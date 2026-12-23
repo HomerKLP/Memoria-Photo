@@ -190,8 +190,8 @@ interface IndexDao {
     @Query("SELECT * FROM photo_vector WHERE model = :model AND length(vector) > 0 AND photoId IN (:ids)")
     suspend fun vectorsOf(model: Int, ids: List<Long>): List<PhotoVectorRow>
     /** Vectors with no tags from this [stamp] yet; an empty one is a photo that couldn't be read. */
-    @Query("SELECT * FROM photo_vector WHERE model = :model AND length(vector) > 0 AND photoId NOT IN (SELECT photoId FROM photo_tag WHERE stamp = :stamp)")
-    suspend fun untaggedVectors(model: Int, stamp: Int): List<PhotoVectorRow>
+    @Query("SELECT photoId FROM photo_vector WHERE model = :model AND length(vector) > 0 AND photoId NOT IN (SELECT photoId FROM photo_tag WHERE stamp = :stamp)")
+    suspend fun untaggedIds(model: Int, stamp: Int): List<Long>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTags(rows: List<PhotoTagRow>)
     @Query("SELECT * FROM photo_tag WHERE stamp = :stamp") suspend fun photoTags(stamp: Int): List<PhotoTagRow>
     @Query("SELECT t.* FROM photo_tag t JOIN photo p ON p.id = t.photoId WHERE p.townId = :town AND t.stamp = :stamp") suspend fun tagsInTown(town: Int, stamp: Int): List<PhotoTagRow>

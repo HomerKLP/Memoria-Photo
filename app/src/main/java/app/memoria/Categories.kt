@@ -23,7 +23,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -121,12 +120,11 @@ suspend fun scoredTags(context: Context): Pair<List<Tag>, List<PhotoTagRow>> = w
     tags to Db.get(context).index().photoTags(Tag.stamp)
 }
 
-// One transaction: another caller or an index run can't shrink the result while Android still reads it (a crash)
+// 500 vectors fit one Android read window: a bigger result can lose rows midway (a crash), and a transaction would wait for the index run
 private suspend fun scoreNew(context: Context, tags: List<Tag>) {
-    val db = Db.get(context)
-    db.withTransaction {
-        val new = db.index().untaggedVectors(Tagger.VERSION, Tag.stamp)
-        if (new.isNotEmpty()) db.index().insertTags(new.map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
+    val dao = Db.get(context).index()
+    dao.untaggedIds(Tagger.VERSION, Tag.stamp).chunked(500).forEach { ids ->
+        dao.insertTags(dao.vectorsOf(Tagger.VERSION, ids).map { PhotoTagRow(it.photoId, Tag.stamp, photoTags(tags, it.vector)) })
     }
 }
 

@@ -179,15 +179,14 @@ class DaoTest {
         assertEquals(listOf(2L), dao.placed().map { it.id })
     }
 
-    @Test fun untaggedVectors_thisModel_noEmpty_noTagsFromThisStamp() = runBlocking {
+    @Test fun untaggedIds_thisModel_noEmpty_noTagsFromThisStamp() = runBlocking {
         dao.insertVector(PhotoVectorRow(1, 1, floatArrayOf(0.6f, 0.8f)))
         dao.insertVector(PhotoVectorRow(2, 1, FloatArray(0))) // couldn't be read
         dao.insertVector(PhotoVectorRow(3, 2, floatArrayOf(1f, 0f))) // another model
         dao.insertVector(PhotoVectorRow(4, 1, floatArrayOf(1f, 0f)))
         dao.insertTags(listOf(PhotoTagRow(4, 7, "a 0.9"), PhotoTagRow(1, 6, ""))) // 1: tagged from an older tags file
-        val rows = dao.untaggedVectors(1, 7)
-        assertEquals(listOf(1L), rows.map { it.photoId })
-        assertEquals(listOf(0.6f, 0.8f), rows.single().vector.toList())
+        assertEquals(listOf(1L), dao.untaggedIds(1, 7))
+        assertEquals(listOf(0.6f, 0.8f), dao.vectorsOf(1, listOf(1L, 2L, 3L)).single().vector.toList())
         assertEquals(listOf(4L), dao.photoTags(7).map { it.photoId })
     }
 
