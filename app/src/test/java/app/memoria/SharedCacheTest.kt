@@ -1,8 +1,10 @@
 package app.memoria
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -55,5 +57,41 @@ class SharedCacheTest {
     @Test fun aFailedLoadIsTriedAgain() = runBlocking {
         assertTrue(runCatching { sharedValue<String>("test-shared-fail", listOf(1)) { error("no permission") } }.isFailure)
         assertEquals("data", sharedValue("test-shared-fail", listOf(1)) { "data" })
+    }
+
+    private fun library(videos: Int) = LibraryData(emptyList(), emptyList(), emptyList(), favorites = 0, videos = videos, trash = 0)
+
+    // An index save starts a new Library load while the last one still reads: the old one must not end up on screen.
+    @Test fun anOlderLibraryLoadThatEndsLateDoesNotWin() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val old = async { LibraryStore.load(listOf("late", 1)) { gate.await(); library(1) } }
+        yield() // the old one has asked
+        LibraryStore.load(listOf("late", 2)) { library(2) }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals(2, LibraryStore.data.value?.videos)
+    }
+
+    @Test fun aLibraryChangeShowsAtOnceAndInTheSameKeysNextLoad() = runBlocking {
+        LibraryStore.load(listOf("change")) { library(1) }
+
+        LibraryStore.change { it.copy(videos = 5) }
+
+        assertEquals(5, LibraryStore.data.value?.videos)
+        assertEquals(5, LibraryStore.load(listOf("change")) { library(1) }.videos) // Search and Places ask like this
+    }
+
+    // A screen changes Library while an older load still reads: its stale result must not undo the change.
+    @Test fun aLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
+        LibraryStore.load(listOf("undo", 1)) { library(1) }
+        val gate = CompletableDeferred<Unit>()
+        val old = async { LibraryStore.load(listOf("undo", 2)) { gate.await(); library(1) } }
+        yield() // the old one has asked
+        LibraryStore.change { it.copy(videos = 5) }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals(5, LibraryStore.data.value?.videos)
     }
 }

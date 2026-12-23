@@ -109,7 +109,7 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     // The cached People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
     val settle = { changed: Map<Long, FaceVec?> ->
         updateCached("people", PeopleData::class.java) { it.answered(changed) }
-        updateCached("library", LibraryData::class.java) { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
+        LibraryStore.change { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
     }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land
     val answer: (Map<Long, FaceVec?>, suspend () -> Unit) -> Unit = { changed, write ->

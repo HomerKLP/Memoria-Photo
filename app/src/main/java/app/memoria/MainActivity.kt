@@ -209,7 +209,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     LaunchedEffect(Unit) {
         preloadLibrary(context)
         // the covers first: Albums, Places and Categories open on saved tiles, then the whole library follows in the background
-        launch(Dispatchers.IO) { runCatching { warmThumbs(context, sharedLibrary(context, peopleSaved.value, 0).covers(), tilePx(context)) }.onFailure { AppLog.w("thumbs: covers warm failed", it) } }
+        launch(Dispatchers.IO) { runCatching { warmThumbs(context, LibraryStore.load(context, peopleSaved.value, 0).covers(), tilePx(context)) }.onFailure { AppLog.w("thumbs: covers warm failed", it) } }
         preloadPeople(context)
         ThumbWorker.start(context)
     }

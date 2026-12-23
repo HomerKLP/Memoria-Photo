@@ -131,17 +131,17 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
     }
 }
 
-/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [sharedLibrary]). */
+/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [LibraryStore.load]). */
 @Composable
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
-    val places by cachedProduceState("places", saved, reload) { sharedLibrary(context, saved, reload).places }
+    val places by cachedProduceState("places", saved, reload) { LibraryStore.load(context, saved, reload).places }
     val scope = rememberCoroutineScope()
     PlacesContent(places, onBack, onOpenPlace, onReorder = { list ->
         // the caches start Places and Library from the new order on their next frame, before any load
         updateCached("places", List::class.java) { list }
-        updateCached("library", LibraryData::class.java) { it.copy(places = list) }
+        LibraryStore.change { it.copy(places = list) }
         scope.launch { saveItemOrder(context, "places", list.map { "${it.id}" }) }
     })
 }

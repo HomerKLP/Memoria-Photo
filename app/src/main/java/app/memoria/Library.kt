@@ -77,6 +77,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** Everything the Library tab shows, loaded in one pass. */
@@ -95,7 +97,7 @@ data class LibraryData(
 fun LibraryData.covers(): List<Tile> =
     albums.mapNotNull { it.tiles.firstOrNull() } + places.mapNotNull { it.cover } + categories.map { it.cover }
 
-/** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
+/** The same data with one person's cover changed (see [LibraryStore.change]). */
 fun LibraryData.withCover(personId: Long, faceId: Long?) =
     copy(faces = faces.map { if (it.id == personId) it.withCover(faceId) else it })
 
@@ -134,17 +136,40 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
 }
 
 /**
- * [libraryData] for its keys, shared: Search shows the same snapshot instead of scanning MediaStore and
- * scoring tags again on every open. The keys are Library's own, so Search is never older than the tab.
- * [viewerEdits] too: Places opened again after a delete in a town must not show the old copy.
+ * The one owner of Library's data, for as long as the app process lives (a ViewModel dies with its activity, and Library
+ * would open on grey placeholders again). [data] shows at once, [load] refreshes it, [change] takes what a screen just changed.
  */
-suspend fun sharedLibrary(context: Context, saved: Int, reload: Int): LibraryData =
-    sharedValue("library", listOf(saved, reload, viewerEdits)) { libraryData(context) }
+object LibraryStore {
+    val data = MutableStateFlow<LibraryData?>(null)
+    @Volatile private var asked: List<Any?>? = null
 
-/** Loads Library once at app start: its first open has an empty cache, so it would show grey skeletons. */
-suspend fun preloadLibrary(context: Context) = preloadCached("library") {
-    // Albums' first open starts from the same scan instead of a blank screen, then scans again
-    sharedLibrary(context, peopleSaved.value, 0).also { d -> if (d.albums.isNotEmpty()) preloadCached("albums") { d.albums } }
+    /**
+     * [libraryData] for its keys, shared: Search, Places and Categories show the same snapshot instead of scanning MediaStore
+     * and scoring tags again. [viewerEdits] too: Places opened again after a delete in a town must not show the old copy.
+     */
+    suspend fun load(context: Context, saved: Int, reload: Int): LibraryData =
+        load(listOf(saved, reload, viewerEdits)) { libraryData(context) }
+
+    internal suspend fun load(stamp: List<Any?>, read: suspend () -> LibraryData): LibraryData {
+        asked = stamp
+        // an older load that ends late must not replace a newer one
+        return sharedValue("library", stamp) { read().also { if (asked == stamp) data.value = it } }
+    }
+
+    /** The next screen shows the change on its first frame, before any load. */
+    fun change(transform: (LibraryData) -> LibraryData) {
+        asked = null // a load still running read the data from before this change, so it must not write
+        data.update { it?.let(transform) }
+        updateShared("library", LibraryData::class.java, transform) // the copy the same keys get again
+    }
+}
+
+/** Loads Library once at app start: its first open has no data, so it would show grey skeletons. */
+suspend fun preloadLibrary(context: Context) {
+    if (LibraryStore.data.value != null) return
+    // a failed warm-up is dropped, like [preloadCached]'s; Albums' first open starts from the same scan, then scans again
+    val d = runCatching { LibraryStore.load(context, peopleSaved.value, 0) }.getOrNull() ?: return
+    if (d.albums.isNotEmpty()) preloadCached("albums") { d.albums }
 }
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */
@@ -174,7 +199,8 @@ fun LibraryScreen(
     // cached, not null: an empty first frame is shorter and the tab's restored scroll clamps to it.
     // Keyed on [saved]: the run saves people every so often, so they show up while indexing. [reload]: back from a screen opened over it.
     val saved by peopleSaved.collectAsState()
-    val data by cachedProduceState("library", saved, reload) { sharedLibrary(context, saved, reload) }
+    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
+    val data by LibraryStore.data.collectAsState()
     // the models card: read again on return from Settings and once a second while a download runs
     var models by remember { mutableStateOf(Models.status(context)) }
     val modelsChanged by Models.changed.collectAsState()

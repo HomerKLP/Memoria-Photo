@@ -177,14 +177,14 @@ internal suspend fun <T> pollWhile(
 }
 
 /**
- * Replaces one cached value in place. A screen that is off composition (Library while a person is open)
- * starts from this cache, so a small change like a new cover shows on its first frame instead of the
+ * Replaces one cached value in place. A screen that is off composition starts from this cache, so a small change like a new cover shows on its first frame instead of the
  * stale value. Does nothing when the key is not cached or holds another type.
  */
+fun <T : Any> updateCached(key: String, type: Class<T>, transform: (T) -> T) = updateInCache(cache, key, type, transform)
+
+/** The same for a [sharedValue]; a load still running is left alone. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun <T : Any> updateCached(key: String, type: Class<T>, transform: (T) -> T) {
-    updateInCache(cache, key, type, transform)
-    // Search shows the same value, so it takes the change too; a load still running is left alone
+internal fun <T : Any> updateShared(key: String, type: Class<T>, transform: (T) -> T) {
     synchronized(shared) {
         val done = (shared[key] as Deferred<*>?)?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()
         if (type.isInstance(done)) shared[key] = CompletableDeferred(transform(type.cast(done)!!))

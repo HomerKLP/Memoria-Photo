@@ -130,7 +130,7 @@ fun SearchScreen(onBack: () -> Unit, onOpen: (Hit) -> Unit, onSeeAllPeople: () -
     // Library's own keys, so Search shows the same snapshot it just built instead of loading its own copy
     val saved by peopleSaved.collectAsState()
     val data by cachedProduceState("search", saved, reload) {
-        withContext(Dispatchers.Default) { searchData(sharedLibrary(context, saved, reload)) }
+        withContext(Dispatchers.Default) { searchData(LibraryStore.load(context, saved, reload)) }
     }
     val line = { h: Hit -> "${h.kind} ${h.key}" }
     val all = data?.let { it.hits + it.types }.orEmpty()

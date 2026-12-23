@@ -225,7 +225,7 @@ fun AlbumsScreen(onBack: () -> Unit, onOpenAlbum: (Long) -> Unit, onNewAlbum: ()
     AlbumsContent(albums, onBack, onOpenAlbum, onNewAlbum, onReorder = { list ->
         // the caches start Albums and Library from the new order on their next frame, before any load
         updateCached("albums", List::class.java) { list }
-        updateCached("library", LibraryData::class.java) { it.copy(albums = list) }
+        LibraryStore.change { it.copy(albums = list) }
         scope.launch { saveItemOrder(context, "albums", list.map { "${it.id}" }) }
     })
 }

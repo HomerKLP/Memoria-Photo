@@ -168,7 +168,7 @@ fun PeopleScreen(
                 withContext(Dispatchers.IO + NonCancellable) { db.withTransaction { ids.forEachIndexed { i, id -> dao.setPos(id, i) } } }
                 AppLog.i("people: reordered ${ids.size} people")
                 // the Library row starts from its cache on Back, so its first frame shows the new order too
-                updateCached("library", LibraryData::class.java) { d -> d.copy(faces = d.faces.sortedBy { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) }
+                LibraryStore.change { d -> d.copy(faces = d.faces.sortedBy { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) }
                 reload++
             }
         },
@@ -192,7 +192,7 @@ fun PeopleScreen(
                 AppLog.i("people: cover of ${p.id} set to face $faceId")
                 // The Library tab is off composition while this person is open, so update its cache (and
                 // People's) in place; otherwise its first frame back shows the old cover, then flips.
-                updateCached("library", LibraryData::class.java) { it.withCover(p.id, faceId) }
+                LibraryStore.change { it.withCover(p.id, faceId) }
                 updateCached("people", PeopleData::class.java) { it.withCover(p.id, faceId) }
                 reload++
             }
