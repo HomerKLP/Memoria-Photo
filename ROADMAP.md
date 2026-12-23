@@ -3,8 +3,9 @@
 ## Open, most important first
 
 1. **Video compression.** No visible loss, not lossless. HEVC re-encode with Media3 Transformer and the hardware encoder: keep resolution and frame rate, lower the bitrate within a safe range. Keep date, GPS and rotation. Keep the original until the user approves the result (a preview with the size saved). Skip videos that are already small. Later: auto mode, compress new videos at night while charging (opt-in), AV1 where a hardware encoder exists.
-2. **ViewModel refactor.** Move screen state and logic out of the UI code, with no behavior change. Library's data has one owner
-   (`LibraryStore`). Next: one for the People data (`bugs.md`, "Shared state has no owner"), then the viewer's Locked folder actions.
+2. **ViewModel refactor.** Move screen state and logic out of the UI code, with no behavior change. Library's and People's data
+   have one owner each. Next: the Albums, Places and Categories lists read from Library's (`bugs.md`, "Shared state has no
+   owner"), then the viewer's Locked folder actions.
 3. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
 4. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
 5. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.

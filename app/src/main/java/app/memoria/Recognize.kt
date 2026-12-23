@@ -106,9 +106,9 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val q = queue
     val at = q?.let { l -> (pos until l.size).firstOrNull { l[it].first.id !in done } ?: l.size } ?: 0 // a fast double tap must not jump over the next face
     val current = q?.getOrNull(at)
-    // The cached People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
+    // People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
     val settle = { changed: Map<Long, FaceVec?> ->
-        updateCached("people", PeopleData::class.java) { it.answered(changed) }
+        PeopleStore.change { it.answered(changed) }
         LibraryStore.change { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
     }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land

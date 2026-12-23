@@ -94,4 +94,30 @@ class SharedCacheTest {
 
         assertEquals(5, LibraryStore.data.value?.videos)
     }
+
+    private fun people(summary: String) = PeopleData(summary, emptyList(), emptyList())
+
+    // The warm-up at app start may end after the screen's own load
+    @Test fun anOlderPeopleLoadThatEndsLateDoesNotWin() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val old = async { PeopleStore.load { gate.await(); people("old") } }
+        yield() // the old one has asked
+        PeopleStore.load { people("new") }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals("new", PeopleStore.data.value?.summary)
+    }
+
+    @Test fun aPeopleLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
+        PeopleStore.load { people("first") }
+        val gate = CompletableDeferred<Unit>()
+        val old = async { PeopleStore.load { gate.await(); people("read before the change") } }
+        yield() // the old one has asked
+        PeopleStore.change { it.copy(summary = "changed") }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals("changed", PeopleStore.data.value?.summary)
+    }
 }

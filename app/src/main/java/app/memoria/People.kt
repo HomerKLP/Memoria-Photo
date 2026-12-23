@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
@@ -75,15 +77,41 @@ suspend fun peopleData(dao: IndexDao): PeopleData = withContext(Dispatchers.IO) 
     PeopleData(peopleAndPets(shown), people, unsure)
 }
 
+/**
+ * The one owner of People's data, for as long as the app process lives, like [LibraryStore]. [data] shows at once,
+ * [load] refreshes it, [change] takes what a screen just changed. Main thread only.
+ */
+object PeopleStore {
+    val data = MutableStateFlow<PeopleData?>(null)
+    private var asked = 0
+    private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
+
+    suspend fun load(read: suspend () -> PeopleData): PeopleData {
+        val mine = ++asked
+        return read().also { if (mine > kept) { kept = mine; data.value = it } }
+    }
+
+    /** The next screen shows the change on its first frame, before any load. */
+    fun change(transform: (PeopleData) -> PeopleData) {
+        kept = asked
+        data.update { it?.let(transform) }
+    }
+}
+
 /** Loads the list and its first covers at app start, so the first open shows faces instead of grey circles. */
-suspend fun preloadPeople(context: Context) = preloadCached("people") {
-    val dao = Db.get(context).index()
-    peopleData(dao).also { data ->
-        withContext(Dispatchers.IO) {
-            data.people.filter { !it.hidden }.take(60).forEach { p ->
-                if (faceBitmaps.get(p.cover.id) == null) runCatching {
-                    dao.thumb(p.cover.id)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                }.getOrNull()?.also { faceBitmaps.put(p.cover.id, it) }
+suspend fun preloadPeople(context: Context) {
+    if (PeopleStore.data.value != null) return
+    runCatching { // a failed warm-up is dropped, like [preloadCached]'s
+        val dao = Db.get(context).index()
+        PeopleStore.load {
+            peopleData(dao).also { data ->
+                withContext(Dispatchers.IO) {
+                    data.people.filter { !it.hidden }.take(60).forEach { p ->
+                        if (faceBitmaps.get(p.cover.id) == null) runCatching {
+                            dao.thumb(p.cover.id)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                        }.getOrNull()?.also { faceBitmaps.put(p.cover.id, it) }
+                    }
+                }
             }
         }
     }
@@ -115,7 +143,8 @@ fun PeopleScreen(
     var unmergeBusy by remember { mutableStateOf(false) }
     // [saved] as a key: the run saves people every so often, so they show up while indexing.
     val saved by peopleSaved.collectAsState()
-    val result by cachedProduceState("people", reload, saved) { peopleData(dao) }
+    LaunchedEffect(reload, saved) { PeopleStore.load { peopleData(dao) } }
+    val result by PeopleStore.data.collectAsState()
     // the app's own Back closes the list, with the back swipe preview
     BackHandler(naming != null || selected != null || openId != null) { if (naming != null) naming = null else if (selected != null) selected = null else onPersonBack() }
     val merges by produceState(emptyList<MergeRow>(), reload, saved) { value = withContext(Dispatchers.IO) { dao.merges() } }
@@ -190,10 +219,10 @@ fun PeopleScreen(
             scope.launch {
                 withContext(Dispatchers.IO + NonCancellable) { dao.setCover(p.id, faceId) }
                 AppLog.i("people: cover of ${p.id} set to face $faceId")
-                // The Library tab is off composition while this person is open, so update its cache (and
+                // The Library tab is off composition while this person is open, so update its data (and
                 // People's) in place; otherwise its first frame back shows the old cover, then flips.
                 LibraryStore.change { it.withCover(p.id, faceId) }
-                updateCached("people", PeopleData::class.java) { it.withCover(p.id, faceId) }
+                PeopleStore.change { it.withCover(p.id, faceId) }
                 reload++
             }
         }

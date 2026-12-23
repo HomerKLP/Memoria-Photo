@@ -144,7 +144,7 @@ fun <T : Any> cachedProduceState(
     load: suspend () -> T,
 ): State<T?> =
     produceState(cache[key] as T?, key, *keys) {
-        // a reload first shows what [updateCached] changed meanwhile (a new cover), then loads
+        // a reload first shows what [updateCached] changed meanwhile (a new order), then loads
         (cache[key] as T?)?.let { if (value?.let(isEmpty) == false) value = it }
         val fresh = load()
         if (!isEmpty(fresh)) cache[key] = fresh
@@ -177,8 +177,9 @@ internal suspend fun <T> pollWhile(
 }
 
 /**
- * Replaces one cached value in place. A screen that is off composition starts from this cache, so a small change like a new cover shows on its first frame instead of the
- * stale value. Does nothing when the key is not cached or holds another type.
+ * Replaces one cached value in place. A screen that is off composition starts from this cache, so a small
+ * change like a new order shows on its first frame instead of the stale value. Does nothing when the key is not
+ * cached or holds another type.
  */
 fun <T : Any> updateCached(key: String, type: Class<T>, transform: (T) -> T) = updateInCache(cache, key, type, transform)
 

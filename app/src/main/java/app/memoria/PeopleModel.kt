@@ -53,7 +53,7 @@ class Person(val faces: List<FaceVec>, val main: FaceVec, val id: Long = 0, val 
     val pet get() = main.pet
 }
 
-/** The same person with a new cover, for updating a cached list in place (see [updateCached]). */
+/** The same person with a new cover, for a change in place (see [PeopleStore.change]). */
 fun Person.withCover(cover: Long?) = Person(faces, main, id, name, hidden, cover, pos)
 
 /**
@@ -79,7 +79,7 @@ fun photosAndVideos(photos: Int, videos: Int) = count(photos, "photo") + if (vid
 data class PeopleData(val summary: String, val people: List<Person>, val unsure: List<FaceVec>)
 
 /**
- * The same data after Help recognize answers, for updating a cached list in place (see [updateCached]).
+ * The same data after Help recognize answers, for a change in place (see [PeopleStore.change]).
  * [changed]: face id to its new copy, or null when it left the person. Person then shows no stale Review row that drops on reload.
  */
 fun PeopleData.answered(changed: Map<Long, FaceVec?>) = copy(
@@ -89,6 +89,6 @@ fun PeopleData.answered(changed: Map<Long, FaceVec?>) = copy(
 
 fun List<FaceVec>.answered(changed: Map<Long, FaceVec?>) = mapNotNull { if (it.id in changed) changed[it.id] else it }
 
-/** The same data with one person's cover changed, for updating a cached list in place (see [updateCached]). */
+/** The same data with one person's cover changed, for a change in place (see [PeopleStore.change]). */
 fun PeopleData.withCover(personId: Long, faceId: Long?) =
     copy(people = people.map { if (it.id == personId) it.withCover(faceId) else it })

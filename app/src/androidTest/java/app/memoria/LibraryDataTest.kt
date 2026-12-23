@@ -217,6 +217,15 @@ class LibraryDataTest {
         waitFor("Test C $run")
     }
 
+    @Test fun indexSave_showsANewPersonInTheOpenPeople() {
+        openLibrary()
+        seeAll("People & pets")
+        waitFor(nameA)
+        person("Test C $run", null, listOf(Color.Yellow))
+        peopleSaved.value++
+        waitFor("Test C $run")
+    }
+
     @Test fun newCover_isOnLibraryAndPeopleFirstFrame() {
         val (a, second) = people[0] to facesOf(people[0])[1]
         openPersonA()
@@ -238,6 +247,23 @@ class LibraryDataTest {
         val unsure = face(Color.Magenta, quality = 0.2f)
         runBlocking { dao.setPerson(listOf(unsure), people[0]) }
         openLibrary()
+        waitFor("1 face to check")
+        rule.onNodeWithText("Review").performClick()
+        waitFor("Yes")
+        rule.onNodeWithText("Yes").performClick()
+        rule.waitUntil(10_000) { runBlocking { dao.answers().any { it.faceId == unsure } } }
+        rule.waitForIdle()
+        holdLoads()
+        back()
+        rule.onNodeWithText(nameA).assertExists()
+        rule.onNodeWithText("Help recognize").assertDoesNotExist()
+    }
+
+    @Test fun recognizeAnswer_removesTheCardOnPeopleFirstFrame() {
+        val unsure = face(Color.Magenta, quality = 0.2f)
+        runBlocking { dao.setPerson(listOf(unsure), people[0]) }
+        openLibrary()
+        seeAll("People & pets")
         waitFor("1 face to check")
         rule.onNodeWithText("Review").performClick()
         waitFor("Yes")
