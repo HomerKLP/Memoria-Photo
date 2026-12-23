@@ -190,13 +190,15 @@ fun VaultJobDialog(job: VaultJob?, onCancel: () -> Unit) {
 
 /**
  * Share from the locked folder or its viewer (mockup "Preparing to share"): plain copies in the app's cache behind
- * the Preparing bar, then Android's share sheet. The app deletes the copies once it is back on screen (`App`).
+ * the Preparing bar, then Android's share sheet. Leaving the app cancels it, so no sheet opens after the folder locked.
+ * The app deletes the copies once it is back on screen (`App`).
  */
 @Composable
 fun rememberVaultShare(): (List<Tile>) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var job by remember { mutableStateOf<VaultJob?>(null) }
+    LifecycleStartEffect(Unit) { onStopOrDispose { job?.cancelled = true; job = null } }
     VaultJobDialog(job) { job?.cancelled = true; job = null }
     return { tiles ->
         val j = VaultJob("Preparing ${countWord(tiles.size, tiles.count { it.duration != null })} to share", R.drawable.ic_share)
