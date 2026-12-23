@@ -13,6 +13,8 @@ plugins {
 android {
     namespace = "app.memoria"
     compileSdk = 37
+    // CI smoke test (-PreleaseSmoke): test the minified release with the debug key on an emulator
+    val releaseSmoke = providers.gradleProperty("releaseSmoke").isPresent
 
     defaultConfig {
         applicationId = "app.memoria"
@@ -20,6 +22,7 @@ android {
         targetSdk = 36
         versionCode = 28
         versionName = "0.23.1"
+        if (releaseSmoke) testProguardFiles("proguard-test.pro")
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -36,8 +39,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseSmoke) {
+                signingConfig = signingConfigs.getByName("debug")
+                proguardFiles("proguard-smoke.pro")
+            }
         }
     }
+    if (releaseSmoke) testBuildType = "release"
     // standard: GitHub releases, with the in-app updater. foss: no updater and no install permission
     flavorDimensions += "channel"
     productFlavors {

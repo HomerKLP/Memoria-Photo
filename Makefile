@@ -75,7 +75,9 @@ apk:
 	PATH="$(JAVA_HOME)/bin:$$PATH" $(APKSIGNER) sign --ks $(KEYSTORE) --out $(APK) app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
 	PATH="$(JAVA_HOME)/bin:$$PATH" $(APKSIGNER) verify --print-certs $(APK) | grep -qi 'SHA-256 digest: $(KEY_SHA256)' \
 		|| { rm -f $(APK); echo "Not signed with the release key, APK deleted"; exit 1; }
+	cp app/build/outputs/mapping/standardRelease/mapping.txt $(dir $(APK))memoria-$(VERSION)-mapping.txt
 	@echo "Signed with the release key: $(APK)"
+	@echo "R8 mapping: $(dir $(APK))memoria-$(VERSION)-mapping.txt"
 
 release: apk
 	$(ADB) $(PHONE) install -r $(APK)

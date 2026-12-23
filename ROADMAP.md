@@ -17,9 +17,7 @@
 
 ## Later
 
-- **Release smoke test in CI:** build a minified release signed with the debug key on an emulator and run a small androidTest (start, DB, theme, navigation), so R8 breaks show on push, not on the phone. The emulator has no models, so LiteRT and indexing stay a phone check.
 - **Index read-ahead two photos deep.** The loop waits ~44 ms a photo for the next decode, ~3 min of a full run. That wait may be part of why the phone stays cool, and adaptive indexing now watches the heat (2026-12-16), so this is unblocked. ~10 lines, +1.6 MB.
-- **Keep each release's R8 mapping file** to read crash traces (today it stays only in `app/build/outputs/mapping/release/`).
 - **Editor**, postponed 2026-12-02 (the design was in the mockup, `#page-editor`, until commit b008b5a; get it back from git). Opens from Viewer > More > Edit, always dark. Save writes a copy only. v1: crop (free, original, 1:1, 4:3, 16:9), rotate 90°, flip, straighten ±45°, reset; keep date and GPS. An `ACTION_EDIT` filter, so other apps' Edit opens it. v2: brightness, contrast, warmth, saturation, auto-fix; video trim (Media3 Transformer, shared with compression); blur faces (the face boxes are there); markup (pen, text). Other edits open in another app (More > Edit in…). Skip: filters, AI erase.
 - Google Takeout import: copy photos not already on the phone, dates from the JSON, skip duplicates. Plan: `docs/library-unification.md`.
 - Names from Takeout: match Google's people tags to our people (photos with one tag and one face, then a majority vote per person, like `bench.py eval`).
