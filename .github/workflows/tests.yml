@@ -30,7 +30,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'gradle/libs.versions.toml') }}
           restore-keys: robolectric-
 
       # make check, plus the unit coverage report
