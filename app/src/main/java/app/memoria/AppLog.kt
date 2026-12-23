@@ -21,7 +21,7 @@ class MemoriaApp : Application() {
 /**
  * Logcat, and in debug builds also `memoria.log` in the app's files folder: some phones drop an app's logcat lines.
  * Read it with `adb shell cat /sdcard/Android/data/app.memoria.debug/files/memoria.log`.
- * At 1 MB it moves to `memoria.log.1`, so the last 1-2 MB stay.
+ * Debug builds write crashes there too. At 1 MB it moves to `memoria.log.1`, so the last 1-2 MB stay.
  */
 object AppLog {
     private const val TAG = "Memoria"
@@ -29,9 +29,24 @@ object AppLog {
     private var file: File? = null
 
     fun start(context: Context) {
-        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) file = File(context.getExternalFilesDir(null), "memoria.log")
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            file = File(context.getExternalFilesDir(null), "memoria.log")
+            logCrashes()
+        }
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         i("app start: $version, Android ${Build.VERSION.SDK_INT}, chip ${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}")
+    }
+
+    /** A crash goes to the file with its stack, then on to Android as before: logcat keeps it only for a while. */
+    private fun logCrashes() {
+        val next = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            try {
+                write("E", "crash on ${thread.name}: ${e.stackTraceToString().trimEnd()}", null)
+            } finally {
+                next?.uncaughtException(thread, e)
+            }
+        }
     }
 
     fun i(msg: String) { Log.i(TAG, msg); write("I", msg, null) }
