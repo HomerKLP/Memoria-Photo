@@ -53,6 +53,7 @@ import app.memoria.data.FaceVec
 import app.memoria.data.ObjectBoxRow
 import app.memoria.data.Person
 import app.memoria.data.PhotoRow
+import app.memoria.data.Tag
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.moveFace
@@ -63,7 +64,6 @@ import app.memoria.data.removeTag
 import app.memoria.ml.CAT
 import app.memoria.ml.DOG
 import app.memoria.ml.PERSON
-import app.memoria.ui.categories.Tag
 import app.memoria.ui.common.onViewer
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.people.NamePersonSheet

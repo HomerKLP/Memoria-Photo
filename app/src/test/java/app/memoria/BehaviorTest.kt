@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.memoria.data.Album
+import app.memoria.data.Category
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
 import app.memoria.data.LibraryData
@@ -35,7 +36,6 @@ import app.memoria.ui.albums.MoveToAlbumContent
 import app.memoria.ui.albums.NewAlbumContent
 import app.memoria.ui.albums.VideosContent
 import app.memoria.ui.categories.CategoriesContent
-import app.memoria.ui.categories.Category
 import app.memoria.ui.common.Filter
 import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.common.MenuItem

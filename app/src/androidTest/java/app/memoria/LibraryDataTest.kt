@@ -35,10 +35,10 @@ import app.memoria.data.PersonRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
+import app.memoria.data.Tag
 import app.memoria.data.peopleSaved
 import app.memoria.data.saveItemOrder
 import app.memoria.ml.Tagger
-import app.memoria.ui.categories.Tag
 import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.people.faceBitmaps
 import app.memoria.ui.photos.viewerEdits
@@ -380,6 +380,35 @@ class LibraryDataTest {
         delete(uris[0])
         waitGone("1 photo") // the page closed by itself
         waitGone("Datatown A")
+    }
+
+    @Test fun photoGone_isOnCategoriesFirstFrame_andAnEmptyCategoryCloses() {
+        val more = photoIn("DataTestA")
+        photos += ContentUris.parseId(more)
+        runBlocking {
+            val beach = Tag.load(context).first { it.id == "beach" }.vector
+            for (p in listOf(photos[0], photos[2])) dao.insertVector(PhotoVectorRow(p, Tagger.VERSION, beach))
+            saveItemOrder(context, "categories", listOf("beach")) // first in Library's row: these photos hit other tags too
+        }
+        openLibrary()
+        waitFor("Beach")
+        seeAll("Categories")
+        waitFor("In your photos")
+        rule.onNodeWithText("Beach").performClick()
+        waitFor("2 photos")
+        delete(more)
+        waitFor("1 photo")
+        rule.waitForIdle()
+        holdLoads()
+        back()
+        rule.onNode(hasText("Beach") and hasText("1")).assertExists()
+        release!!.countDown()
+
+        rule.onNodeWithText("Beach").performClick()
+        waitFor("1 photo")
+        delete(uris[0])
+        waitGone("1 photo") // the page closed by itself
+        waitGone("Beach")
     }
 
     @Test fun placeOrder_isOnLibraryFirstFrame() {

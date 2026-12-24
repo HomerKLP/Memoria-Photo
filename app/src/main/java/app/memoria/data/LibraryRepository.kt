@@ -2,11 +2,6 @@ package app.memoria.data
 
 import android.content.Context
 import app.memoria.AppLog
-import app.memoria.ui.categories.Category
-import app.memoria.ui.categories.Tag
-import app.memoria.ui.categories.loadCategories
-import app.memoria.ui.categories.niceScores
-import app.memoria.ui.categories.scoredTags
 import app.memoria.ui.photos.viewerEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -121,6 +116,24 @@ object LibraryRepository {
     suspend fun reorderPlaces(context: Context, list: List<Place>) {
         change { it.copy(places = list) }
         saveItemOrder(context, "places", list.map { "${it.id}" })
+    }
+
+    /** One category read again; null when it is empty now. Categories and Library take it at once, like [loadAlbum]. */
+    suspend fun loadCategory(context: Context, id: String): Category? {
+        val fresh = categoryOf(context, id)
+        change { d ->
+            d.copy(categories = when {
+                fresh == null -> d.categories.filter { it.id != id }
+                d.categories.none { it.id == id } -> d.categories + fresh
+                else -> d.categories.map { if (it.id == id) fresh else it }
+            })
+        }
+        return fresh
+    }
+
+    suspend fun reorderCategories(context: Context, list: List<Category>) {
+        change { it.copy(categories = list) }
+        saveItemOrder(context, "categories", list.map { it.id })
     }
 
     /** Never empty: the Videos screen closes on an empty load, and must not close on an old one. */

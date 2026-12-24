@@ -17,7 +17,6 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import app.memoria.ui.categories.photoTags
 import java.nio.ByteBuffer
 import kotlinx.coroutines.flow.Flow
 

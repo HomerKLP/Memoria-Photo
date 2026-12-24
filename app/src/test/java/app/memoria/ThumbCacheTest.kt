@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.memoria.data.Album
+import app.memoria.data.Category
 import app.memoria.data.LibraryData
 import app.memoria.data.Place
 import app.memoria.data.Tile
@@ -21,7 +22,6 @@ import app.memoria.data.thumbs
 import app.memoria.data.trimThumbs
 import app.memoria.data.warmThumbs
 import app.memoria.data.writeThumb
-import app.memoria.ui.categories.Category
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After

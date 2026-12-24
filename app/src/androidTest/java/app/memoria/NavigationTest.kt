@@ -38,9 +38,9 @@ import app.memoria.data.PhotoClusterRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
+import app.memoria.data.Tag
 import app.memoria.data.clusterStamp
 import app.memoria.ml.Tagger
-import app.memoria.ui.categories.Tag
 import app.memoria.ui.common.MemoriaTheme
 import java.io.File
 import kotlin.math.abs

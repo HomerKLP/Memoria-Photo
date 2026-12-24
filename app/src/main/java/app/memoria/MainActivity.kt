@@ -87,6 +87,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 import app.memoria.data.Album
+import app.memoria.data.Category
 import app.memoria.data.Cluster
 import app.memoria.data.Db
 import app.memoria.data.Header
@@ -125,7 +126,6 @@ import app.memoria.ui.albums.NewAlbumScreen
 import app.memoria.ui.albums.NewAlbumSheet
 import app.memoria.ui.albums.VideosScreen
 import app.memoria.ui.categories.CategoriesScreen
-import app.memoria.ui.categories.Category
 import app.memoria.ui.categories.CategoryScreen
 import app.memoria.ui.common.BottomBar
 import app.memoria.ui.common.MemoriaTheme

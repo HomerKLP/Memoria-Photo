@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import app.memoria.data.Album
+import app.memoria.data.Category
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
 import app.memoria.data.LibraryData
@@ -38,7 +39,6 @@ import app.memoria.ui.albums.MoveToAlbumContent
 import app.memoria.ui.albums.NewAlbumContent
 import app.memoria.ui.albums.VideosContent
 import app.memoria.ui.categories.CategoriesContent
-import app.memoria.ui.categories.Category
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.BottomBar
 import app.memoria.ui.common.Filter

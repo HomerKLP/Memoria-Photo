@@ -1,6 +1,6 @@
 package app.memoria.ml
 
-import app.memoria.ui.categories.Tag
+import app.memoria.data.Tag
 
 /** The steps of one photo in the index loop. [Wait] is the loop waiting for the helper thread's decode. */
 enum class Step { Wait, Tag, Objects, Faces, FullDecode, Embed, Video, Database, Save }

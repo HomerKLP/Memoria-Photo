@@ -16,9 +16,9 @@ import app.memoria.data.clustersSaved
 import app.memoria.data.findActivity
 import app.memoria.data.group
 import app.memoria.data.groupClusters
+import app.memoria.data.scoredTags
+import app.memoria.data.tagScores
 import app.memoria.data.timeline
-import app.memoria.ui.categories.scoredTags
-import app.memoria.ui.categories.tagScores
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Menu
 import app.memoria.ui.common.MonthHeading

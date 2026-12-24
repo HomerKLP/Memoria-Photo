@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.memoria.data.Album
+import app.memoria.data.Category
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
 import app.memoria.data.LibraryData
@@ -46,7 +47,6 @@ import app.memoria.ui.albums.MoveToAlbumContent
 import app.memoria.ui.albums.NewAlbumContent
 import app.memoria.ui.albums.VideosContent
 import app.memoria.ui.categories.CategoriesContent
-import app.memoria.ui.categories.Category
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Filter

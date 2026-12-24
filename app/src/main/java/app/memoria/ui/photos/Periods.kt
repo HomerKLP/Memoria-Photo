@@ -65,15 +65,15 @@ import androidx.compose.ui.unit.dp
 import android.content.Context
 import android.os.Trace
 import app.memoria.R
+import app.memoria.data.COVER_TAG
 import app.memoria.data.Db
 import app.memoria.data.Header
+import app.memoria.data.JUNK_TAG
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.ml.Tagger
 import app.memoria.ml.dot
-import app.memoria.ui.categories.COVER_TAG
-import app.memoria.ui.categories.JUNK_TAG
 import app.memoria.ui.common.MonthHeading
 import app.memoria.ui.common.MotionSpec
 import kotlin.math.roundToInt
