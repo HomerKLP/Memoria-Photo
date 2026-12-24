@@ -8,12 +8,16 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 
 /** The viewer's photo list and file actions. An action that needs Android's dialog returns what to ask. */
 class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     private val context get() = getApplication<Application>()
     private var session = 0L
     var list by mutableStateOf(emptyList<Tile>()) // shrinks when a photo goes to the trash
+        private set
+    var movingOut by mutableStateOf<VaultJob?>(null) // a locked item on its way back to the gallery
         private set
     // Our override wins over the timeline, MediaStore is the source of truth on the next open
     private val favorites = mutableStateMapOf<Long, Boolean>()
@@ -26,6 +30,7 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
         list = tiles
         favorites.clear()
         pending = null
+        movingOut = null
     }
 
     fun answered(ok: Boolean) {
@@ -34,10 +39,37 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Drops an item that left this folder for good: trashed, restored, deleted or moved out of the locked folder. */
-    fun gone(id: Long) {
+    private fun gone(id: Long) {
         list = list.filterNot { it.id == id }
         forgetTiles(setOf(id))
         viewerEdits++
+    }
+
+    /** Move out of the locked folder; it goes on if the viewer closes. */
+    fun moveOut(tile: Tile) {
+        val job = VaultJob("Moving ${countWord(1, if (tile.duration != null) 1 else 0)} out", R.drawable.ic_upload)
+        movingOut = job
+        viewModelScope.launch {
+            val item = VaultStore.item(context, tile.id)
+            val done = if (item == null) 0 else runCatching {
+                VaultStore.moveOut(context, listOf(item), progress = { d, t -> job.done = d; job.total = t }, cancelled = { job.cancelled })
+            }.onFailure { AppLog.i(if (job.cancelled) "vault: move out cancelled" else "vault: move out failed: $it") }.getOrDefault(0)
+            if (movingOut === job) movingOut = null
+            if (done > 0) gone(tile.id)
+        }
+    }
+
+    fun cancelMoveOut() {
+        movingOut?.cancelled = true
+        movingOut = null
+    }
+
+    fun deleteLocked(id: Long) {
+        viewModelScope.launch {
+            val item = VaultStore.item(context, id) ?: return@launch
+            runCatching { VaultStore.delete(context, listOf(item)) }.onFailure { AppLog.w("vault: delete failed", it) }
+            gone(id)
+        }
     }
 
     fun favorite(tile: Tile): Boolean = favorites[tile.id] ?: tile.favorite

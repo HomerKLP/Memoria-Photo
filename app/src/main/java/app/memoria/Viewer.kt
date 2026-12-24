@@ -429,12 +429,7 @@ fun Viewer(
     // A locked item: deleting or moving it out is the app's own work, so the app asks (the mockup says so)
     var vaultAsking by remember { mutableStateOf(false) }
     var vaultMovingOut by remember { mutableStateOf(false) }
-    var vaultMoving by remember { mutableStateOf<VaultJob?>(null) } // decrypting back to the gallery
     val vaultShare = rememberVaultShare()
-    fun vaultLeaving(id: Long) {
-        model.gone(id)
-        if (list.isEmpty()) close()
-    }
     // Playing, the controls fade 2 s after the last touch; paused, or with a menu or the details open, they stay
     LaunchedEffect(barsVisible, playing, touched, details, menuOpen, moving) {
         if (barsVisible && playing && tile.duration != null && !details && !menuOpen && !moving) { delay(2000); barsVisible = false }
@@ -642,18 +637,9 @@ fun Viewer(
     }
     if (vaultMovingOut) MoveOutDialog(1, if (tile.duration != null) 1 else 0, onCancel = { vaultMovingOut = false }) {
         vaultMovingOut = false
-        val j = VaultJob("Moving ${countWord(1, if (tile.duration != null) 1 else 0)} out", R.drawable.ic_upload)
-        vaultMoving = j
-        scope.launch {
-            val item = VaultStore.item(context, tile.id)
-            val done = if (item == null) 0 else runCatching {
-                VaultStore.moveOut(context, listOf(item), progress = { d, t -> j.done = d; j.total = t }, cancelled = { j.cancelled })
-            }.onFailure { AppLog.i(if (j.cancelled) "vault: move out cancelled" else "vault: move out failed: $it") }.getOrDefault(0)
-            if (vaultMoving === j) vaultMoving = null
-            if (done > 0) vaultLeaving(tile.id)
-        }
+        model.moveOut(tile)
     }
-    VaultJobDialog(vaultMoving) { vaultMoving?.cancelled = true; vaultMoving = null }
+    VaultJobDialog(model.movingOut, model::cancelMoveOut)
     if (vaultAsking) AlertDialog(
         onDismissRequest = { vaultAsking = false },
         title = { Text("Delete these photos?") },
@@ -661,11 +647,7 @@ fun Viewer(
         confirmButton = {
             TextButton({
                 vaultAsking = false
-                scope.launch {
-                    val item = VaultStore.item(context, tile.id) ?: return@launch
-                    runCatching { VaultStore.delete(context, listOf(item)) }.onFailure { AppLog.w("vault: delete failed", it) }
-                    vaultLeaving(tile.id)
-                }
+                model.deleteLocked(tile.id)
             }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = { TextButton({ vaultAsking = false }) { Text("Cancel") } },
