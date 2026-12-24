@@ -53,6 +53,7 @@ import app.memoria.AppLog
 import app.memoria.R
 import app.memoria.data.Db
 import app.memoria.data.IndexProgress
+import app.memoria.data.LibraryRepository
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.byItemOrder
@@ -77,7 +78,6 @@ import app.memoria.ui.common.keeps
 import app.memoria.ui.common.lift
 import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.library.CoverTile
-import app.memoria.ui.library.LibraryStore
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.library.libraryAlbums
 import app.memoria.ui.photos.FollowViewer
@@ -259,7 +259,7 @@ fun AlbumsScreen(onBack: () -> Unit, onOpenAlbum: (Long) -> Unit, onNewAlbum: ()
     val scope = rememberCoroutineScope()
     AlbumsContent(albums, onBack, onOpenAlbum, onNewAlbum, onReorder = { list ->
         // Albums and Library start from the new order on their next frame, before any load
-        LibraryStore.change { it.copy(albums = list) }
+        LibraryRepository.change { it.copy(albums = list) }
         scope.launch { saveItemOrder(context, "albums", list.map { "${it.id}" }) }
     })
 }

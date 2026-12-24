@@ -61,7 +61,6 @@ import app.memoria.data.Person
 import app.memoria.data.Tile
 import app.memoria.data.mergedParts
 import app.memoria.data.peopleAndPets
-import app.memoria.data.peopleData
 import app.memoria.data.peopleSaved
 import app.memoria.ml.canMerge
 import app.memoria.ui.common.ActionBar
@@ -83,16 +82,13 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 suspend fun preloadPeople(context: Context) {
     if (PeopleRepository.data.value != null) return
     runCatching { // a failed warm-up is dropped, like [preloadLibrary]'s
+        val data = PeopleRepository.load(context) // Library waits for it too, so the pictures come after
         val dao = Db.get(context).index()
-        PeopleRepository.load {
-            peopleData(dao).also { data ->
-                withContext(Dispatchers.IO) {
-                    data.people.filter { !it.hidden }.take(60).forEach { p ->
-                        if (faceBitmaps.get(p.cover.id) == null) runCatching {
-                            dao.thumb(p.cover.id)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                        }.getOrNull()?.also { faceBitmaps.put(p.cover.id, it) }
-                    }
-                }
+        withContext(Dispatchers.IO) {
+            data.people.filter { !it.hidden }.take(60).forEach { p ->
+                if (faceBitmaps.get(p.cover.id) == null) runCatching {
+                    dao.thumb(p.cover.id)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                }.getOrNull()?.also { faceBitmaps.put(p.cover.id, it) }
             }
         }
     }

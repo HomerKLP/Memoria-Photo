@@ -1,9 +1,9 @@
 package app.memoria
 
 import app.memoria.data.FaceVec
+import app.memoria.data.LibraryData
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
-import app.memoria.ui.library.LibraryData
 import app.memoria.ui.search.HitKind
 import app.memoria.ui.search.dateHits
 import app.memoria.ui.search.searchData
@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Search builds its rows from the Library snapshot: it keeps no copy of its own, so a rename, a new person or
+ * Search builds its rows from the data Library shows: it keeps no copy of its own, so a rename, a new person or
  * a new photo count is what Search shows the next time, and an old snapshot is never mixed in.
  */
 class SearchDataTest {
@@ -25,36 +25,36 @@ class SearchDataTest {
     private fun person(id: Long, name: String?, faceIds: List<Long>) =
         Person(faceIds.map { face(it, id) }, face(faceIds.first(), id), id, name)
 
-    private fun snapshot(people: List<Person>) = LibraryData(people, emptyList(), emptyList(), 0, 0, 0)
+    private fun searchData(people: List<Person>) = searchData(people, LibraryData(emptyList(), 0, 0, 0))
 
     @Test fun aRenameShowsTheSnapshotsName() {
-        val before = searchData(snapshot(listOf(person(1, "Dana", listOf(10, 11)))))
+        val before = searchData(listOf(person(1, "Dana", listOf(10, 11))))
         assertEquals(listOf("Dana"), before.hits.map { it.name })
 
-        val after = searchData(snapshot(listOf(person(1, "Dana K", listOf(10, 11)))))
+        val after = searchData(listOf(person(1, "Dana K", listOf(10, 11))))
         assertEquals(listOf("Dana K"), after.hits.map { it.name })
         assertTrue(before.hits.none { it.name == "Dana K" })
     }
 
     @Test fun aNewPersonShowsUpWithTheNextSnapshot() {
-        val one = searchData(snapshot(listOf(person(1, "Dana", listOf(10)))))
-        val two = searchData(snapshot(listOf(person(1, "Dana", listOf(10)), person(2, "Andy", listOf(20)))))
+        val one = searchData(listOf(person(1, "Dana", listOf(10))))
+        val two = searchData(listOf(person(1, "Dana", listOf(10)), person(2, "Andy", listOf(20))))
 
         assertEquals(listOf("Dana"), one.people.map { it.name })
         assertEquals(setOf("Dana", "Andy"), two.people.map { it.name }.toSet())
     }
 
     @Test fun aPersonsNewPhotosChangeTheCount() {
-        val one = searchData(snapshot(listOf(person(1, "Dana", listOf(10)))))
-        val three = searchData(snapshot(listOf(person(1, "Dana", listOf(10, 11, 12)))))
+        val one = searchData(listOf(person(1, "Dana", listOf(10))))
+        val three = searchData(listOf(person(1, "Dana", listOf(10, 11, 12))))
 
         assertEquals("1 photo", one.hits.single().note)
         assertEquals("3 photos", three.hits.single().note)
     }
 
-    /** A person with no name was never in Search, and a hidden one is dropped by [libraryData] before this. */
+    /** A person with no name was never in Search, and the screen drops a hidden one before this. */
     @Test fun anUnnamedPersonIsNotAHit() {
-        val data = searchData(snapshot(listOf(person(1, null, listOf(10)))))
+        val data = searchData(listOf(person(1, null, listOf(10))))
         assertTrue(data.people.isEmpty())
         assertTrue(data.hits.isEmpty())
     }

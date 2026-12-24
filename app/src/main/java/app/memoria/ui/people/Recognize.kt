@@ -81,7 +81,6 @@ import app.memoria.ml.turnedBy
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.library.LibraryStore
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -124,10 +123,7 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val at = q?.let { l -> (pos until l.size).firstOrNull { l[it].first.id !in done } ?: l.size } ?: 0 // a fast double tap must not jump over the next face
     val current = q?.getOrNull(at)
     // People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
-    val settle = { changed: Map<Long, FaceVec?> ->
-        PeopleRepository.change { it.answered(changed) }
-        LibraryStore.change { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
-    }
+    val settle = { changed: Map<Long, FaceVec?> -> PeopleRepository.change { it.answered(changed) } }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land
     val answer: (Map<Long, FaceVec?>, suspend () -> Unit) -> Unit = { changed, write ->
         scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; settle(changed); pos = at + 1

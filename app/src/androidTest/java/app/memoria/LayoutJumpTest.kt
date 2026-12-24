@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
+import app.memoria.data.LibraryData
 import app.memoria.data.MediaCheckReport
 import app.memoria.data.MediaCheckResult
 import app.memoria.data.MediaCheckState
@@ -49,7 +50,7 @@ import app.memoria.ui.common.ThemeMode
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.library.LibraryContent
-import app.memoria.ui.library.LibraryData
+import app.memoria.ui.library.LibraryUiState
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.people.ChangeCoverContent
 import app.memoria.ui.people.HelpRecognizeContent
@@ -174,21 +175,19 @@ class LayoutJumpTest {
         places: List<Place> = emptyList(),
         categories: List<Category> = emptyList(),
         unsure: List<FaceVec> = listOf(face(101, 0.3f), face(102, 0.3f)),
-    ): LibraryData {
+    ): LibraryUiState {
         val faces = (1L..4L).map { i ->
             val f = face(i)
             Person(listOf(f), f, i, if (named) "Person $i" else null)
         }
-        return LibraryData(
-            faces = people ?: faces,
-            unsure = unsure,
-            albums =listOf("Camera", "Screenshots", "Telegram").mapIndexed { i, n -> Album(i.toLong(), n, listOf(tile(i.toLong()))) },
+        return LibraryUiState(people ?: faces, unsure, LibraryData(
+            albums = listOf("Camera", "Screenshots", "Telegram").mapIndexed { i, n -> Album(i.toLong(), n, listOf(tile(i.toLong()))) },
             favorites = 38,
             videos = 211,
             trash = 7,
             places = places,
             categories = categories,
-        )
+        ))
     }
 
     private val trashed = (1L..9L).map { Trashed(tile(it), daysLeft = (it % 30).toInt()) }
@@ -218,7 +217,7 @@ class LayoutJumpTest {
     }
 
     @Test fun library_loadingToLoaded_albumsHeaderStaysPut() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithText("Albums").top()
@@ -409,7 +408,7 @@ class LayoutJumpTest {
 
     /** Every row loading to loaded (grey covers, tiles and circles to the real ones): nothing below the rows moves. */
     @Test fun library_loadingToLoaded_shortcutsStayPut() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithText("Favorites").top()
@@ -474,7 +473,7 @@ class LayoutJumpTest {
     }
 
     @Test fun library_loadingToEmpty_peopleRowStaysSameHeight() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithTag("peopleRow").height()

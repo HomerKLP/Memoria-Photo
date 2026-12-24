@@ -6,8 +6,10 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.data.LibraryData
 import app.memoria.data.Tile
 import app.memoria.data.coverPx
+import app.memoria.data.covers
 import app.memoria.data.dropThumbs
 import app.memoria.data.makeTile
 import app.memoria.data.readThumb
@@ -19,8 +21,6 @@ import app.memoria.data.warmThumbs
 import app.memoria.data.writeThumb
 import app.memoria.ui.albums.Album
 import app.memoria.ui.categories.Category
-import app.memoria.ui.library.LibraryData
-import app.memoria.ui.library.covers
 import app.memoria.ui.places.Place
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -135,7 +135,7 @@ class ThumbCacheTest {
     @Test fun covers_areTheFirstTilesOfEachRow() {
         val t = (1L..6L).map { Tile(it, Uri.EMPTY, 0L, null) }
         val data = LibraryData(
-            faces = emptyList(), unsure = emptyList(), albums = listOf(Album(1, "a", listOf(t[0], t[1])), Album(2, "b", emptyList())),
+            albums = listOf(Album(1, "a", listOf(t[0], t[1])), Album(2, "b", emptyList())),
             favorites = 0, videos = 0, trash = 0,
             places = listOf(Place(1, "p", listOf(t[2]), cover = t[3]), Place(2, "q", listOf(t[2]))),
             categories = listOf(Category("c", "c", emptyList(), cover = t[4], tiles = listOf(t[4], t[5]))),

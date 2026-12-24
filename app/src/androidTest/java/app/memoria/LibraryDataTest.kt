@@ -212,6 +212,20 @@ class LibraryDataTest {
         waitGone(nameA)
     }
 
+    @Test fun rename_isOnLibraryFirstFrame() {
+        openPersonA()
+        rule.onNodeWithText("Rename").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Test Z $run")
+        rule.onNodeWithText("Save").performClick()
+        waitFor("Test Z $run")
+        rule.waitForIdle()
+        holdLoads()
+        back()
+        rule.onNodeWithText(nameB).assertExists()
+        rule.onNodeWithText("Test Z $run").assertExists()
+        rule.onNodeWithText(nameA).assertDoesNotExist()
+    }
+
     @Test fun hide_leavesLibraryAndPeople() {
         openPersonA()
         rule.onNodeWithText("Hide person").performClick()

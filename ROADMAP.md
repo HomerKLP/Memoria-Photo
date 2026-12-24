@@ -6,7 +6,7 @@
 2. **Move to Android's standard architecture** (Google's app architecture guide), with no behavior change:
    - **Screen** (Compose) only draws and reports taps.
    - **ViewModel**, one per screen: screen state and actions.
-   - **Repository**: reads and writes data, lives as long as the app (`PeopleRepository`; `LibraryStore` becomes one).
+   - **Repository**: reads and writes data, lives as long as the app (`PeopleRepository`, `LibraryRepository`).
      Use cases only for logic several ViewModels share.
    - **Navigation 3** shows the open screens and gives each ViewModel its screen's lifetime.
    - **Folders by feature**: `ui/<feature>/`, `ui/common/`, `data/`, `ml/`. `MainActivity`, `ViewActivity`, `AppLog`, `Updates` and the workers
@@ -15,8 +15,7 @@
    Order, one step per commit:
    1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
    2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
-   3. One screen at a time to ViewModel + repository. Done: People. Next: Library, which takes its people from
-      `PeopleRepository` instead of its own copy, so a rename or hide shows there at once. Then Help recognize.
+   3. One screen at a time to ViewModel + repository. Done: People, Library. Next: Help recognize.
    4. `ViewerViewModel` drops its "session" number: each opening of the viewer gets its own ViewModel lifetime, also in
       `ViewActivity`. An activity made again must still keep the viewer's list and pending answer.
    5. Regenerate the baseline profile on the emulator (the file is from 2026-10-23), then check cold start with

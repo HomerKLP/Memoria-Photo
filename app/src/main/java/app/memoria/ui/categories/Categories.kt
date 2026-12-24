@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.memoria.data.Db
+import app.memoria.data.LibraryRepository
 import app.memoria.data.PhotoTagRow
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
@@ -38,7 +39,6 @@ import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.lift
 import app.memoria.ui.library.CoverTile
-import app.memoria.ui.library.LibraryStore
 import app.memoria.ui.library.RowEnd
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.library.keepDrag
@@ -205,13 +205,13 @@ fun CategoryRow(categories: List<Category>?, onOpen: (String) -> Unit, onSeeAll:
 fun CategoriesScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
-    val data by LibraryStore.data.collectAsState()
+    LaunchedEffect(saved, reload) { LibraryRepository.load(context, saved, reload) }
+    val data by LibraryRepository.data.collectAsState()
     val categories = data?.categories
     val scope = rememberCoroutineScope()
     CategoriesContent(categories, onBack, onOpenCategory, onReorder = { list ->
         // Categories and Library start from the new order on their next frame, before any load
-        LibraryStore.change { it.copy(categories = list) }
+        LibraryRepository.change { it.copy(categories = list) }
         scope.launch { saveItemOrder(context, "categories", list.map { it.id }) }
     })
 }

@@ -53,13 +53,14 @@ import androidx.core.content.edit
 import app.memoria.AppLog
 import app.memoria.R
 import app.memoria.data.FaceVec
+import app.memoria.data.LibraryData
+import app.memoria.data.LibraryRepository
+import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
 import app.memoria.ui.common.cachedProduceState
-import app.memoria.ui.library.LibraryData
-import app.memoria.ui.library.LibraryStore
 import app.memoria.ui.library.PeopleRow
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.people.Chip
@@ -69,6 +70,9 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Recent searches save the name, so a rename forgets them. */
@@ -110,13 +114,13 @@ fun dateHits(dates: List<Long>, zone: ZoneId): List<Hit> {
 }
 
 /**
- * Search's rows from [lib], the Library tab's snapshot: named people, places, albums, categories, then the
+ * Search's rows from Library's own [faces] and [lib]: named people, places, albums, categories, then the
  * years and months of the same albums. No MediaStore scan and no tag scoring of its own, so an open is cheap
  * and the names, covers and counts are the ones Library shows.
  */
-fun searchData(lib: LibraryData): SearchData {
+fun searchData(faces: List<Person>, lib: LibraryData): SearchData {
     val all = lib.albums.flatMap { it.tiles }
-    val people = lib.faces.filter { !it.name.isNullOrBlank() }.sortedByDescending { it.photos }
+    val people = faces.filter { !it.name.isNullOrBlank() }.sortedByDescending { it.photos }
     return SearchData(
         people = people,
         hits = people.map { Hit(HitKind.person, "${it.id}", it.name!!, count(it.photos, "photo"), face = it.cover) } +
@@ -141,10 +145,18 @@ fun SearchScreen(onBack: () -> Unit, onOpen: (Hit) -> Unit, onSeeAllPeople: () -
     var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().lines().filter { it.isNotBlank() }) }
     val saveRecent = { lines: List<String> -> recent = lines; prefs.edit { putString("recent", lines.joinToString("\n")) } }
     var query by rememberSaveable { mutableStateOf("") }
-    // Library's own keys, so Search shows the same snapshot it just built instead of loading its own copy
+    // Library's own keys, so its snapshot is shared instead of loaded again
     val saved by peopleSaved.collectAsState()
-    val data by cachedProduceState("search", saved, reload) {
-        withContext(Dispatchers.Default) { searchData(LibraryStore.load(context, saved, reload)) }
+    LaunchedEffect(saved, reload) {
+        launch { PeopleRepository.load(context) }
+        LibraryRepository.load(context, saved, reload)
+    }
+    val people by PeopleRepository.data.collectAsState()
+    val library by LibraryRepository.data.collectAsState()
+    val data by cachedProduceState("search", people, library) {
+        val faces = PeopleRepository.data.filterNotNull().first().people.filter { !it.hidden }
+        val lib = LibraryRepository.data.filterNotNull().first()
+        withContext(Dispatchers.Default) { searchData(faces, lib) }
     }
     val line = { h: Hit -> "${h.kind} ${h.key}" }
     val all = data?.let { it.hits + it.types }.orEmpty()

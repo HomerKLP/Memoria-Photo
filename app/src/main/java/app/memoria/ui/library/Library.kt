@@ -1,6 +1,6 @@
 package app.memoria.ui.library
 
-import android.content.Context
+import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -74,144 +74,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
-import app.memoria.AppLog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.Shortcut
-import app.memoria.data.Db
 import app.memoria.data.FaceVec
+import app.memoria.data.LibraryRepository
 import app.memoria.data.Person
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
-import app.memoria.data.byItemOrder
 import app.memoria.data.peopleSaved
-import app.memoria.data.personOf
 import app.memoria.data.trash
-import app.memoria.data.withCover
 import app.memoria.ml.Models
 import app.memoria.ui.albums.Album
-import app.memoria.ui.albums.albumsInOrder
-import app.memoria.ui.categories.Category
 import app.memoria.ui.categories.CategoryRow
-import app.memoria.ui.categories.loadCategories
-import app.memoria.ui.categories.niceScores
-import app.memoria.ui.categories.scoredTags
 import app.memoria.ui.common.MotionSpec
-import app.memoria.ui.common.pollWhile
-import app.memoria.ui.common.sharedValue
-import app.memoria.ui.common.updateShared
 import app.memoria.ui.people.FaceImage
-import app.memoria.ui.photos.viewerEdits
-import app.memoria.ui.places.Place
 import app.memoria.ui.places.PlaceRow
 import app.memoria.ui.places.places
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
-
-/** Everything the Library tab shows, loaded in one pass. */
-data class LibraryData(
-    val faces: List<Person>,        // one person per row entry (main face + name), same order as the People screen
-    val unsure: List<FaceVec>,      // unsure faces for the "Help recognize" card
-    val albums: List<Album>,        // device folders, in the user's order, then biggest first
-    val favorites: Int,
-    val videos: Int,
-    val trash: Int,
-    val places: List<Place> = emptyList(), // towns, in the user's order, then most photos first
-    val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
-)
-
-/** The tiles Library's rows and the Albums, Places and Categories lists draw as covers: the first ones the warm-up makes. */
-fun LibraryData.covers(): List<Tile> =
-    albums.mapNotNull { it.tiles.firstOrNull() } + places.mapNotNull { it.cover } + categories.map { it.cover }
-
-/** The same data with one person's cover changed (see [LibraryStore.change]). */
-fun LibraryData.withCover(personId: Long, faceId: Long?) =
-    copy(faces = faces.map { if (it.id == personId) it.withCover(faceId) else it })
-
-/** Everything Library shows, loaded in one pass. Each step's ms goes to the log, for `bench/perf.py`. */
-suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers.IO) {
-    val dao = Db.get(context).index()
-    val start = System.nanoTime()
-    val steps = mutableListOf<String>()
-    suspend fun <T> timed(name: String, block: suspend () -> T): T {
-        val t = System.nanoTime()
-        return block().also { steps += "$name ${(System.nanoTime() - t) / 1_000_000}" }
-    }
-    // Faces without vectors: the row only shows covers. Merge with loads the vectors when it opens.
-    val people = timed("people") {
-        val faces = dao.taggedFaces()
-        val byPerson = faces.groupBy { it.personId }
-        dao.people().filter { !it.hidden }.mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
-            .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // named first, moved ones in their order, then by photo count
-    }
-    val albums = timed("albums") { albumsInOrder(context) }
-    val all = albums.flatMap { it.tiles }
-    // one tag pass for both rows below: each scored the same vectors again before
-    val scored = timed("tags") { scoredTags(context) }
-    val result = LibraryData(
-        faces = people,
-        unsure = people.flatMap { p -> p.shownFaces.filter { !it.sure } }.sortedBy { it.quality },
-        albums = albums,
-        favorites = all.count { it.favorite },
-        videos = all.count { it.duration != null },
-        trash = timed("trash") { runCatching { trash(context).size }.getOrDefault(0) },
-        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } },
-        categories = timed("categories") { loadCategories(context, all, scored).byItemOrder(dao.itemOrder("categories")) { it.id } },
-    )
-    AppLog.i("library load: ${steps.joinToString(", ")}, total ${(System.nanoTime() - start) / 1_000_000}")
-    result
-}
-
-/**
- * The one owner of Library's data, for as long as the app process lives (a ViewModel dies with its activity, and Library
- * would open on grey placeholders again). [data] shows at once, [load] refreshes it, [change] takes what a screen just changed.
- */
-object LibraryStore {
-    val data = MutableStateFlow<LibraryData?>(null)
-    @Volatile private var asked: List<Any?>? = null
-
-    /**
-     * [libraryData] for its keys, shared: Search, Places and Categories show the same snapshot instead of scanning MediaStore
-     * and scoring tags again. [viewerEdits] too: Places opened again after a delete in a town must not show the old copy.
-     */
-    suspend fun load(context: Context, saved: Int, reload: Int): LibraryData =
-        load(listOf(saved, reload, viewerEdits)) { libraryData(context) }
-
-    internal suspend fun load(stamp: List<Any?>, read: suspend () -> LibraryData): LibraryData {
-        asked = stamp
-        // an older load that ends late must not replace a newer one; but a screen must not wait forever on an empty store
-        return sharedValue("library", stamp) { read().also { if (asked == stamp) data.value = it } }.also { data.compareAndSet(null, it) }
-    }
-
-    /** Albums alone, scanned again: a folder list must not wait for the rest of the load. */
-    suspend fun loadAlbums(context: Context): List<Album> = albumsInOrder(context).also { list -> data.update { it?.copy(albums = list) } }
-
-    /** The next screen shows the change on its first frame, before any load. */
-    fun change(transform: (LibraryData) -> LibraryData) {
-        asked = null // a load still running read the data from before this change, so it must not write
-        data.update { it?.let(transform) }
-        updateShared("library", LibraryData::class.java, transform) // the copy the same keys get again
-    }
-}
 
 /** The albums for Albums and Folders to skip: Library's copy, scanned again on each open. Null: still loading. */
 @Composable
 fun libraryAlbums(): List<Album>? {
     val context = LocalContext.current
-    val data by LibraryStore.data.collectAsState()
-    val scanned by produceState<List<Album>?>(null) { value = LibraryStore.loadAlbums(context) }
+    val data by LibraryRepository.data.collectAsState()
+    val scanned by produceState<List<Album>?>(null) { value = LibraryRepository.loadAlbums(context) }
     return data?.albums ?: scanned // Library itself may not have loaded yet
-}
-
-/** Loads Library once at app start: its first open has no data, so it would show grey skeletons. */
-suspend fun preloadLibrary(context: Context) {
-    if (LibraryStore.data.value != null) return
-    // a failed warm-up is dropped, not thrown: at app start a missing permission would crash the launch
-    runCatching { LibraryStore.load(context, peopleSaved.value, 0) }
 }
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */
@@ -236,27 +123,20 @@ fun LibraryScreen(
     scrollToTop: Int = 0, // bumped by a tab tap, like Photos'
 ) {
     val context = LocalContext.current
-    val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
-    val running = work.any { it.state == WorkInfo.State.RUNNING }
-    // cached, not null: an empty first frame is shorter and the tab's restored scroll clamps to it.
+    val model = viewModel { LibraryViewModel(context.applicationContext as Application) }
+    val running by model.indexing.collectAsState(false)
     // Keyed on [saved]: the run saves people every so often, so they show up while indexing. [reload]: back from a screen opened over it.
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
-    val data by LibraryStore.data.collectAsState()
-    // the models card: read again on return from Settings and once a second while a download runs
-    var models by remember { mutableStateOf(Models.status(context)) }
+    LaunchedEffect(saved, reload) { model.load(saved, reload) }
+    // kept, not null: an empty first frame is shorter and the tab's restored scroll clamps to it
+    val data by model.state.collectAsState()
     val modelsChanged by Models.changed.collectAsState()
-    LaunchedEffect(reload, modelsChanged) {
-        pollWhile(
-            watch = { it.first == Models.Status.Downloading },
-            read = { withContext(Dispatchers.IO) { Models.status(context) } },
-        ) { models = it }
-    }
+    LaunchedEffect(reload, modelsChanged) { model.watchModels() }
     LibraryContent(
         data = data,
         indexing = running,
-        models = models.first,
-        modelsDone = models.second,
+        models = model.models.first,
+        modelsDone = model.models.second,
         onOpenSearch = onOpenSearch,
         onOpenPeople = onOpenPeople,
         onOpenPerson = onOpenPerson,
@@ -280,7 +160,7 @@ fun LibraryScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LibraryContent(
-    data: LibraryData?,
+    data: LibraryUiState?,
     indexing: Boolean = false,
     onOpenSearch: () -> Unit = {},
     onOpenPeople: () -> Unit = {},
@@ -318,7 +198,7 @@ fun LibraryContent(
         }
         SearchBar(onOpenSearch)
         SectionHead("People & pets", onAction = onOpenPeople)
-        PeopleRow(data?.faces, onOpenPerson, onOpenPeople, finding = indexing)
+        PeopleRow(data?.people, onOpenPerson, onOpenPeople, finding = indexing)
         // the card keeps its last state while it fades out and collapses, so the rows below glide up instead of jumping
         val lastStatus = remember { arrayOf(Models.Status.Missing) }
         val lastDone = remember { longArrayOf(0L) }
@@ -334,13 +214,13 @@ fun LibraryContent(
         else if (data.unsure.isNotEmpty()) ReviewCard(data.unsure, onHelpRecognize)
 
         SectionHead("Albums", onAction = onOpenAlbums)
-        AlbumRow(data?.albums, onOpenAlbum, onOpenAlbums)
+        AlbumRow(data?.library?.albums, onOpenAlbum, onOpenAlbums)
         SectionHead("Places", onAction = onOpenPlaces)
-        PlaceRow(data?.places, onOpenPlace, onOpenPlaces)
+        PlaceRow(data?.library?.places, onOpenPlace, onOpenPlaces)
         SectionHead("Categories", onAction = onOpenCategories)
-        CategoryRow(data?.categories, onOpenCategory, onOpenCategories)
+        CategoryRow(data?.library?.categories, onOpenCategory, onOpenCategories)
 
-        Shortcuts(onOpenFavorites, onOpenVideos, onOpenTrash, onOpenLocked, data?.favorites ?: 0, data?.videos ?: 0, data?.trash ?: 0)
+        Shortcuts(onOpenFavorites, onOpenVideos, onOpenTrash, onOpenLocked, data?.library?.favorites ?: 0, data?.library?.videos ?: 0, data?.library?.trash ?: 0)
         // room for the floating tabs, so the last row can scroll above them
         Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility).height(72.dp))
     }

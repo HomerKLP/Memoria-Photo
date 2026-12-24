@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
+import app.memoria.data.LibraryData
 import app.memoria.data.MergeRow
 import app.memoria.data.PeopleData
 import app.memoria.data.Person
@@ -41,7 +42,7 @@ import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.ThemeMode
 import app.memoria.ui.library.CoverTile
 import app.memoria.ui.library.LibraryContent
-import app.memoria.ui.library.LibraryData
+import app.memoria.ui.library.LibraryUiState
 import app.memoria.ui.library.PeopleRow
 import app.memoria.ui.people.ChangeCoverContent
 import app.memoria.ui.people.HelpRecognizeContent
@@ -2404,14 +2405,12 @@ class BehaviorTest {
     // --- Library -------------------------------------------------------------------------------
     // The heads' arrows are tagged "seeAll", the rows' end arrows "rowEnd".
 
-    private val library = LibraryData(
-        faces = (1L..3L).map { person(it, "Person $it") },
-        unsure = listOf(face(99)),
+    private val library = LibraryUiState((1L..3L).map { person(it, "Person $it") }, listOf(face(99)), LibraryData(
         albums = listOf(Album(1, "Camera", (1L..6L).map { tile(it) })),
         favorites = 4, videos = 2, trash = 3,
         places = listOf(Place(1, "Riverton", (1L..3L).map { tile(it) }, tile(1))), // a place without a cover shows no name
         categories = listOf(Category("pet", "Pets", emptyList(), tile(1), (1L..2L).map { tile(it) })),
-    )
+    ))
 
     @Test fun library_searchAndSettings_fire() {
         var search = false
@@ -2433,7 +2432,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 LibraryContent(
-                    library.copy(faces = emptyList(), unsure = emptyList()),
+                    library.copy(people = emptyList(), unsure = emptyList()),
                     models = Models.Status.Missing, onOpenSettings = { settings = true },
                 )
             } }
@@ -2509,10 +2508,10 @@ class BehaviorTest {
     @Test fun library_rowEnds_fire() {
         val opened = mutableListOf<String>()
         val tiles = (1L..4L).map { tile(it) }
-        val data = library.copy(
+        val data = library.copy(library = library.library.copy(
             places = (1..4).map { Place(it, "Town $it", tiles) },
             categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tiles[0], tiles) },
-        )
+        ))
         rule.setContent {
             MemoriaTheme { Surface {
                 LibraryContent(data, onOpenAlbums = { opened += "albums" }, onOpenPlaces = { opened += "places" }, onOpenCategories = { opened += "categories" })

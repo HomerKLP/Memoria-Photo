@@ -7,12 +7,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.memoria.data.Db
 import app.memoria.data.FaceRow
+import app.memoria.data.LibraryData
+import app.memoria.data.LibraryRepository
 import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.PersonRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.mergedParts
+import app.memoria.ui.library.LibraryViewModel
 import app.memoria.ui.people.PeopleViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -104,5 +107,18 @@ class PeopleViewModelTest {
         ViewModelStore().run { put("people", model); model.rename(person("Dana"), " Dora "); clear() }
         until { runBlocking { dao.people() }.any { it.name == "Dora" } }
         assertNotNull(runBlocking { dao.people() }.singleOrNull { it.id == 1L })
+    }
+
+    // nothing loads here: the People screen's model is gone, so Library can only take the change itself
+    @Test fun hideAndRename_showInLibrary_whenTheScreenClosesAtOnce() {
+        LibraryRepository.data.value = LibraryData(emptyList(), 0, 0, 0)
+        val library = LibraryViewModel(app)
+        ViewModelStore().run {
+            put("people", model)
+            model.setHidden(listOf(person("Dana")), true)
+            model.rename(person("Alex"), "Dora")
+            clear()
+        }
+        until { library.state.value?.people?.map { it.name }?.toSet() == setOf("Dora", "Murka") }
     }
 }

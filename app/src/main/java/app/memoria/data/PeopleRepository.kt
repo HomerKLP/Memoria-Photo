@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.withTransaction
 import app.memoria.ml.canMerge
 import app.memoria.ml.mean
-import app.memoria.ui.library.LibraryStore
-import app.memoria.ui.library.withCover
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,8 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * The one owner of People's data, for as long as the app process lives, like [LibraryStore]. [data] shows at once,
- * [load] refreshes it, [change] takes what a screen just changed. Main thread only.
+ * The one owner of people's data, for as long as the app process lives: People, Library and Search all show [data].
+ * It shows at once, [load] refreshes it, [change] takes what a screen just changed. Main thread only.
  */
 object PeopleRepository {
     val data = MutableStateFlow<PeopleData?>(null)
@@ -52,23 +50,26 @@ object PeopleRepository {
     // NonCancellable: Back right after a tap ends the caller, and the write must still land
     private suspend fun <T> write(context: Context, block: suspend (Db) -> T): T = withContext(Dispatchers.IO + NonCancellable) { block(Db.get(context)) }
 
-    suspend fun setName(context: Context, id: Long, name: String?) = write(context) { it.index().setName(id, name) }
+    /** [block] saves, then every screen shows [then] at once, or its first frame would show the old state, then flip. */
+    private suspend fun write(context: Context, then: (PeopleData) -> PeopleData, block: suspend (Db) -> Unit) =
+        withContext(NonCancellable) { write(context, block); change(then) }
+
+    suspend fun setName(context: Context, id: Long, name: String?) =
+        write(context, { d -> peopleDataOf(d.people.map { if (it.id == id) it.with(name = name) else it }) }) { it.index().setName(id, name) }
 
     suspend fun setHidden(context: Context, ids: List<Long>, hidden: Boolean) =
-        write(context) { db -> db.withTransaction { ids.forEach { db.index().setHidden(it, hidden) } } }
+        write(context, { d -> peopleDataOf(d.people.map { if (it.id in ids) it.with(hidden = hidden) else it }) }) { db ->
+            db.withTransaction { ids.forEach { db.index().setHidden(it, hidden) } }
+        }
 
-    /** Library and People take the new cover at once, or their first frame would show the old one, then flip. */
-    suspend fun setCover(context: Context, id: Long, faceId: Long) {
-        write(context) { it.index().setCover(id, faceId) }
-        LibraryStore.change { it.withCover(id, faceId) }
-        change { it.withCover(id, faceId) }
-    }
+    suspend fun setCover(context: Context, id: Long, faceId: Long) =
+        write(context, { it.withCover(id, faceId) }) { it.index().setCover(id, faceId) }
 
-    /** The named people in the user's order. Library's row takes it at once, for its first frame on Back. */
-    suspend fun reorder(context: Context, ids: List<Long>) {
-        write(context) { db -> db.withTransaction { ids.forEachIndexed { i, id -> db.index().setPos(id, i) } } }
-        LibraryStore.change { d -> d.copy(faces = d.faces.sortedBy { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) }
-    }
+    /** The named people in the user's order. */
+    suspend fun reorder(context: Context, ids: List<Long>) =
+        write(context, { d -> peopleDataOf(d.people.map { p -> ids.indexOf(p.id).let { if (it < 0) p else p.with(pos = it) } }) }) { db ->
+            db.withTransaction { ids.forEachIndexed { i, id -> db.index().setPos(id, i) } }
+        }
 
     // the error is caught inside the write, so a screen that closes meanwhile is not taken for a failed merge
     suspend fun merge(context: Context, into: Person, other: Person) = write(context) { runCatching { mergePeople(it, into, other) } }
@@ -84,12 +85,7 @@ suspend fun peopleData(dao: IndexDao): PeopleData = withContext(Dispatchers.IO) 
     val faces = dao.taggedFaces()
     val byPerson = faces.groupBy { it.personId }
     // getValue would crash on a person with no faces (stopped index, manual edit); skip it
-    val people = dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
-        .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // named first, moved ones in their order, then by photo count
-    // hidden people stay in the list, so one opened from Hidden people still shows
-    val shown = people.filter { !it.hidden }
-    val unsure = shown.flatMap { p -> p.shownFaces.filter { !it.sure } }.sortedBy { it.quality }
-    PeopleData(peopleAndPets(shown), people, unsure)
+    peopleDataOf(dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) })
 }
 
 /** Merge with: [other]'s faces join [into]. [into] keeps its name, or takes [other]'s if it has none. */

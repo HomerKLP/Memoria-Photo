@@ -1,11 +1,11 @@
 package app.memoria
 
+import app.memoria.data.LibraryData
+import app.memoria.data.LibraryRepository
 import app.memoria.data.PeopleData
-import app.memoria.ui.common.sharedHit
-import app.memoria.ui.common.sharedValue
-import app.memoria.ui.library.LibraryData
-import app.memoria.ui.library.LibraryStore
 import app.memoria.data.PeopleRepository
+import app.memoria.data.sharedHit
+import app.memoria.data.sharedValue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -65,53 +65,53 @@ class SharedCacheTest {
         assertEquals("data", sharedValue("test-shared-fail", listOf(1)) { "data" })
     }
 
-    private fun library(videos: Int) = LibraryData(emptyList(), emptyList(), emptyList(), favorites = 0, videos = videos, trash = 0)
+    private fun library(videos: Int) = LibraryData(emptyList(), favorites = 0, videos = videos, trash = 0)
 
     // An index save starts a new Library load while the last one still reads: the old one must not end up on screen.
     @Test fun anOlderLibraryLoadThatEndsLateDoesNotWin() = runBlocking {
         val gate = CompletableDeferred<Unit>()
-        val old = async { LibraryStore.load(listOf("late", 1)) { gate.await(); library(1) } }
+        val old = async { LibraryRepository.load(listOf("late", 1)) { gate.await(); library(1) } }
         yield() // the old one has asked
-        LibraryStore.load(listOf("late", 2)) { library(2) }
+        LibraryRepository.load(listOf("late", 2)) { library(2) }
         gate.complete(Unit)
         old.await()
 
-        assertEquals(2, LibraryStore.data.value?.videos)
+        assertEquals(2, LibraryRepository.data.value?.videos)
     }
 
     @Test fun aLibraryChangeShowsAtOnceAndInTheSameKeysNextLoad() = runBlocking {
-        LibraryStore.load(listOf("change")) { library(1) }
+        LibraryRepository.load(listOf("change")) { library(1) }
 
-        LibraryStore.change { it.copy(videos = 5) }
+        LibraryRepository.change { it.copy(videos = 5) }
 
-        assertEquals(5, LibraryStore.data.value?.videos)
-        assertEquals(5, LibraryStore.load(listOf("change")) { library(1) }.videos) // Search and Places ask like this
+        assertEquals(5, LibraryRepository.data.value?.videos)
+        assertEquals(5, LibraryRepository.load(listOf("change")) { library(1) }.videos) // Search and Places ask like this
     }
 
     // A screen changes Library while an older load still reads: its stale result must not undo the change.
     @Test fun aLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
-        LibraryStore.load(listOf("undo", 1)) { library(1) }
+        LibraryRepository.load(listOf("undo", 1)) { library(1) }
         val gate = CompletableDeferred<Unit>()
-        val old = async { LibraryStore.load(listOf("undo", 2)) { gate.await(); library(1) } }
+        val old = async { LibraryRepository.load(listOf("undo", 2)) { gate.await(); library(1) } }
         yield() // the old one has asked
-        LibraryStore.change { it.copy(videos = 5) }
+        LibraryRepository.change { it.copy(videos = 5) }
         gate.complete(Unit)
         old.await()
 
-        assertEquals(5, LibraryStore.data.value?.videos)
+        assertEquals(5, LibraryRepository.data.value?.videos)
     }
 
     // The first load can be stopped from writing; a screen asking with the same keys must still get data.
     @Test fun aChangeDuringTheFirstLoadDoesNotLeaveLibraryEmpty() = runBlocking {
-        LibraryStore.data.value = null
+        LibraryRepository.data.value = null
         val gate = CompletableDeferred<Unit>()
-        val first = async { LibraryStore.load(listOf("first")) { gate.await(); library(1) } }
+        val first = async { LibraryRepository.load(listOf("first")) { gate.await(); library(1) } }
         yield() // it has asked
-        LibraryStore.change { it.copy(videos = 5) }
+        LibraryRepository.change { it.copy(videos = 5) }
         gate.complete(Unit)
         first.await()
 
-        assertEquals(1, LibraryStore.data.value?.videos)
+        assertEquals(1, LibraryRepository.data.value?.videos)
     }
 
     private fun people(summary: String) = PeopleData(summary, emptyList(), emptyList())

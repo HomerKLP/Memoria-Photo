@@ -91,11 +91,14 @@ import app.memoria.data.Db
 import app.memoria.data.Header
 import app.memoria.data.IndexControl
 import app.memoria.data.IndexProgress
+import app.memoria.data.LibraryRepository
 import app.memoria.data.MediaCheckState
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.checkMedia
+import app.memoria.data.covers
 import app.memoria.data.peopleSaved
+import app.memoria.data.preloadLibrary
 import app.memoria.data.tilePx
 import app.memoria.data.warmThumbs
 import app.memoria.data.watchNewPhotos
@@ -133,9 +136,6 @@ import app.memoria.ui.common.ThemeReveal
 import app.memoria.ui.common.rememberMediaConfirm
 import app.memoria.ui.common.trashQuestion
 import app.memoria.ui.library.LibraryScreen
-import app.memoria.ui.library.LibraryStore
-import app.memoria.ui.library.covers
-import app.memoria.ui.library.preloadLibrary
 import app.memoria.ui.people.HelpRecognizeScreen
 import app.memoria.ui.people.PeopleScreen
 import app.memoria.ui.people.preloadPeople
@@ -276,10 +276,10 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // Library and People would paint placeholders for as long as their first load runs (their cache is empty
     // at launch). Start both here instead; they are queries on IO, so the first frame does not wait for them.
     LaunchedEffect(Unit) {
+        launch { preloadPeople(context) }
         preloadLibrary(context)
         // the covers first: Albums, Places and Categories open on saved tiles, then the whole library follows in the background
-        launch(Dispatchers.IO) { runCatching { warmThumbs(context, LibraryStore.load(context, peopleSaved.value, 0).covers(), tilePx(context)) }.onFailure { AppLog.w("thumbs: covers warm failed", it) } }
-        preloadPeople(context)
+        launch(Dispatchers.IO) { runCatching { warmThumbs(context, LibraryRepository.load(context, peopleSaved.value, 0).covers(), tilePx(context)) }.onFailure { AppLog.w("thumbs: covers warm failed", it) } }
         ThumbWorker.start(context)
     }
     // tiles a screen below are built early, so their thumbnails load before they scroll in

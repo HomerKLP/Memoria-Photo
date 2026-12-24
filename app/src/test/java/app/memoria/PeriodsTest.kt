@@ -5,8 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.memoria.data.Header
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
+import app.memoria.data.covers
 import app.memoria.data.isScreenshotPath
-import app.memoria.ui.library.covers
 import app.memoria.ui.photos.ZoomLevel
 import app.memoria.ui.photos.coverPool
 import app.memoria.ui.photos.coverPoolIds

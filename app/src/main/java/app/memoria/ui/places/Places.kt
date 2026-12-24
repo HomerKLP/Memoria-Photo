@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.memoria.R
 import app.memoria.data.Db
+import app.memoria.data.LibraryRepository
 import app.memoria.data.PhotoRow
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
@@ -66,7 +67,6 @@ import app.memoria.ui.common.keeps
 import app.memoria.ui.common.lift
 import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.library.CoverTile
-import app.memoria.ui.library.LibraryStore
 import app.memoria.ui.library.RowEnd
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.library.keepDrag
@@ -167,18 +167,18 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
     }
 }
 
-/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [LibraryStore.load]). */
+/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [LibraryRepository.load]). */
 @Composable
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) { LibraryStore.load(context, saved, reload) }
-    val data by LibraryStore.data.collectAsState()
+    LaunchedEffect(saved, reload) { LibraryRepository.load(context, saved, reload) }
+    val data by LibraryRepository.data.collectAsState()
     val places = data?.places
     val scope = rememberCoroutineScope()
     PlacesContent(places, onBack, onOpenPlace, onReorder = { list ->
         // Places and Library start from the new order on their next frame, before any load
-        LibraryStore.change { it.copy(places = list) }
+        LibraryRepository.change { it.copy(places = list) }
         scope.launch { saveItemOrder(context, "places", list.map { "${it.id}" }) }
     })
 }

@@ -56,8 +56,9 @@ class Person(val faces: List<FaceVec>, val main: FaceVec, val id: Long = 0, val 
     val pet get() = main.pet
 }
 
-/** The same person with a new cover, for a change in place (see [PeopleRepository.change]). */
-fun Person.withCover(cover: Long?) = Person(faces, main, id, name, hidden, cover, pos)
+/** The same person with a new name, cover, place in the order or hidden mark, for a change in place (see [PeopleRepository.change]). */
+fun Person.with(name: String? = this.name, hidden: Boolean = this.hidden, coverFaceId: Long? = this.coverFaceId, pos: Int? = this.pos) =
+    Person(faces, main, id, name, hidden, coverFaceId, pos)
 
 /**
  * [p] with its [faces], for the screens that list saved people. Null when the person has no face left
@@ -81,6 +82,14 @@ fun photosAndVideos(photos: Int, videos: Int) = count(photos, "photo") + if (vid
 /** Everything the People screen shows, loaded in one pass. */
 data class PeopleData(val summary: String, val people: List<Person>, val unsure: List<FaceVec>)
 
+/** [PeopleData] of [people]: named first, moved ones in their order, then by photo count. */
+fun peopleDataOf(people: List<Person>): PeopleData {
+    val sorted = people.sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos }))
+    // hidden people stay in the list, so one opened from Hidden people still shows
+    val shown = sorted.filter { !it.hidden }
+    return PeopleData(peopleAndPets(shown), sorted, shown.flatMap { p -> p.shownFaces.filter { !it.sure } }.sortedBy { it.quality })
+}
+
 /**
  * The same data after Help recognize answers, for a change in place (see [PeopleRepository.change]).
  * [changed]: face id to its new copy, or null when it left the person. Person then shows no stale Review row that drops on reload.
@@ -94,4 +103,4 @@ fun List<FaceVec>.answered(changed: Map<Long, FaceVec?>) = mapNotNull { if (it.i
 
 /** The same data with one person's cover changed, for a change in place (see [PeopleRepository.change]). */
 fun PeopleData.withCover(personId: Long, faceId: Long?) =
-    copy(people = people.map { if (it.id == personId) it.withCover(faceId) else it })
+    copy(people = people.map { if (it.id == personId) it.with(coverFaceId = faceId) else it })

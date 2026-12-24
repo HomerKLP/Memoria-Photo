@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
+import app.memoria.data.LibraryData
 import app.memoria.data.PeopleData
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
@@ -61,7 +62,7 @@ import app.memoria.ui.common.filterItems
 import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.common.viewerBg
 import app.memoria.ui.library.LibraryContent
-import app.memoria.ui.library.LibraryData
+import app.memoria.ui.library.LibraryUiState
 import app.memoria.ui.library.PeopleRow
 import app.memoria.ui.people.ChangeCoverContent
 import app.memoria.ui.people.HelpRecognizeContent
@@ -389,9 +390,7 @@ fun SharedParts() = MemoriaTheme {
 // which states the "nothing else may move" rule as an assertion. Regenerate with
 // ./gradlew :app:updateStandardDebugScreenshotTest, compare with :app:validateStandardDebugScreenshotTest.
 
-private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryData(
-    faces = people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) },
-    unsure = unsure ?: (1L..3L).map { fakeFace(100 + it, 0.3f) },
+private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryUiState(people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) }, unsure ?: (1L..3L).map { fakeFace(100 + it, 0.3f) }, LibraryData(
     albums = listOf("Camera", "Screenshots", "Telegram", "WhatsApp", "Downloads").mapIndexed { i, n ->
         Album(i.toLong(), n, listOf(Tile(i.toLong(), android.net.Uri.parse("content://media/external/images/media/$i"), 0L, null)))
     },
@@ -400,7 +399,7 @@ private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = n
     trash = 7,
     places = fakePlaces,
     categories = fakeCategories,
-)
+))
 
 private val fakePlaces = listOf("Riverton" to 642, "Northport" to 118, "Harborview" to 87, "Eastfield" to 64, "Lakemoor" to 52).mapIndexed { i, (n, c) ->
     val tiles = List(c) { Tile(i * 1000L + it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) }
