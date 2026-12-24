@@ -1,5 +1,6 @@
 package app.memoria
 
+import app.memoria.ui.places.Towns
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test

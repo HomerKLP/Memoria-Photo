@@ -1,5 +1,12 @@
 package app.memoria
 
+import app.memoria.data.FaceVec
+import app.memoria.data.PeopleData
+import app.memoria.data.Person
+import app.memoria.data.PhotoKind
+import app.memoria.data.withCover
+import app.memoria.ui.library.LibraryData
+import app.memoria.ui.library.withCover
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test

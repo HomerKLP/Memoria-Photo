@@ -1,5 +1,7 @@
 package app.memoria
 
+import app.memoria.ui.viewer.landscapeSheetHeight
+import app.memoria.ui.viewer.viewerUp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

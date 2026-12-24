@@ -11,6 +11,14 @@ Style: one-line description, steps to reproduce, fix ideas. Code paths only when
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
 
+## Locked folder can show the old list for a moment on the way back
+- Steps: open the Locked folder and leave the app within the first moment, while its second read runs; come back and unlock. It can say "Nothing locked yet" until the new read ends.
+- Why: the read finishes after the leave and sets `loaded = true` again (`LockedScreen`). `BehaviorTest` `locked_comingBack_waitsForTheList` fails now and then because of it.
+- Fix idea: a read that ends after the folder was left must not write.
+
+## `BehaviorTest` `person_filterVideos_narrowsTheGridOnly` fails now and then on a busy Mac
+- Why: the test does not wait for the photos, which load on IO. Fix idea: `waitUntil` for `tile-1`, as the test at the end of the file does.
+
 ## HDR video lights up slower and looks dimmer than in the phone's player
 - Seen 2026-11-15, same HLG clip: both reach the same panel peak (654 nits, SurfaceFlinger `displayBrightnessNits`), but the phone's player gets there in ~0.5 s, ours in ~4.5 s, and the user sees the phone's player brighter.
 - Why: its video goes to the screen as its own HLG layer (`SurfaceView`), so the phone's HDR / Dolby Vision path maps it. Ours is drawn by the app into its window (8-bit, at most 5x), and the phone ramps that kind of HDR slowly.

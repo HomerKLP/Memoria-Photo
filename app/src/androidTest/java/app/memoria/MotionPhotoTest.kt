@@ -11,6 +11,17 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.Tile
+import app.memoria.data.libraryCount
+import app.memoria.data.libraryPhotos
+import app.memoria.data.libraryVideos
+import app.memoria.data.timeline
+import app.memoria.data.trash
+import app.memoria.data.withClips
+import app.memoria.ui.albums.albumOf
+import app.memoria.ui.albums.albums
+import app.memoria.ui.albums.movePhoto
+import app.memoria.ui.albums.moveTargets
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals

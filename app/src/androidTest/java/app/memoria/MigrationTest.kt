@@ -3,6 +3,9 @@ package app.memoria
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.Db
+import app.memoria.ml.ObjectDetector
+import app.memoria.ml.Tagger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

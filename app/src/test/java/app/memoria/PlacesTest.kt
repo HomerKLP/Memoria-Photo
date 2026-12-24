@@ -1,6 +1,10 @@
 package app.memoria
 
 import android.net.Uri
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
+import app.memoria.data.Tile
+import app.memoria.ui.places.places
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

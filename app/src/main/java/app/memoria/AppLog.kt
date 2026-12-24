@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
+import app.memoria.ui.common.ThemeMode
 import java.io.File
 import java.io.RandomAccessFile
 import java.time.LocalDateTime

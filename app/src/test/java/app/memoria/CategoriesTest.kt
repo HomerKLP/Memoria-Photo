@@ -2,6 +2,20 @@ package app.memoria
 
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
+import app.memoria.data.PhotoTagRow
+import app.memoria.data.Tile
+import app.memoria.ml.Tagger
+import app.memoria.ui.categories.COVER_TAG
+import app.memoria.ui.categories.JUNK_TAG
+import app.memoria.ui.categories.Tag
+import app.memoria.ui.categories.categories
+import app.memoria.ui.categories.niceScores
+import app.memoria.ui.categories.photoTags
+import app.memoria.ui.categories.tagScores
+import app.memoria.ui.photos.pickCovers
+import app.memoria.ui.places.places
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

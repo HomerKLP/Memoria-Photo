@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import app.memoria.data.Db
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test

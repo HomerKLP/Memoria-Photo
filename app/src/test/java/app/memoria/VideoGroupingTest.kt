@@ -1,5 +1,10 @@
 package app.memoria
 
+import app.memoria.data.AnswerRow
+import app.memoria.data.FaceVec
+import app.memoria.data.PhotoKind
+import app.memoria.ml.groupFaces
+import app.memoria.ml.groupPets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

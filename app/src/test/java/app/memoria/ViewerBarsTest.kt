@@ -16,6 +16,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.data.Tile
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.viewer.Viewer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule

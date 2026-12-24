@@ -1,5 +1,7 @@
 package app.memoria
 
+import app.memoria.ui.photos.bytesOf
+import app.memoria.ui.photos.formatBytes
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

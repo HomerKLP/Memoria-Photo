@@ -15,6 +15,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.Tile
+import app.memoria.data.VaultItem
+import app.memoria.data.VaultKeys
+import app.memoria.data.VaultStore
+import app.memoria.data.vaultKeys
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.photos.viewerTile
+import app.memoria.ui.viewer.Viewer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

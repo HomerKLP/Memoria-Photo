@@ -1,5 +1,12 @@
 package app.memoria
 
+import app.memoria.data.FaceVec
+import app.memoria.data.Person
+import app.memoria.data.PhotoKind
+import app.memoria.ui.library.LibraryData
+import app.memoria.ui.search.HitKind
+import app.memoria.ui.search.dateHits
+import app.memoria.ui.search.searchData
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals

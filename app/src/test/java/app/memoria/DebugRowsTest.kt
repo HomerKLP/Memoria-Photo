@@ -1,5 +1,13 @@
 package app.memoria
 
+import app.memoria.data.FaceVec
+import app.memoria.data.ObjectBoxRow
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
+import app.memoria.ml.CAT
+import app.memoria.ml.PERSON
+import app.memoria.ui.viewer.PhotoInfo
+import app.memoria.ui.viewer.debugRows
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -17,6 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import app.memoria.data.Tile
+import app.memoria.data.photosByIds
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.viewerBg
+import app.memoria.ui.photos.forgetTiles
+import app.memoria.ui.vault.rememberVaultLock
+import app.memoria.ui.viewer.Viewer
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset

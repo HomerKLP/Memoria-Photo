@@ -1,5 +1,8 @@
 package app.memoria
 
+import app.memoria.data.Vault
+import app.memoria.data.VaultBroken
+import app.memoria.data.VaultKeys
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

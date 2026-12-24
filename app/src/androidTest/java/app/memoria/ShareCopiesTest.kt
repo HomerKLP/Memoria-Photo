@@ -24,6 +24,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.IndexControl
+import app.memoria.data.Tile
+import app.memoria.data.VaultKeys
+import app.memoria.data.VaultStore
+import app.memoria.data.vaultKeys
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.vault.LockedScreen
 import java.io.File
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking

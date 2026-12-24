@@ -3,19 +3,31 @@
 ## Open, most important first
 
 1. **Video compression.** No visible loss, not lossless. HEVC re-encode with Media3 Transformer and the hardware encoder: keep resolution and frame rate, lower the bitrate within a safe range. Keep date, GPS and rotation. Keep the original until the user approves the result (a preview with the size saved). Skip videos that are already small. Later: auto mode, compress new videos at night while charging (opt-in), AV1 where a hardware encoder exists.
-2. **ViewModel refactor.** Move screen state and logic out of the UI code, with no behavior change. The viewer's file
-   actions, its Locked folder move out and delete (`ViewerViewModel`) and the data of Library, its three lists and People
-   are done. Share stays in `rememberVaultShare`, which the grid uses too. Open:
-   - Not decided: whether the list screens' reorder and save also move into ViewModels.
+2. **Move to Android's standard architecture** (Google's app architecture guide), with no behavior change:
+   - **Screen** (Compose) only draws and reports taps.
+   - **ViewModel**, one per screen: screen state and actions.
+   - **Repository**: reads and writes data, lives as long as the app (`LibraryStore` and `PeopleStore` become these).
+     Use cases only for logic several ViewModels share.
+   - **Navigation 3** (new dependency) replaces our own screen list and gives each ViewModel its screen's lifetime.
+   - **Folders by feature**: `ui/<feature>/`, `ui/common/`, `data/`, `ml/`. `MainActivity`, `ViewActivity`, `AppLog`, `Updates` and the workers
+     stay in `app.memoria`: the manifest, WorkManager and the phone's "open with" choice know them by name.
+
+   Order, one step per commit:
+   1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
+   2. Navigation 3. The viewer stays an overlay, not a screen in the stack.
+   3. One screen at a time to ViewModel + repository, People first.
+   4. `ViewerViewModel` drops its "session" number: each opening of the viewer gets its own ViewModel lifetime, also in
+      `ViewActivity`. An activity made again must still keep the viewer's list and pending answer.
+   5. Regenerate the baseline profile on the emulator (the file is from 2026-10-23), then check cold start with
+      `make perf`. No release between step 1 and this one.
 3. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
 4. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
 5. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
 6. **Load time in `make perf`:** ms from opening a screen until its data shows (Person, Details, the viewer's sharp photo), like the cold start's timeline time. Library and People are done.
 7. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
-8. **Regenerate the baseline profile** on the emulator (the file is from 2026-10-23 and the code changed a lot), then check cold start with `make perf`.
-9. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
-10. **Search: two people at once, and a results grid** instead of one list of hits.
-11. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
+8. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
+9. **Search: two people at once, and a results grid** instead of one list of hits.
+10. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
 
 ## Later
 

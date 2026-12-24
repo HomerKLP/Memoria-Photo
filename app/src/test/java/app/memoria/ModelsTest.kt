@@ -3,6 +3,7 @@ package app.memoria
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ml.Models
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files

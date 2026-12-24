@@ -9,7 +9,7 @@ import org.junit.Test
 class MotionTest {
     @Test fun noRawSpecOutsideMotion() {
         val src = File("src/main/java")
-        assertTrue("sources not found from ${File("").absolutePath}", src.resolve("app/memoria/Motion.kt").exists())
+        assertTrue("sources not found from ${File("").absolutePath}", src.resolve("app/memoria/ui/common/Motion.kt").exists())
         val raw = Regex("""\b(tween|spring|keyframes|infiniteRepeatable)\s*[<(]|FastOutSlowInEasing|LinearEasing|CubicBezierEasing""")
         val found = src.walk().filter { it.extension == "kt" && it.name != "Motion.kt" }
             .flatMap { f -> f.readLines().mapIndexedNotNull { i, line -> if (!line.startsWith("import") && raw.containsMatchIn(line)) "${f.name}:${i + 1}" else null } }

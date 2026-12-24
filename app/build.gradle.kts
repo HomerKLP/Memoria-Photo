@@ -68,7 +68,7 @@ android {
         unitTests.isReturnDefaultValues = true // android.jar stubs (LruCache in Photos.kt) return defaults instead of throwing
         unitTests.isIncludeAndroidResources = true // Robolectric tests read the app's strings and fonts
     }
-    // Room writes schemas/app.memoria.Db/<version>.json; MigrationTest builds old databases from them
+    // Room writes schemas/app.memoria.data.Db/<version>.json; MigrationTest builds old databases from them
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     packaging {
         jniLibs.useLegacyPackaging = true

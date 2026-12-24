@@ -5,6 +5,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import app.memoria.data.Tile
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.viewer.DetailsContent
+import app.memoria.ui.viewer.PhotoInfo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
