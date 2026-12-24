@@ -2,8 +2,6 @@ package app.memoria.data
 
 import android.content.Context
 import app.memoria.AppLog
-import app.memoria.ui.albums.Album
-import app.memoria.ui.albums.albumsInOrder
 import app.memoria.ui.categories.Category
 import app.memoria.ui.categories.loadCategories
 import app.memoria.ui.categories.niceScores
@@ -85,6 +83,31 @@ object LibraryRepository {
 
     /** Albums alone, scanned again: a folder list must not wait for the rest of the load. */
     suspend fun loadAlbums(context: Context): List<Album> = albumsInOrder(context).also { list -> data.update { it?.copy(albums = list) } }
+
+    /** One album scanned again, null when it is empty now. Albums and Library take it at once, so their first frame has the new count. */
+    suspend fun loadAlbum(context: Context, id: Long): Album? {
+        val fresh = withContext(Dispatchers.IO) { albums(context, id).firstOrNull() }
+        change { d ->
+            d.copy(albums = when {
+                fresh == null -> d.albums.filter { it.id != id }
+                d.albums.none { it.id == id } -> d.albums + fresh
+                else -> d.albums.map { if (it.id == id) fresh else it }
+            })
+        }
+        return fresh
+    }
+
+    suspend fun reorderAlbums(context: Context, list: List<Album>) {
+        change { it.copy(albums = list) }
+        saveItemOrder(context, "albums", list.map { "${it.id}" })
+    }
+
+    /** Never empty: the Videos screen closes on an empty load, and must not close on an old one. */
+    val videos = MutableStateFlow<Videos?>(null)
+
+    /** The albums scanned again, not a full [load]: cheap, and an edit in Videos must not score the tags again. */
+    suspend fun loadVideos(context: Context): Videos =
+        videosIn(context, loadAlbums(context)).also { videos.value = it.takeIf { v -> v.all.isNotEmpty() } }
 
     /** The next screen shows the change on its first frame, before any load. */
     fun change(transform: (LibraryData) -> LibraryData) {

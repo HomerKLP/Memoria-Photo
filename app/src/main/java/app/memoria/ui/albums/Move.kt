@@ -45,8 +45,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.memoria.R
+import app.memoria.data.Album
+import app.memoria.data.MoveTarget
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
+import app.memoria.data.TileAlbum
+import app.memoria.data.albumOf
+import app.memoria.data.moveTargets
 import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.moveQuestion
 import app.memoria.ui.common.rememberMediaConfirm

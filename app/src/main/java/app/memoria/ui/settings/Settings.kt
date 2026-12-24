@@ -1,6 +1,7 @@
 package app.memoria.ui.settings
 
 import android.annotation.SuppressLint
+import android.app.Application
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.withTransaction
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -76,6 +78,7 @@ import app.memoria.AppLog
 import app.memoria.BuildConfig
 import app.memoria.R
 import app.memoria.Updates
+import app.memoria.data.Album
 import app.memoria.data.Db
 import app.memoria.data.IndexControl
 import app.memoria.data.IndexProgress
@@ -87,7 +90,7 @@ import app.memoria.ml.ObjectDetector
 import app.memoria.ml.Tagger
 import app.memoria.ml.objectsFiles
 import app.memoria.ml.taggerFile
-import app.memoria.ui.albums.Album
+import app.memoria.ui.albums.AlbumsViewModel
 import app.memoria.ui.albums.IgnoreFacesDialog
 import app.memoria.ui.albums.PickRow
 import app.memoria.ui.common.LocalThemePick
@@ -100,7 +103,6 @@ import app.memoria.ui.common.mediaSettingsIntent
 import app.memoria.ui.common.pollWhile
 import app.memoria.ui.library.PillButton
 import app.memoria.ui.library.SectionHead
-import app.memoria.ui.library.libraryAlbums
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -256,7 +258,9 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
 @Composable
 fun SkipScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val albums = libraryAlbums()
+    val model = viewModel { AlbumsViewModel(context.applicationContext as Application) }
+    LaunchedEffect(Unit) { model.load() }
+    val albums by model.albums.collectAsState()
     var skipped by remember { mutableStateOf(IndexProgress.skipped(context)) }
     SkipContent(albums, skipped, onBack) { id, on -> IndexProgress.setSkipped(context, id, on); skipped = IndexProgress.skipped(context) }
 }

@@ -46,7 +46,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -77,29 +76,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.Shortcut
+import app.memoria.data.Album
 import app.memoria.data.FaceVec
-import app.memoria.data.LibraryRepository
 import app.memoria.data.Person
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
 import app.memoria.data.trash
 import app.memoria.ml.Models
-import app.memoria.ui.albums.Album
 import app.memoria.ui.categories.CategoryRow
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.places.PlaceRow
 import app.memoria.ui.places.places
-
-/** The albums for Albums and Folders to skip: Library's copy, scanned again on each open. Null: still loading. */
-@Composable
-fun libraryAlbums(): List<Album>? {
-    val context = LocalContext.current
-    val data by LibraryRepository.data.collectAsState()
-    val scanned by produceState<List<Album>?>(null) { value = LibraryRepository.loadAlbums(context) }
-    return data?.albums ?: scanned // Library itself may not have loaded yet
-}
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */
 @Composable

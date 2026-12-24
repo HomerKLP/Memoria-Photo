@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +47,9 @@ import android.provider.MediaStore
 import app.memoria.AppLog
 import app.memoria.R
 import app.memoria.data.Tile
+import app.memoria.data.albumNames
+import app.memoria.data.albumOf
+import app.memoria.data.movePhotos
 import app.memoria.data.timeline
 import app.memoria.data.withClips
 import app.memoria.ui.common.ActionBar
@@ -148,14 +150,13 @@ fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMov
     fun move(list: List<Tile>) {
         if (list.isEmpty()) return
         val path = "Pictures/${name.trim()}/"
-        // one MediaStore write per photo: off the main thread, a few hundred take seconds
         scope.launch {
-            val foreign = withContext(Dispatchers.IO) { list.filter { runCatching { movePhoto(context, it, path) }.isFailure } }
+            val foreign = movePhotos(context, list, path)
             if (foreign.isEmpty()) { AppLog.i("albums: created album with ${list.size} items"); finish(list) }
             else {
                 then = {
                     scope.launch {
-                        val failed = withContext(Dispatchers.IO) { foreign.count { runCatching { movePhoto(context, it, path) }.isFailure } }
+                        val failed = movePhotos(context, foreign, path).size
                         AppLog.i("albums: created album with ${list.size - failed} items${if (failed > 0) ", $failed failed" else ""}")
                         finish(list)
                     }

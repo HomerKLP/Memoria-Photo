@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.data.Album
 import app.memoria.data.LibraryData
 import app.memoria.data.Tile
 import app.memoria.data.coverPx
@@ -19,7 +20,6 @@ import app.memoria.data.thumbs
 import app.memoria.data.trimThumbs
 import app.memoria.data.warmThumbs
 import app.memoria.data.writeThumb
-import app.memoria.ui.albums.Album
 import app.memoria.ui.categories.Category
 import app.memoria.ui.places.Place
 import java.io.File

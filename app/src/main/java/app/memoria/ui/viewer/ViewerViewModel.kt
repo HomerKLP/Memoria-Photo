@@ -14,9 +14,9 @@ import app.memoria.R
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.answered
+import app.memoria.data.movePhoto
 import app.memoria.data.trash
 import app.memoria.data.withClips
-import app.memoria.ui.albums.movePhoto
 import app.memoria.ui.photos.forgetTiles
 import app.memoria.ui.photos.setFavorite
 import app.memoria.ui.photos.updateTiles

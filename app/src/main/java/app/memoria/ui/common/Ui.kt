@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.memoria.R
 import app.memoria.data.Tile
-import app.memoria.ui.albums.Videos
+import app.memoria.data.Videos
 import app.memoria.ui.library.PillButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

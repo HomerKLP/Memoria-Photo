@@ -24,9 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.memoria.data.Album
 import app.memoria.data.FaceVec
 import app.memoria.data.Header
 import app.memoria.data.LibraryData
+import app.memoria.data.MoveTarget
 import app.memoria.data.PeopleData
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
@@ -35,14 +37,12 @@ import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
+import app.memoria.data.Videos
 import app.memoria.ml.Models
-import app.memoria.ui.albums.Album
 import app.memoria.ui.albums.AlbumContent
 import app.memoria.ui.albums.AlbumsContent
-import app.memoria.ui.albums.MoveTarget
 import app.memoria.ui.albums.MoveToAlbumContent
 import app.memoria.ui.albums.NewAlbumContent
-import app.memoria.ui.albums.Videos
 import app.memoria.ui.albums.VideosContent
 import app.memoria.ui.categories.CategoriesContent
 import app.memoria.ui.categories.Category
