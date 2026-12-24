@@ -55,8 +55,11 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoRow
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
+import app.memoria.data.moveFace
+import app.memoria.data.newPerson
 import app.memoria.data.peopleSaved
 import app.memoria.data.personOf
+import app.memoria.data.removeTag
 import app.memoria.ml.CAT
 import app.memoria.ml.DOG
 import app.memoria.ml.PERSON
@@ -65,9 +68,6 @@ import app.memoria.ui.common.onViewer
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.people.NamePersonSheet
 import app.memoria.ui.people.WhoIsThisSheet
-import app.memoria.ui.people.moveFace
-import app.memoria.ui.people.newPerson
-import app.memoria.ui.people.removeTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch

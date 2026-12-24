@@ -1,5 +1,6 @@
 package app.memoria.ui.people
 
+import android.app.Application
 import android.content.ContentUris
 import android.graphics.ImageDecoder
 import android.provider.MediaStore
@@ -37,11 +38,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,18 +63,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.room.withTransaction
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.AppLog
 import app.memoria.R
-import app.memoria.data.AnswerRow
-import app.memoria.data.Db
 import app.memoria.data.FaceVec
-import app.memoria.data.IndexDao
-import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
-import app.memoria.data.PersonRow
-import app.memoria.data.answered
-import app.memoria.data.personOf
 import app.memoria.ml.plainSource
 import app.memoria.ml.turnedBy
 import app.memoria.ui.common.ActionBar
@@ -85,8 +77,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -97,68 +87,26 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val db = remember { Db.get(context) }
-    val dao = remember { db.index() }
-    // loaded once: answers do not reload it, pos just moves on
-    val people by produceState<List<Person>?>(null) {
-        value = withContext(Dispatchers.IO) {
-            val byPerson = dao.personFaceVecs().groupBy { it.personId!! }
-            // pets stay in: they have no unsure faces, but a New person's name must not be a pet's (Who is this? lists only the face's kind)
-            dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty()) }
-                .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // People screen order
-        }
-    }
-    val queue = remember(people) {
-        people?.filter { if (personId == null) !it.hidden else it.id == personId }
-            // one person at a time, so the faces to compare stay put; clearest faces first
-            ?.flatMap { p -> p.shownFaces.filter { !it.sure }.sortedByDescending { it.quality }.map { it to p } }
-    }
-    var pos by remember { mutableIntStateOf(0) }
-    var skipped by remember { mutableIntStateOf(0) }
-    var done by remember { mutableStateOf(emptySet<Long>()) } // look-alikes of a face answered Yes: settled with it, not asked
+    val model = viewModel { RecognizeViewModel(context.applicationContext as Application, personId) }
     var picking by remember { mutableStateOf(false) }
-    var added by remember { mutableStateOf(emptyList<Person>()) } // made here by New person, so the next face can pick them
-    val q = queue
-    val at = q?.let { l -> (pos until l.size).firstOrNull { l[it].first.id !in done } ?: l.size } ?: 0 // a fast double tap must not jump over the next face
-    val current = q?.getOrNull(at)
-    // People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
-    val settle = { changed: Map<Long, FaceVec?> -> PeopleRepository.change { it.answered(changed) } }
-    // NonCancellable: Back right after an answer closes this scope, and the answer must still land
-    val answer: (Map<Long, FaceVec?>, suspend () -> Unit) -> Unit = { changed, write ->
-        scope.launch { withContext(Dispatchers.IO + NonCancellable) { write() } }; settle(changed); pos = at + 1
-    }
+    val current = model.current
     HelpRecognizeContent(
-        current, at, q?.size, skipped, onBack,
-        onSkip = { skipped++; pos = at + 1 },
-        onNo = { face, person -> answer(mapOf(face.id to null)) { removeTag(db, face, person); AppLog.i("recognize: no, face ${face.id} is not ${person.id}") } },
-        onYes = { face, person ->
-            val twinFaces = person.twinsOf(face)
-            val twins = twinFaces.map { it.id }
-            done += twins
-            answer(twinFaces.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) {
-                dao.answer(AnswerRow(face.id, person.main.id, true)); if (twins.isNotEmpty()) dao.setNearSure(twins)
-                AppLog.i("recognize: yes, face ${face.id} is ${person.id}, ${twins.size} look-alikes settled")
-            }
-        },
+        current, model.at, model.total, model.skipped, onBack,
+        onSkip = { current?.let { model.skip(it.first) } },
+        onNo = model::no,
+        onYes = model::yes,
         onSomeoneElse = { picking = true },
-        onNotFace = { face -> answer(mapOf(face.id to null)) { dao.notFace(face.id); AppLog.i("recognize: face ${face.id} is not a face") } },
+        onNotFace = model::notFace,
     )
     if (picking && current != null) {
         val (face, person) = current
         WhoIsThisSheet(
-            face, person, people.orEmpty() + added,
+            face, person, model.people,
             onDismiss = { picking = false },
-            onPick = { to -> picking = false; answer(mapOf(face.id to null)) { moveFace(db, face, person, to); AppLog.i("recognize: face ${face.id} moved from ${person.id} to ${to.id}") } },
+            onPick = { to -> picking = false; model.move(face, person, to) },
         ) { name ->
             picking = false
-            settle(mapOf(face.id to null))
-            pos = at + 1
-            scope.launch {
-                val id = withContext(Dispatchers.IO + NonCancellable) { newPerson(db, face, person, name) }
-                AppLog.i("recognize: face ${face.id} became new person $id")
-                added = added + Person(listOf(face), face, id, name)
-            }
+            model.newPerson(face, person, name)
         }
     }
 }
@@ -230,34 +178,6 @@ fun HelpRecognizeContent(
             )
         }
     }
-}
-
-/** "Who is this?" > a person: [face] is not [from] (if it had one) but [to]. */
-suspend fun moveFace(db: Db, face: FaceVec, from: Person?, to: Person) = db.withTransaction { retag(db.index(), face, from, to.main.id, to.id) }
-
-/** "Who is this?" > New person: a person that starts from [face], its main face. Returns the new person's id. */
-suspend fun newPerson(db: Db, face: FaceVec, from: Person?, name: String): Long = db.withTransaction {
-    val dao = db.index()
-    val id = dao.nextPersonId()
-    dao.insertPerson(PersonRow(id, face.id, name))
-    retag(dao, face, from, face.id, id)
-    id
-}
-
-/** "Who is this?" > Remove tag: like No, the next index run may put the face with someone else. */
-suspend fun removeTag(db: Db, face: FaceVec, from: Person) = db.withTransaction {
-    val dao = db.index()
-    dao.dropYes(face.id)
-    dao.answer(AnswerRow(face.id, from.main.id, false))
-    dao.leavePerson(face.id)
-}
-
-/** [face] is not [from] but the person whose main face is [toFace]. One yes per face, so an older yes goes. */
-private suspend fun retag(dao: IndexDao, face: FaceVec, from: Person?, toFace: Long, to: Long) {
-    dao.dropYes(face.id)
-    if (from != null) dao.answer(AnswerRow(face.id, from.main.id, false))
-    dao.answer(AnswerRow(face.id, toFace, true))
-    dao.setPerson(listOf(face.id), to)
 }
 
 /**

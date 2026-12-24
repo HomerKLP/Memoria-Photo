@@ -71,6 +71,36 @@ object PeopleRepository {
             db.withTransaction { ids.forEachIndexed { i, id -> db.index().setPos(id, i) } }
         }
 
+    /** Every person with the vectors [data] leaves out, in the People screen's order. */
+    suspend fun allWithVectors(context: Context): List<Person> = withContext(Dispatchers.IO) {
+        val dao = Db.get(context).index()
+        val byPerson = dao.personFaceVecs().groupBy { it.personId!! }
+        peopleDataOf(dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty()) }).people
+    }
+
+    /** [face] is [person], and so are its look-alikes [twins]. */
+    suspend fun confirm(context: Context, face: FaceVec, person: Person, twins: List<FaceVec>) =
+        write(context, { d -> d.answered(twins.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) }) { db ->
+            db.index().answer(AnswerRow(face.id, person.main.id, true))
+            if (twins.isNotEmpty()) db.index().setNearSure(twins.map { it.id })
+        }
+
+    suspend fun remove(context: Context, face: FaceVec, from: Person) = write(context, gone(face)) { removeTag(it, face, from) }
+
+    suspend fun notFace(context: Context, face: FaceVec) = write(context, gone(face)) { it.index().notFace(face.id) }
+
+    suspend fun move(context: Context, face: FaceVec, from: Person, to: Person) = write(context, gone(face)) { moveFace(it, face, from, to) }
+
+    /** Returns the new person's id. */
+    suspend fun startPerson(context: Context, face: FaceVec, from: Person, name: String): Long {
+        var id = 0L
+        write(context, gone(face)) { id = newPerson(it, face, from, name) }
+        return id
+    }
+
+    /** [face] left its person; the next load puts it where it belongs now. */
+    private fun gone(face: FaceVec) = { d: PeopleData -> d.answered(mapOf(face.id to null)) }
+
     // the error is caught inside the write, so a screen that closes meanwhile is not taken for a failed merge
     suspend fun merge(context: Context, into: Person, other: Person) = write(context) { runCatching { mergePeople(it, into, other) } }
 
@@ -130,4 +160,32 @@ suspend fun unmergePeople(db: Db, p: Person, faces: List<Long>) {
         regroup(db, mapOf(p.id to root))
     }
     peopleSaved.value++
+}
+
+/** "Who is this?" > a person: [face] is not [from] (if it had one) but [to]. */
+suspend fun moveFace(db: Db, face: FaceVec, from: Person?, to: Person) = db.withTransaction { retag(db.index(), face, from, to.main.id, to.id) }
+
+/** "Who is this?" > New person: a person that starts from [face], its main face. Returns the new person's id. */
+suspend fun newPerson(db: Db, face: FaceVec, from: Person?, name: String): Long = db.withTransaction {
+    val dao = db.index()
+    val id = dao.nextPersonId()
+    dao.insertPerson(PersonRow(id, face.id, name))
+    retag(dao, face, from, face.id, id)
+    id
+}
+
+/** "Who is this?" > Remove tag: like No, the next index run may put the face with someone else. */
+suspend fun removeTag(db: Db, face: FaceVec, from: Person) = db.withTransaction {
+    val dao = db.index()
+    dao.dropYes(face.id)
+    dao.answer(AnswerRow(face.id, from.main.id, false))
+    dao.leavePerson(face.id)
+}
+
+/** [face] is not [from] but the person whose main face is [toFace]. One yes per face, so an older yes goes. */
+private suspend fun retag(dao: IndexDao, face: FaceVec, from: Person?, toFace: Long, to: Long) {
+    dao.dropYes(face.id)
+    if (from != null) dao.answer(AnswerRow(face.id, from.main.id, false))
+    dao.answer(AnswerRow(face.id, toFace, true))
+    dao.setPerson(listOf(face.id), to)
 }
