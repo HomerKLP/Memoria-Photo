@@ -88,7 +88,6 @@ import app.memoria.ui.categories.CategoryRow
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.places.PlaceRow
-import app.memoria.ui.places.places
 
 /** Shown at once when the tab opens again, then replaced by a fresh load. */
 @Composable

@@ -357,6 +357,31 @@ class LibraryDataTest {
         waitGone("DataTestA")
     }
 
+    @Test fun photoGone_isOnPlacesFirstFrame_andAnEmptyPlaceCloses() {
+        val more = photoIn("DataTestA")
+        photos += ContentUris.parseId(more)
+        runBlocking { for (p in listOf(photos[0], photos[2])) dao.insert(PhotoRow(p, "Pictures/DataTest/$p.jpg", PhotoKind.camera, 1.0, 1.0, 900_001, "Datatown A"), emptyList()) }
+        openLibrary()
+        waitFor("Datatown A")
+        seeAll("Places")
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("placeTile") and hasText("Datatown A") and hasText("2")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Datatown A").performClick()
+        waitFor("2 photos")
+        delete(more)
+        waitFor("1 photo")
+        rule.waitForIdle()
+        holdLoads()
+        back()
+        rule.onNode(hasTestTag("placeTile") and hasText("Datatown A") and hasText("1")).assertExists()
+        release!!.countDown()
+
+        rule.onNodeWithText("Datatown A").performClick()
+        waitFor("1 photo")
+        delete(uris[0])
+        waitGone("1 photo") // the page closed by itself
+        waitGone("Datatown A")
+    }
+
     @Test fun placeOrder_isOnLibraryFirstFrame() {
         runBlocking {
             listOf("Datatown A", "Datatown B").forEachIndexed { i, town ->

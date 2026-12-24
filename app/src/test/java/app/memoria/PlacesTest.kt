@@ -4,7 +4,7 @@ import android.net.Uri
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.Tile
-import app.memoria.ui.places.places
+import app.memoria.data.places
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

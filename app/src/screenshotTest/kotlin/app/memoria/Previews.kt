@@ -32,6 +32,7 @@ import app.memoria.data.MoveTarget
 import app.memoria.data.PeopleData
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
+import app.memoria.data.Place
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
@@ -84,7 +85,6 @@ import app.memoria.ui.photos.Pick
 import app.memoria.ui.photos.TrashContent
 import app.memoria.ui.photos.ZoomLevel
 import app.memoria.ui.photos.ZoomPicker
-import app.memoria.ui.places.Place
 import app.memoria.ui.places.PlaceContent
 import app.memoria.ui.places.PlacesContent
 import app.memoria.ui.search.Hit

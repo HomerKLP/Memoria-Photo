@@ -5,7 +5,6 @@ import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media
-import app.memoria.ui.places.photoGps
 import kotlin.math.min
 
 class MediaPhoto(val id: Long, val path: String, val mime: String, val width: Int, val height: Int, val video: Boolean = false)

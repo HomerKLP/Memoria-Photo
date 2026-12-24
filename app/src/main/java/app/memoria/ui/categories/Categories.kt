@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.memoria.data.Db
 import app.memoria.data.LibraryRepository
 import app.memoria.data.PhotoTagRow
+import app.memoria.data.Place
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
 import app.memoria.data.photosByIds
@@ -43,7 +44,6 @@ import app.memoria.ui.library.RowEnd
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.library.keepDrag
 import app.memoria.ui.photos.rememberPick
-import app.memoria.ui.places.Place
 import app.memoria.ui.places.PlaceContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -29,6 +29,7 @@ import app.memoria.data.ObjectBoxRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
+import app.memoria.data.Towns
 import app.memoria.data.etaMillis
 import app.memoria.data.formatEta
 import app.memoria.data.indexPlan
@@ -38,6 +39,7 @@ import app.memoria.data.libraryVideos
 import app.memoria.data.modelStamp
 import app.memoria.data.peopleSaved
 import app.memoria.data.peopleStamp
+import app.memoria.data.photoGps
 import app.memoria.data.regroup
 import app.memoria.data.testPhotos
 import app.memoria.data.updateClusters
@@ -59,8 +61,6 @@ import app.memoria.ml.inPerson
 import app.memoria.ml.loadPhoto
 import app.memoria.ml.objectsFiles
 import app.memoria.ml.taggerFile
-import app.memoria.ui.places.Towns
-import app.memoria.ui.places.photoGps
 import app.memoria.ui.viewer.iso6709
 import kotlinx.coroutines.delay
 import java.util.concurrent.Callable

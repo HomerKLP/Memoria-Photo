@@ -3,12 +3,11 @@ package app.memoria.data
 import android.content.Context
 import app.memoria.AppLog
 import app.memoria.ui.categories.Category
+import app.memoria.ui.categories.Tag
 import app.memoria.ui.categories.loadCategories
 import app.memoria.ui.categories.niceScores
 import app.memoria.ui.categories.scoredTags
 import app.memoria.ui.photos.viewerEdits
-import app.memoria.ui.places.Place
-import app.memoria.ui.places.places
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -100,6 +99,28 @@ object LibraryRepository {
     suspend fun reorderAlbums(context: Context, list: List<Album>) {
         change { it.copy(albums = list) }
         saveItemOrder(context, "albums", list.map { "${it.id}" })
+    }
+
+    /** One town read again, its photos and tags only; null when it is empty now. Places and Library take it at once, like [loadAlbum]. */
+    suspend fun loadPlace(context: Context, id: Int): Place? {
+        val fresh = withContext(Dispatchers.IO) {
+            val dao = Db.get(context).index()
+            Tag.load(context) // sets Tag.stamp
+            dao.photosIn(id).let { rows -> places(rows, photosByIds(context, rows.map { it.id }), niceScores(dao.tagsInTown(id, Tag.stamp))) }.firstOrNull()
+        }
+        change { d ->
+            d.copy(places = when {
+                fresh == null -> d.places.filter { it.id != id }
+                d.places.none { it.id == id } -> d.places + fresh
+                else -> d.places.map { if (it.id == id) fresh else it }
+            })
+        }
+        return fresh
+    }
+
+    suspend fun reorderPlaces(context: Context, list: List<Place>) {
+        change { it.copy(places = list) }
+        saveItemOrder(context, "places", list.map { "${it.id}" })
     }
 
     /** Never empty: the Videos screen closes on an empty load, and must not close on an old one. */

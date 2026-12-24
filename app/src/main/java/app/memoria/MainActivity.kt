@@ -94,6 +94,7 @@ import app.memoria.data.IndexControl
 import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
 import app.memoria.data.MediaCheckState
+import app.memoria.data.Place
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.Videos
@@ -153,7 +154,6 @@ import app.memoria.ui.photos.photosZoom
 import app.memoria.ui.photos.setFavorite
 import app.memoria.ui.photos.updateTiles
 import app.memoria.ui.photos.viewerOpen
-import app.memoria.ui.places.Place
 import app.memoria.ui.places.PlaceScreen
 import app.memoria.ui.places.PlacesScreen
 import app.memoria.ui.search.HitKind

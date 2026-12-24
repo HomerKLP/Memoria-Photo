@@ -1,9 +1,6 @@
 package app.memoria.ui.places
 
-import android.content.Context
-import androidx.exifinterface.media.ExifInterface
-import android.net.Uri
-import android.provider.MediaStore
+import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -38,19 +35,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
-import app.memoria.data.Db
-import app.memoria.data.LibraryRepository
-import app.memoria.data.PhotoRow
+import app.memoria.data.Place
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.peopleSaved
 import app.memoria.data.photosAndVideos
-import app.memoria.data.photosByIds
-import app.memoria.data.saveItemOrder
-import app.memoria.ui.categories.Tag
-import app.memoria.ui.categories.niceScores
-import app.memoria.ui.common.CloseWhenEmpty
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Filter
 import app.memoria.ui.common.FilterButton
@@ -61,7 +52,6 @@ import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.filterItems
 import app.memoria.ui.common.keeps
 import app.memoria.ui.common.lift
@@ -77,77 +67,12 @@ import app.memoria.ui.photos.rememberPick
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-
-/** GeoNames towns of 1000+ people, city districts left out (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
-class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val lon: FloatArray) {
-    /** Index of the nearest town. */
-    fun nearest(la: Double, lo: Double): Int {
-        val k = cos(Math.toRadians(la)) // flat-earth distance: fine at town distances, and only the order matters
-        var best = 0
-        var bestD = Double.MAX_VALUE
-        for (i in id.indices) {
-            val dy = lat[i] - la
-            val dx = abs(lon[i] - lo).let { if (it > 180) 360 - it else it } * k
-            val d = dy * dy + dx * dx
-            if (d < bestD) { bestD = d; best = i }
-        }
-        return best
-    }
-
-    companion object {
-        fun parse(lines: List<String>): Towns {
-            val rows = lines.filter { it.isNotEmpty() }.map { it.split('\t') }
-            return Towns(
-                IntArray(rows.size) { rows[it][0].toInt() }, Array(rows.size) { rows[it][1] },
-                FloatArray(rows.size) { rows[it][2].toFloat() }, FloatArray(rows.size) { rows[it][3].toFloat() },
-            )
-        }
-
-        @Volatile private var loaded: Towns? = null
-
-        /** Parsed once per process (~140k towns), shared by the index worker and the viewer. */
-        fun load(context: Context) = loaded ?: synchronized(this) {
-            loaded ?: parse(context.assets.open("towns.tsv").bufferedReader().readLines()).also { loaded = it }
-        }
-    }
-}
-
-/** Photo GPS from the original file (MediaStore hides it since Android 10), null if it has none. Blocking. */
-fun photoGps(context: Context, uri: Uri): Pair<Double, Double>? =
-    runCatching { context.contentResolver.openInputStream(MediaStore.setRequireOriginal(uri))!!.use { ExifInterface(it) } }.getOrNull()?.let { photoGps(it) }
-
-/** GPS from [exif], null if it has none. */
-fun photoGps(exif: ExifInterface): Pair<Double, Double>? {
-    val ll = exif.latLong ?: return null
-    if (ll[0] == 0.0 && ll[1] == 0.0) return null // some cameras write 0,0 when they have no GPS
-    return ll[0] to ll[1]
-}
-
-/** A town and its photos, newest first. [cover] is the photo the tagger finds most like a nice place, else the newest. */
-class Place(val id: Int, val name: String, val tiles: List<Tile>, val cover: Tile? = null)
-
-/** Towns of the indexed photos, most photos first. Photos only: videos have no town yet. [tiles] drops photos gone from the phone. */
-fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = emptyMap()): List<Place> {
-    val byId = tiles.associateBy { it.id }
-    return rows.groupBy { it.townId!! }
-        .mapNotNull { (id, r) -> r.mapNotNull { byId[it.id] }.takeIf { it.isNotEmpty() }?.let { t ->
-            val sorted = t.sortedByDescending { it.date }
-            Place(id, r[0].town!!, sorted, sorted.maxByOrNull { scores[it.id] ?: Float.NEGATIVE_INFINITY })
-        } }
-        .sortedByDescending { it.tiles.size }
-}
 
 /** Library's Places row: up to 12 towns, most photos first, as 153 x 115 dp tiles (4:3, the height of the Categories tiles), then the round arrow. null (loading) or no places yet: grey tiles hold the space. */
 @Composable
@@ -167,20 +92,15 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
     }
 }
 
-/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". Reuses Library's snapshot (see [LibraryRepository.load]). */
+/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". */
 @Composable
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
+    val model = viewModel { PlacesViewModel(context.applicationContext as Application) }
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) { LibraryRepository.load(context, saved, reload) }
-    val data by LibraryRepository.data.collectAsState()
-    val places = data?.places
-    val scope = rememberCoroutineScope()
-    PlacesContent(places, onBack, onOpenPlace, onReorder = { list ->
-        // Places and Library start from the new order on their next frame, before any load
-        LibraryRepository.change { it.copy(places = list) }
-        scope.launch { saveItemOrder(context, "places", list.map { "${it.id}" }) }
-    })
+    LaunchedEffect(saved, reload) { model.load(saved, reload) }
+    val data by model.data.collectAsState()
+    PlacesContent(data?.places, onBack, onOpenPlace, onReorder = model::reorder)
 }
 
 @Composable
@@ -233,19 +153,13 @@ fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (I
 fun PlaceScreen(id: Int, onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit) {
     val context = LocalContext.current
     val pick = rememberPick()
-    val place by cachedProduceState("place$id", pick.changes, isEmpty = { it.tiles.isEmpty() }) {
-        // this town's photos and tags only, no scan of the whole library
-        withContext(Dispatchers.IO) {
-            val dao = Db.get(context).index()
-            Tag.load(context) // sets Tag.stamp
-            dao.photosIn(id).let { rows -> places(rows, photosByIds(context, rows.map { it.id }), niceScores(dao.tagsInTown(id, Tag.stamp))) }
-        }.firstOrNull() ?: Place(id, "", emptyList())
-    }
+    val model = viewModel { PlaceViewModel(context.applicationContext as Application, id) }
+    LaunchedEffect(pick.changes) { model.load() }
     // the last photo of the place was deleted: the town is gone, so close instead of a blank page
-    CloseWhenEmpty(place, place?.tiles?.isEmpty() == true, onBack)
+    LaunchedEffect(model.gone) { if (model.gone) onBack() }
     // All until you leave the screen
     var filter by remember { mutableStateOf(Filter.All) }
-    PlaceContent(place, onBack, onOpen, pick, filter, { filter = it })
+    PlaceContent(model.place, onBack, onOpen, pick, filter, { filter = it })
 }
 
 @Composable
