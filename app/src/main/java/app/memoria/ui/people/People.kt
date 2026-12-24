@@ -1,5 +1,6 @@
 package app.memoria.ui.people
 
+import android.app.Application
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.widget.Toast
@@ -39,11 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -53,19 +51,18 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.room.withTransaction
-import app.memoria.AppLog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Db
-import app.memoria.data.IndexDao
 import app.memoria.data.MergeRow
 import app.memoria.data.PeopleData
+import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.Tile
+import app.memoria.data.mergedParts
 import app.memoria.data.peopleAndPets
+import app.memoria.data.peopleData
 import app.memoria.data.peopleSaved
-import app.memoria.data.personOf
-import app.memoria.data.withCover
 import app.memoria.ml.canMerge
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
@@ -73,62 +70,21 @@ import app.memoria.ui.common.Filter
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.Note
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.library.LibraryStore
 import app.memoria.ui.library.ReviewCard
 import app.memoria.ui.library.SectionHead
-import app.memoria.ui.library.withCover
 import app.memoria.ui.photos.Pick
 import app.memoria.ui.photos.rememberPick
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
-/** Everything [PeopleScreen] shows, in one pass, also warmed at app start (see [preloadPeople]). */
-suspend fun peopleData(dao: IndexDao): PeopleData = withContext(Dispatchers.IO) {
-    // Faces without vectors: the grid only shows pictures. Merge with ranks by distance, so it loads them itself.
-    val faces = dao.taggedFaces()
-    val byPerson = faces.groupBy { it.personId }
-    // getValue would crash on a person with no faces (stopped index, manual edit); skip it
-    val people = dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
-        .sortedWith(compareBy({ it.name.isNullOrBlank() }, { it.pos ?: Int.MAX_VALUE }, { -it.photos })) // named first, moved ones in their order, then by photo count
-    // hidden people stay in the list, so one opened from Hidden people still shows
-    val shown = people.filter { !it.hidden }
-    val unsure = shown.flatMap { p -> p.shownFaces.filter { !it.sure } }.sortedBy { it.quality }
-    PeopleData(peopleAndPets(shown), people, unsure)
-}
-
-/**
- * The one owner of People's data, for as long as the app process lives, like [LibraryStore]. [data] shows at once,
- * [load] refreshes it, [change] takes what a screen just changed. Main thread only.
- */
-object PeopleStore {
-    val data = MutableStateFlow<PeopleData?>(null)
-    private var asked = 0
-    private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
-
-    suspend fun load(read: suspend () -> PeopleData): PeopleData {
-        val mine = ++asked
-        return read().also { if (mine > kept) { kept = mine; data.value = it } }
-    }
-
-    /** The next screen shows the change on its first frame, before any load. */
-    fun change(transform: (PeopleData) -> PeopleData) {
-        kept = asked
-        data.update { it?.let(transform) }
-    }
-}
-
 /** Loads the list and its first covers at app start, so the first open shows faces instead of grey circles. */
 suspend fun preloadPeople(context: Context) {
-    if (PeopleStore.data.value != null) return
+    if (PeopleRepository.data.value != null) return
     runCatching { // a failed warm-up is dropped, like [preloadLibrary]'s
         val dao = Db.get(context).index()
-        PeopleStore.load {
+        PeopleRepository.load {
             peopleData(dao).also { data ->
                 withContext(Dispatchers.IO) {
                     data.people.filter { !it.hidden }.take(60).forEach { p ->
@@ -142,7 +98,7 @@ suspend fun preloadPeople(context: Context) {
     }
 }
 
-/** Loads people, unsure faces and the index totals, then hands them to [PeopleContent]. */
+/** People & pets, or one person: [PeopleViewModel]'s data in [PeopleContent], and the sheets and dialogs over it. */
 @Composable
 fun PeopleScreen(
     openId: Long?,
@@ -154,10 +110,7 @@ fun PeopleScreen(
     hiddenOnly: Boolean = false,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val db = remember { Db.get(context) }
-    val dao = remember { db.index() }
-    var reload by remember { mutableIntStateOf(0) }
+    val model = viewModel { PeopleViewModel(context.applicationContext as Application) }
     var naming by remember { mutableStateOf<Person?>(null) }
     var merging by remember { mutableStateOf<Person?>(null) }
     var covering by remember { mutableStateOf<Person?>(null) }
@@ -165,14 +118,13 @@ fun PeopleScreen(
     var selected by remember { mutableStateOf<List<Long>?>(null) }
     var hidingAll by remember { mutableStateOf<List<Person>?>(null) }
     var unmerging by remember { mutableStateOf<Person?>(null) }
-    var unmergeBusy by remember { mutableStateOf(false) }
     // [saved] as a key: the run saves people every so often, so they show up while indexing.
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(reload, saved) { PeopleStore.load { peopleData(dao) } }
-    val result by PeopleStore.data.collectAsState()
+    LaunchedEffect(saved) { model.load() }
+    val result by model.data.collectAsState()
+    LaunchedEffect(model.error) { model.error?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show(); model.errorShown() } }
     // the app's own Back closes the list, with the back swipe preview
     BackHandler(naming != null || selected != null || openId != null) { if (naming != null) naming = null else if (selected != null) selected = null else onPersonBack() }
-    val merges by produceState(emptyList<MergeRow>(), reload, saved) { value = withContext(Dispatchers.IO) { dao.merges() } }
     val pick = rememberPick()
     LaunchedEffect(openId) { pick.set(null) }
     // The open person left the list (faces removed or regrouped away): go back to the list instead of a
@@ -199,57 +151,25 @@ fun PeopleScreen(
         pick = pick,
         onMerge = { merging = it },
         onCover = { covering = it },
-        onHide = { p ->
-            // NonCancellable: Back right after a tap closes this scope, and the write must still land
-            if (p.hidden) scope.launch { withContext(Dispatchers.IO + NonCancellable) { dao.setHidden(p.id, false) }; AppLog.i("people: unhid person ${p.id}"); reload++ } else hiding = p
-        },
+        onHide = { p -> if (p.hidden) model.setHidden(listOf(p), false) else hiding = p },
         selected = selected,
         onSelect = { selected = it },
-        onMergeAll = { list ->
-            selected = null
-            scope.launch {
-                val merged = withContext(Dispatchers.IO + NonCancellable) { runCatching { mergeAll(db, list) } }
-                    .onSuccess { AppLog.i("people: merged ${list.size} people into one") }.onFailure { AppLog.w("people: merge of ${list.size} failed", it) }
-                merged.exceptionOrNull()?.let { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
-                reload++
-            }
-        },
+        onMergeAll = { selected = null; model.mergeAll(it) },
         onHideAll = { hidingAll = it },
-        merges = merges,
+        merges = model.merges,
         onUnmerge = { unmerging = it },
-        onReorder = { ids ->
-            scope.launch {
-                withContext(Dispatchers.IO + NonCancellable) { db.withTransaction { ids.forEachIndexed { i, id -> dao.setPos(id, i) } } }
-                AppLog.i("people: reordered ${ids.size} people")
-                // the Library row starts from its cache on Back, so its first frame shows the new order too
-                LibraryStore.change { d -> d.copy(faces = d.faces.sortedBy { ids.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }) }
-                reload++
-            }
-        },
+        onReorder = model::reorder,
     )
     merging?.let { p ->
-        MergeSheet(p, r?.people.orEmpty().filter { it.id != p.id && !it.hidden && canMerge(it, p) }, onDismiss = { merging = null }) { other ->
+        MergeSheet(p, r?.people.orEmpty().filter { it.id != p.id && !it.hidden && canMerge(it, p) }, model::meanFaces, onDismiss = { merging = null }) { other ->
             merging = null
-            scope.launch {
-                val merged = withContext(Dispatchers.IO + NonCancellable) { runCatching { mergePeople(db, p, other) } }
-                    .onSuccess { AppLog.i("people: merged ${other.id} into ${p.id}") }.onFailure { AppLog.w("people: merge of ${other.id} into ${p.id} failed", it) }
-                merged.exceptionOrNull()?.let { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
-                reload++
-            }
+            model.merge(p, other)
         }
     }
     covering?.let { p ->
-        ChangeCoverSheet(p, onDismiss = { covering = null }) { faceId ->
+        ChangeCoverSheet(p, model::withVectors, onDismiss = { covering = null }) { faceId ->
             covering = null
-            scope.launch {
-                withContext(Dispatchers.IO + NonCancellable) { dao.setCover(p.id, faceId) }
-                AppLog.i("people: cover of ${p.id} set to face $faceId")
-                // The Library tab is off composition while this person is open, so update its data (and
-                // People's) in place; otherwise its first frame back shows the old cover, then flips.
-                LibraryStore.change { it.withCover(p.id, faceId) }
-                PeopleStore.change { it.withCover(p.id, faceId) }
-                reload++
-            }
+            model.setCover(p, faceId)
         }
     }
     hiding?.let { p ->
@@ -267,11 +187,7 @@ fun PeopleScreen(
             confirmButton = {
                 TextButton({
                     hiding = null
-                    scope.launch {
-                        withContext(Dispatchers.IO + NonCancellable) { dao.setHidden(p.id, true) }
-                        AppLog.i("people: hid person ${p.id}")
-                        reload++
-                    }
+                    model.setHidden(listOf(p), true)
                     onPersonBack()
                 }) { Text("Hide") }
             },
@@ -296,11 +212,7 @@ fun PeopleScreen(
                 TextButton({
                     hidingAll = null
                     selected = null
-                    scope.launch {
-                        withContext(Dispatchers.IO + NonCancellable) { db.withTransaction { list.forEach { dao.setHidden(it.id, true) } } }
-                        AppLog.i("people: hid ${list.size} people")
-                        reload++
-                    }
+                    model.setHidden(list, true)
                 }) { Text("Hide") }
             },
             dismissButton = { TextButton({ hidingAll = null }) { Text("Cancel") } },
@@ -309,16 +221,8 @@ fun PeopleScreen(
         )
     }
     unmerging?.let { p ->
-        UnmergeSheet(p, mergedParts(p, merges), unmergeBusy, onDismiss = { unmerging = null }) { faces ->
-            // a full regroup takes a few seconds: the sheet stays open until it is saved
-            unmergeBusy = true
-            scope.launch {
-                withContext(Dispatchers.IO + NonCancellable) { unmergePeople(db, p, faces) }
-                AppLog.i("people: split ${faces.size} parts off ${p.id}")
-                unmergeBusy = false
-                unmerging = null
-            }
-        }
+        // the sheet stays open until the split is saved
+        UnmergeSheet(p, mergedParts(p, model.merges), model.unmerging, onDismiss = { unmerging = null }) { faces -> model.unmerge(p, faces) { unmerging = null } }
     }
     naming?.let { p ->
         NamePersonSheet(
@@ -326,11 +230,7 @@ fun PeopleScreen(
             onDismiss = { naming = null },
         ) { name ->
             naming = null
-            scope.launch {
-                withContext(Dispatchers.IO + NonCancellable) { dao.setName(p.id, name.trim().ifEmpty { null }) }
-                AppLog.i("people: ${if (name.isBlank()) "cleared the name of" else "named"} person ${p.id}")
-                reload++
-            }
+            model.rename(p, name)
         }
     }
 }

@@ -13,8 +13,8 @@ import app.memoria.ml.canMerge
 import app.memoria.ml.groupFaces
 import app.memoria.ml.groupPets
 import app.memoria.ui.people.coverFaces
-import app.memoria.ui.people.mergeRoot
-import app.memoria.ui.people.mergedParts
+import app.memoria.data.mergeRoot
+import app.memoria.data.mergedParts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

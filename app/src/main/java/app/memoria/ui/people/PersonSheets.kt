@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,12 +48,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.memoria.R
-import app.memoria.data.Db
 import app.memoria.data.FaceVec
 import app.memoria.data.Person
 import app.memoria.ui.common.ActionBar
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 /** Current cover first, then sure faces at least 0.1 apart, clearest first. */
@@ -73,18 +69,10 @@ internal fun coverFaces(person: Person): List<FaceVec> {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChangeCoverSheet(person: Person, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
-    val context = LocalContext.current
-    val dao = remember { Db.get(context).index() }
-    // The People list carries no vectors (see peopleData), so load this person's only when the sheet opens.
+fun ChangeCoverSheet(person: Person, loadVectors: suspend (Person) -> Person, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+    // The People list carries no vectors (see PeopleRepository), so load this person's only when the sheet opens.
     var full by remember(person.id) { mutableStateOf(person) }
-    LaunchedEffect(person.id) {
-        val faces = withContext(Dispatchers.IO) { dao.personFaceVecs(person.id) }
-        if (faces.isNotEmpty()) full = Person(
-            faces, faces.firstOrNull { it.id == person.main.id } ?: faces.maxBy { it.quality },
-            person.id, person.name, person.hidden, person.coverFaceId, person.pos,
-        )
-    }
+    LaunchedEffect(person.id) { full = loadVectors(person) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var picked by remember { mutableStateOf<Long?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {

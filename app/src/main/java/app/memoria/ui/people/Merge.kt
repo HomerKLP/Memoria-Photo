@@ -37,83 +37,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.room.withTransaction
 import app.memoria.R
-import app.memoria.data.Db
-import app.memoria.data.FaceVec
-import app.memoria.data.MergeRow
 import app.memoria.data.Person
-import app.memoria.data.peopleSaved
-import app.memoria.data.regroup
-import app.memoria.ml.canMerge
 import app.memoria.ml.dot
 import app.memoria.ml.mean
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
-
-/** Merge with: [other]'s faces join [into]. [into] keeps its name, or takes [other]'s if it has none. */
-suspend fun mergePeople(db: Db, into: Person, other: Person) = db.withTransaction {
-    require(canMerge(into, other)) { "A person and a pet can't be merged" }
-    val dao = db.index()
-    val rows = dao.merges()
-    // roots, not main faces: the main face of a merged person can be any part's, and Unmerge must split off only what was picked
-    dao.merge(MergeRow(mergeRoot(other, rows), mergeRoot(into, rows)))
-    dao.movePerson(other.id, into.id)
-    if (into.name.isNullOrBlank() && !other.name.isNullOrBlank()) dao.setName(into.id, other.name)
-    dao.deletePerson(other.id)
-}
-
-/** The merge rows inside [p]: both faces are [p]'s. */
-private fun mergesIn(p: Person, rows: List<MergeRow>): List<MergeRow> {
-    val ids = p.faces.map { it.id }.toSet()
-    return rows.filter { it.face in ids && it.personFace in ids }
-}
-
-/** The face all of [p]'s merges lead to: the main face of the first person, before anyone joined. [p]'s main face with no merge. */
-fun mergeRoot(p: Person, rows: List<MergeRow>): Long {
-    val inside = mergesIn(p, rows)
-    return inside.map { it.personFace }.firstOrNull { f -> inside.none { it.face == f } } ?: p.main.id
-}
-
-/** Unmerge's list: one face per part merged into [p], the newest merge first. */
-fun mergedParts(p: Person, rows: List<MergeRow>): List<FaceVec> =
-    mergesIn(p, rows).reversed().map { it.face }.distinct().mapNotNull { f -> p.faces.firstOrNull { it.id == f } }
-
-/** People select > Merge: all join the first one picked with a name, or the first picked. One transaction, so a mix of people and pets changes nothing. */
-suspend fun mergeAll(db: Db, picked: List<Person>) = db.withTransaction {
-    val into = picked.firstOrNull { !it.name.isNullOrBlank() } ?: picked.first()
-    picked.filter { it.id != into.id }.forEach { mergePeople(db, into, it) }
-}
-
-/** Unmerge: the parts starting at [faces] leave [p] as people with no name; [p] keeps its id and name (see [carry]'s pins). */
-suspend fun unmergePeople(db: Db, p: Person, faces: List<Long>) {
-    db.withTransaction {
-        val root = mergeRoot(p, db.index().merges())
-        db.index().unmerge(faces)
-        regroup(db, mapOf(p.id to root))
-    }
-    peopleSaved.value++
-}
 
 /** "Merge with" sheet from the mockup: [people] most alike [person] first, pick one, Merge joins it into [person]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MergeSheet(person: Person, people: List<Person>, onDismiss: () -> Unit, onMerge: (Person) -> Unit) {
-    val context = LocalContext.current
-    val dao = remember { Db.get(context).index() }
-    // The list's people carry no vectors (see PeopleScreen); "most alike first" needs them, so load them
+fun MergeSheet(person: Person, people: List<Person>, loadMeans: suspend () -> Map<Long, FloatArray>, onDismiss: () -> Unit, onMerge: (Person) -> Unit) {
+    // The list's people carry no vectors (see PeopleRepository); "most alike first" needs them, so load them
     // once here when the sheet opens, not on every People open.
     var means by remember { mutableStateOf<Map<Long, FloatArray>?>(null) }
-    LaunchedEffect(person.id, people) {
-        // the sums too run off the main thread: ~20 ms there stalled the sheet's slide-up
-        means = withContext(Dispatchers.IO) { dao.personFaceVecs().groupBy { it.personId!! }.mapValues { mean(it.value) } }
-    }
+    LaunchedEffect(person.id, people) { means = loadMeans() }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Person?>(null) }

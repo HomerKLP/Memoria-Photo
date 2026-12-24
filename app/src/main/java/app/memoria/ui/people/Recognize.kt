@@ -71,6 +71,7 @@ import app.memoria.data.AnswerRow
 import app.memoria.data.Db
 import app.memoria.data.FaceVec
 import app.memoria.data.IndexDao
+import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.PersonRow
 import app.memoria.data.answered
@@ -124,7 +125,7 @@ fun HelpRecognizeScreen(personId: Long?, onBack: () -> Unit) {
     val current = q?.getOrNull(at)
     // People and Library take each answer at once, so a Review row or card that is now empty is gone before they show again
     val settle = { changed: Map<Long, FaceVec?> ->
-        PeopleStore.change { it.answered(changed) }
+        PeopleRepository.change { it.answered(changed) }
         LibraryStore.change { it.copy(unsure = it.unsure.answered(changed).filter { f -> !f.sure }) }
     }
     // NonCancellable: Back right after an answer closes this scope, and the answer must still land

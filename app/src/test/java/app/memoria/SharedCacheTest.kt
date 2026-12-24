@@ -5,7 +5,7 @@ import app.memoria.ui.common.sharedHit
 import app.memoria.ui.common.sharedValue
 import app.memoria.ui.library.LibraryData
 import app.memoria.ui.library.LibraryStore
-import app.memoria.ui.people.PeopleStore
+import app.memoria.data.PeopleRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -119,24 +119,24 @@ class SharedCacheTest {
     // The warm-up at app start may end after the screen's own load
     @Test fun anOlderPeopleLoadThatEndsLateDoesNotWin() = runBlocking {
         val gate = CompletableDeferred<Unit>()
-        val old = async { PeopleStore.load { gate.await(); people("old") } }
+        val old = async { PeopleRepository.load { gate.await(); people("old") } }
         yield() // the old one has asked
-        PeopleStore.load { people("new") }
+        PeopleRepository.load { people("new") }
         gate.complete(Unit)
         old.await()
 
-        assertEquals("new", PeopleStore.data.value?.summary)
+        assertEquals("new", PeopleRepository.data.value?.summary)
     }
 
     @Test fun aPeopleLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
-        PeopleStore.load { people("first") }
+        PeopleRepository.load { people("first") }
         val gate = CompletableDeferred<Unit>()
-        val old = async { PeopleStore.load { gate.await(); people("read before the change") } }
+        val old = async { PeopleRepository.load { gate.await(); people("read before the change") } }
         yield() // the old one has asked
-        PeopleStore.change { it.copy(summary = "changed") }
+        PeopleRepository.change { it.copy(summary = "changed") }
         gate.complete(Unit)
         old.await()
 
-        assertEquals("changed", PeopleStore.data.value?.summary)
+        assertEquals("changed", PeopleRepository.data.value?.summary)
     }
 }
