@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -194,9 +195,11 @@ class LibraryDataTest {
     }
 
     /** Keeps every loading thread busy, so no load can land: what shows from now on was kept in memory. */
-    private fun holdLoads() {
+    private fun holdLoads(computing: Boolean = false) {
         val hold = CountDownLatch(1).also { release = it }
-        val busy = CountDownLatch(64) // Dispatchers.IO runs 64 at once
+        val cores = if (computing) maxOf(2, Runtime.getRuntime().availableProcessors()) else 0 // Dispatchers.Default runs one per core
+        val busy = CountDownLatch(64 + cores) // Dispatchers.IO runs 64 at once
+        repeat(cores) { CoroutineScope(Dispatchers.Default).launch { busy.countDown(); hold.await() } }
         repeat(64) { CoroutineScope(Dispatchers.IO).launch { busy.countDown(); hold.await() } }
         assertTrue(busy.await(10, TimeUnit.SECONDS))
     }
@@ -239,6 +242,26 @@ class LibraryDataTest {
         rule.onNodeWithText(nameB).assertExists()
         rule.onNodeWithText("Test Z $run").assertExists()
         rule.onNodeWithText(nameA).assertDoesNotExist()
+    }
+
+    @Test fun rename_isOnSearchFirstFrame() {
+        context.getSharedPreferences("search", 0).edit().clear().commit() // an old recent with this id would show the name twice
+        openLibrary()
+        rule.onNodeWithText("Search people, places, dates").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        waitFor(nameA)
+        rule.onNodeWithText(nameA).performClick()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Rename").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Test Z $run")
+        rule.onNodeWithText("Save").performClick()
+        waitFor("Test Z $run")
+        rule.waitForIdle()
+        holdLoads(computing = true) // Search builds its rows there
+        back()
+        rule.onNodeWithText(nameB).assertExists()
+        rule.onAllNodesWithText(nameA).assertCountEquals(0)
+        rule.onAllNodesWithText("Test Z $run").assertCountEquals(2) // the people row and the recents
     }
 
     @Test fun hide_leavesLibraryAndPeople() {

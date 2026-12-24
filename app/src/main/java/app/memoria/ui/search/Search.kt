@@ -1,6 +1,8 @@
 package app.memoria.ui.search
 
-import android.content.Context
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -49,18 +51,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
-import app.memoria.AppLog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.FaceVec
 import app.memoria.data.LibraryData
-import app.memoria.data.LibraryRepository
-import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
-import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.library.PeopleRow
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.people.Chip
@@ -69,11 +67,6 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Recent searches save the name, so a rename forgets them. */
 enum class HitKind { person, place, album, category, year, month, videos, favorites }
@@ -140,35 +133,22 @@ fun searchData(faces: List<Person>, lib: LibraryData): SearchData {
 @Composable
 fun SearchScreen(onBack: () -> Unit, onOpen: (Hit) -> Unit, onSeeAllPeople: () -> Unit, reload: Int = 0) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("search", Context.MODE_PRIVATE) }
-    // what you opened, newest first, as "kind key" lines; the names come from fresh data, so a rename shows
-    var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().lines().filter { it.isNotBlank() }) }
-    val saveRecent = { lines: List<String> -> recent = lines; prefs.edit { putString("recent", lines.joinToString("\n")) } }
+    // the activity's, not this opening's: its rows are ready when Search opens again
+    val model = viewModel(LocalActivity.current as ComponentActivity) { SearchViewModel(context.applicationContext as Application) }
     var query by rememberSaveable { mutableStateOf("") }
-    // Library's own keys, so its snapshot is shared instead of loaded again
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) {
-        launch { PeopleRepository.load(context) }
-        LibraryRepository.load(context, saved, reload)
-    }
-    val people by PeopleRepository.data.collectAsState()
-    val library by LibraryRepository.data.collectAsState()
-    val data by cachedProduceState("search", people, library) {
-        val faces = PeopleRepository.data.filterNotNull().first().people.filter { !it.hidden }
-        val lib = LibraryRepository.data.filterNotNull().first()
-        withContext(Dispatchers.Default) { searchData(faces, lib) }
-    }
-    val line = { h: Hit -> "${h.kind} ${h.key}" }
+    LaunchedEffect(saved, reload) { model.load(saved, reload) }
+    val data by model.data.collectAsState()
     val all = data?.let { it.hits + it.types }.orEmpty()
     SearchContent(
         data = data,
         query = query,
-        recent = recent.mapNotNull { r -> all.firstOrNull { line(it) == r } },
+        recent = model.recent.mapNotNull { r -> all.firstOrNull { it.line == r } },
         onQuery = { query = it },
         onBack = onBack,
-        onOpen = { h -> saveRecent((listOf(line(h)) + recent.filter { it != line(h) }).take(10)); onOpen(h) },
-        onRemoveRecent = { h -> saveRecent(recent.filter { it != line(h) }); AppLog.i("search: removed 1 recent") },
-        onClearRecent = { saveRecent(emptyList()); AppLog.i("search: cleared recents") },
+        onOpen = { h -> model.opened(h); onOpen(h) },
+        onRemoveRecent = model::forget,
+        onClearRecent = model::forgetAll,
         onSeeAllPeople = onSeeAllPeople,
     )
 }
