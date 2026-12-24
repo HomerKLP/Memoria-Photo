@@ -11,6 +11,8 @@ litert = "2.3.0"
 room = "2.8.5"
 work = "2.12.0"
 biometric = "1.4.0-rc01"
+navigation3 = "1.2.2"
+lifecycle = "2.10.0"
 exifinterface = "1.4.2"
 media3 = "1.11.1"
 profileinstaller = "1.4.1"
@@ -39,6 +41,8 @@ room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }

@@ -12,23 +12,20 @@ import android.net.ConnectivityManager
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.unveilIn
+import androidx.compose.animation.veilOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.clickable
@@ -38,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -51,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,11 +61,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -82,6 +79,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 import app.memoria.data.Cluster
@@ -171,7 +173,7 @@ import java.io.Serializable
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.coroutines.cancellation.CancellationException
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -253,28 +255,14 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     val tabPager = rememberPagerState { 2 }
     val tabPageAtTouch = remember { intArrayOf(0) } // where the tab pager was heading when a finger landed, for a pinch
     // the screens opened over the tab, oldest first; Back closes the last one
-    var stack by rememberSaveable { mutableStateOf(emptyList<Screen>()) }
-    val tabs = rememberSaveableStateHolder() // keeps each tab's scroll while the other one is open, and each open screen's
-    val push = { s: Screen -> stack = stack + s }
-    // a closed screen's state goes with it, so its next visit starts at the top
-    val back = { stack.lastOrNull()?.let { tabs.removeState(screenKey(stack.lastIndex, it)) }; stack = stack.dropLast(1) }
+    var stack by rememberSaveable { mutableStateOf(emptyList<OpenScreen>()) }
+    val tabs = rememberSaveableStateHolder() // keeps each tab's scroll while the other one is open
+    val push = { s: Screen -> stack = stack + OpenScreen(s) }
+    val back = { stack = stack.dropLast(1) }
     // the same screen with new arguments (a person opened inside People): it keeps its state
-    val replaceTop = { s: Screen -> stack = stack.dropLast(1) + s }
-    // The top screen with its place in the stack, or null on the tab. Seekable, so the back swipe can drag it.
-    val top = stack.withIndex().lastOrNull()
-    val screens = remember { SeekableTransitionState(top) }
-    LaunchedEffect(top) { screens.animateTo(top) }
-    // first, so a screen's own Back (a sheet, select mode) goes before it. The back swipe slides the
-    // screen with the finger; letting go finishes the slide, a cancel slides it back.
-    PredictiveBackHandler(stack.isNotEmpty()) { swipe ->
-        try {
-            swipe.collect { screens.seekTo(it.progress, stack.dropLast(1).withIndex().lastOrNull()) }
-            back()
-        } catch (e: CancellationException) {
-            screens.animateTo(screens.currentState)
-            throw e
-        }
-    }
+    val replaceTop = { s: Screen -> stack = stack.replaceTop(s) }
+    // straight to a screen over the tab, whatever was open
+    val openOnly = { s: Screen -> stack = stack.openOnly(s) }
     // bumped when a screen goes back to its tab: Library stays composed under it, so it reloads to show changes made there
     var returns by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { snapshotFlow { stack.isEmpty() }.drop(1).collect { if (it) returns++ } }
@@ -309,8 +297,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     LaunchedEffect(openSettings) {
         if (openSettings == 0) return@LaunchedEffect
         viewing = null
-        repeat(stack.size) { back() }
-        push(Screen.Settings(atUpdates))
+        openOnly(Screen.Settings(atUpdates))
         tabPager.scrollToPage(1)
     }
     // the debug shortcut (MainActivity, `make jump`): straight to a screen, no tapping through the app
@@ -320,7 +307,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         // a screen sits over a tab: Library, unless the jump asked for Photos (same as the Settings one above)
         val page = if (jump.tab == "photos" || jump.zoom != null) 0 else if (jump.tab == "library" || screen != null) 1 else null
         jump.zoom?.let { z -> ZoomLevel.entries.firstOrNull { it.name.lowercase() == z }?.let { photosZoom = it } }
-        if (screen != null) { viewing = null; repeat(stack.size) { back() }; push(screen) }
+        if (screen != null) { viewing = null; openOnly(screen) }
         page?.let { tabPager.scrollToPage(it) }
     }
     // Photos tab select mode (mockup "Photos, selecting"): the picked tiles, shared so the bottom bar swaps
@@ -380,9 +367,8 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     // and shrinks back in. The screen under is hidden from TalkBack while the viewer is open.
     // A screen opened from a tab sits on top of it too, so the tab stays composed and back only slides the
     // screen away (building Library again during the slide made it stutter).
-    val opened = rememberTransition(screens, label = "screen")
-    // Parallax: the tab moves a quarter to the left and darkens while a screen slides over it
-    val pushed by opened.animateFloat({ MotionSpec.move() }, label = "push") { if (it != null) 1f else 0f }
+    // Parallax: the tab moves a quarter to the left while a screen slides over it. Null: a screen covers it.
+    var tabShift by remember { mutableStateOf<State<Float>?>(null) }
     Box(Modifier.fillMaxSize()) {
         Box(
             (if (viewing != null) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {
@@ -396,14 +382,13 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
             },
         ) {
             Box(
-                Modifier.graphicsLayer { translationX = -pushed * size.width / 4 }
-                    .drawWithContent { drawContent(); drawRect(Color.Black, alpha = underDim * pushed) }
-                    .then(if (opened.targetState != null) Modifier.clearAndSetSemantics {} else Modifier),
+                Modifier.graphicsLayer { translationX = -(tabShift?.value ?: if (stack.isEmpty()) 0f else 1f) * size.width / 4 }
+                    .then(if (stack.isNotEmpty()) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 // Under a screen the tabs take a theme pick a second later: their redraw is the slow part, and
                 // no one sees them meanwhile (the circle runs on Settings). Back sooner takes it at once.
                 val scheme = MaterialTheme.colorScheme
-                val covered = opened.targetState != null
+                val covered = stack.isNotEmpty()
                 var tabColors by remember { mutableStateOf(scheme) }
                 LaunchedEffect(scheme, covered) { if (covered) delay(1000); tabColors = scheme }
                 MaterialTheme(tabColors, typography = MaterialTheme.typography) {
@@ -480,109 +465,88 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                     }
                 }
             }
-            // An opened screen slides in from the right, and back slides it out to the right. Screen to screen
-            // pushes with parallax: the old one moves a quarter to the left and darkens, Back reverses it.
-            // A deeper screen is always drawn on top. Each screen paints its own background and takes the
-            // taps, so the tab under it neither shows through nor reacts.
-            opened.AnimatedContent(contentKey = { it?.let { e -> screenKey(e.index, e.value) } }, transitionSpec = {
-                val from = initialState
-                val to = targetState
-                when {
-                    from == null -> slideInHorizontally(MotionSpec.move()) { it } togetherWith ExitTransition.None
-                    to == null -> EnterTransition.None togetherWith slideOutHorizontally(MotionSpec.move()) { it }
-                    to.index >= from.index -> slideInHorizontally(MotionSpec.move()) { it } togetherWith slideOutHorizontally(MotionSpec.move()) { -it / 4 }
-                    else -> slideInHorizontally(MotionSpec.move()) { -it / 4 } togetherWith slideOutHorizontally(MotionSpec.move()) { it }
-                }.apply { targetContentZIndex = (to?.index ?: -1).toFloat() }
-            }) { target ->
-                val under = target != null && listOfNotNull(opened.currentState, opened.targetState).any { it.index > target.index }
-                val dim by transition.animateFloat({ MotionSpec.move() }, label = "dim") { if (under && it != EnterExitState.Visible) underDim else 0f }
-                // no screen is an empty full-size box: a zero size would clip the screen sliding in or out
-                if (target == null) Box(Modifier.fillMaxSize())
-                else Box(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}
-                        .drawWithContent { drawContent(); drawRect(Color.Black, alpha = dim) },
-                ) {
-                    // keeps the screen's scroll and fields while the viewer or another screen is on top
-                    tabs.SaveableStateProvider(screenKey(target.index, target.value)) {
-                        when (val s = target.value) {
-                            Screen.Dev -> TestScreen(dir, back)
-                            is Screen.Settings -> SettingsScreen(
-                                onBack = back, onHidden = { push(Screen.Hidden()) }, onSkip = { push(Screen.Skip) }, onLicenses = { push(Screen.Licenses) },
-                                onDev = { push(Screen.Dev) }, atUpdates = s.atUpdates,
-                            )
-                            Screen.Skip -> SkipScreen(onBack = back)
-                            Screen.Licenses -> LicensesScreen(onBack = back)
-                            is Screen.Hidden -> PeopleScreen(
-                                openId = s.person,
-                                onOpenPerson = { replaceTop(Screen.Hidden(it)) },
-                                onPersonBack = { replaceTop(Screen.Hidden()) },
-                                onBack = back,
-                                onOpen = open,
-                                onHelpRecognize = { push(Screen.Recognize(it)) },
-                                hiddenOnly = true,
-                            )
-                            is Screen.People -> PeopleScreen(
-                                openId = s.person,
-                                onOpenPerson = { replaceTop(Screen.People(it)) },
-                                onPersonBack = { if (s.direct) back() else replaceTop(Screen.People()) },
-                                onBack = back,
-                                onOpen = open,
-                                onHelpRecognize = { push(Screen.Recognize(it)) },
-                            )
-                            is Screen.Recognize -> HelpRecognizeScreen(s.person, onBack = back)
-                            Screen.Favorites -> PhotosScreen(favoritesOnly = true, onBack = back, onOpen = open)
-                            is Screen.Cluster -> ClusterScreen(s.photo, onBack = back, onOpen = open)
-                            is Screen.Albums -> {
-                                AlbumsScreen(onBack = back, onOpenAlbum = { push(Screen.Album(it)) }, onNewAlbum = { replaceTop(Screen.Albums(naming = "")) })
-                                // New album names the folder first, then the picker opens (mockup "New album")
-                                s.naming?.let { typed ->
-                                    NewAlbumSheet(typed, onDismiss = { replaceTop(Screen.Albums()) }) { n -> replaceTop(Screen.Albums()); push(Screen.NewAlbum(n)) }
-                                }
-                            }
-                            // Back keeps the typed name (reopens the sheet); Cancel makes nothing
-                            is Screen.NewAlbum -> NewAlbumScreen(
-                                name = s.name,
-                                onBack = { back(); replaceTop(Screen.Albums(naming = s.name)) },
-                                onCancel = back,
-                                // Albums starts over too, so the new album shows when you go back to it
-                                onMoved = { id -> back(); back(); push(Screen.Albums()); push(Screen.Album(id)) },
-                            )
-                            is Screen.Album -> AlbumScreen(s.id, onBack = back, onOpen = open)
-                            Screen.Places -> PlacesScreen(onBack = back, onOpenPlace = { push(Screen.Place(it)) }, reload = returns)
-                            is Screen.Place -> PlaceScreen(s.id, onBack = back, onOpen = open)
-                            Screen.Categories -> CategoriesScreen(onBack = back, onOpenCategory = { push(Screen.Category(it)) }, reload = returns)
-                            is Screen.Category -> CategoryScreen(s.id, onBack = back, onOpen = open)
-                            Screen.Videos -> VideosScreen(onBack = back, onOpen = open)
-                            Screen.Search -> SearchScreen(
-                                onBack = back,
-                                reload = returns,
-                                onOpen = { h ->
-                                    when (h.kind) {
-                                        HitKind.person -> push(Screen.People(h.key.toLong(), direct = true))
-                                        HitKind.place -> push(Screen.Place(h.key.toInt()))
-                                        HitKind.album -> push(Screen.Album(h.key.toLong()))
-                                        HitKind.category -> push(Screen.Category(h.key))
-                                        HitKind.videos -> push(Screen.Videos)
-                                        HitKind.favorites -> push(Screen.Favorites)
-                                        HitKind.year, HitKind.month -> { // the Photos tab, scrolled to that month's header
-                                            back(); scope.launch { tabPager.scrollToPage(0) }
-                                            val at = lastTimeline?.indexOfFirst { it is Header && it.key == h.key } ?: -1
-                                            if (at >= 0) scope.launch { photosGrid.scrollToItem(at) }
-                                        }
-                                    }
-                                },
-                                onSeeAllPeople = { push(Screen.People()) },
-                            )
-                            Screen.Trash -> TrashScreen(
-                                back,
-                                onOpen = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = true; viewVault = false },
-                            )
-                            Screen.Locked -> LockedScreen(
-                                back,
-                                onOpen = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = false; viewVault = true },
-                            )
+            Screens(stack, onBack = back, bottom = {
+                val shift = LocalNavAnimatedContentScope.current.transition.animateFloat({ MotionSpec.move() }, label = "tabShift") { if (it == EnterExitState.Visible) 0f else 1f }
+                DisposableEffect(shift) { tabShift = shift; onDispose { tabShift = null } }
+            }) { s ->
+                when (s) {
+                    Screen.Tabs -> {} // drawn under the screens
+                    Screen.Dev -> TestScreen(dir, back)
+                    is Screen.Settings -> SettingsScreen(
+                        onBack = back, onHidden = { push(Screen.Hidden()) }, onSkip = { push(Screen.Skip) }, onLicenses = { push(Screen.Licenses) },
+                        onDev = { push(Screen.Dev) }, atUpdates = s.atUpdates,
+                    )
+                    Screen.Skip -> SkipScreen(onBack = back)
+                    Screen.Licenses -> LicensesScreen(onBack = back)
+                    is Screen.Hidden -> PeopleScreen(
+                        openId = s.person,
+                        onOpenPerson = { replaceTop(Screen.Hidden(it)) },
+                        onPersonBack = { replaceTop(Screen.Hidden()) },
+                        onBack = back,
+                        onOpen = open,
+                        onHelpRecognize = { push(Screen.Recognize(it)) },
+                        hiddenOnly = true,
+                    )
+                    is Screen.People -> PeopleScreen(
+                        openId = s.person,
+                        onOpenPerson = { replaceTop(Screen.People(it)) },
+                        onPersonBack = { if (s.direct) back() else replaceTop(Screen.People()) },
+                        onBack = back,
+                        onOpen = open,
+                        onHelpRecognize = { push(Screen.Recognize(it)) },
+                    )
+                    is Screen.Recognize -> HelpRecognizeScreen(s.person, onBack = back)
+                    Screen.Favorites -> PhotosScreen(favoritesOnly = true, onBack = back, onOpen = open)
+                    is Screen.Cluster -> ClusterScreen(s.photo, onBack = back, onOpen = open)
+                    is Screen.Albums -> {
+                        AlbumsScreen(onBack = back, onOpenAlbum = { push(Screen.Album(it)) }, onNewAlbum = { replaceTop(Screen.Albums(naming = "")) })
+                        // New album names the folder first, then the picker opens (mockup "New album")
+                        s.naming?.let { typed ->
+                            NewAlbumSheet(typed, onDismiss = { replaceTop(Screen.Albums()) }) { n -> replaceTop(Screen.Albums()); push(Screen.NewAlbum(n)) }
                         }
                     }
+                    // Back keeps the typed name (reopens the sheet); Cancel makes nothing
+                    is Screen.NewAlbum -> NewAlbumScreen(
+                        name = s.name,
+                        onBack = { back(); replaceTop(Screen.Albums(naming = s.name)) },
+                        onCancel = back,
+                        // Albums starts over too, so the new album shows when you go back to it
+                        onMoved = { id -> back(); back(); push(Screen.Albums()); push(Screen.Album(id)) },
+                    )
+                    is Screen.Album -> AlbumScreen(s.id, onBack = back, onOpen = open)
+                    Screen.Places -> PlacesScreen(onBack = back, onOpenPlace = { push(Screen.Place(it)) }, reload = returns)
+                    is Screen.Place -> PlaceScreen(s.id, onBack = back, onOpen = open)
+                    Screen.Categories -> CategoriesScreen(onBack = back, onOpenCategory = { push(Screen.Category(it)) }, reload = returns)
+                    is Screen.Category -> CategoryScreen(s.id, onBack = back, onOpen = open)
+                    Screen.Videos -> VideosScreen(onBack = back, onOpen = open)
+                    Screen.Search -> SearchScreen(
+                        onBack = back,
+                        reload = returns,
+                        onOpen = { h ->
+                            when (h.kind) {
+                                HitKind.person -> push(Screen.People(h.key.toLong(), direct = true))
+                                HitKind.place -> push(Screen.Place(h.key.toInt()))
+                                HitKind.album -> push(Screen.Album(h.key.toLong()))
+                                HitKind.category -> push(Screen.Category(h.key))
+                                HitKind.videos -> push(Screen.Videos)
+                                HitKind.favorites -> push(Screen.Favorites)
+                                HitKind.year, HitKind.month -> { // the Photos tab, scrolled to that month's header
+                                    back(); scope.launch { tabPager.scrollToPage(0) }
+                                    val at = lastTimeline?.indexOfFirst { it is Header && it.key == h.key } ?: -1
+                                    if (at >= 0) scope.launch { photosGrid.scrollToItem(at) }
+                                }
+                            }
+                        },
+                        onSeeAllPeople = { push(Screen.People()) },
+                    )
+                    Screen.Trash -> TrashScreen(
+                        back,
+                        onOpen = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = true; viewVault = false },
+                    )
+                    Screen.Locked -> LockedScreen(
+                        back,
+                        onOpen = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = false; viewVault = true },
+                    )
                 }
             }
         }
@@ -590,7 +554,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
             Viewer(
                 it, viewTiles, onBack = { viewing = null },
                 // the viewer never opened an album from inside an album, so Show in album is hidden there
-                showInAlbum = stack.lastOrNull() !is Screen.Album,
+                showInAlbum = stack.lastOrNull()?.screen !is Screen.Album,
                 onShowInAlbum = { t -> albumOf(context, t.id)?.let { b -> viewing = null; push(Screen.Album(b.id)) } },
                 trashed = viewTrashed,
                 vault = viewVault,
@@ -608,6 +572,7 @@ private var viewVault by mutableStateOf(false)
 
 /** A screen opened over the tabs, with what it shows. Serializable, so the stack survives the app being restarted. */
 sealed interface Screen : Serializable {
+    data object Tabs : Screen
     data class Settings(val atUpdates: Boolean = false) : Screen
     data object Licenses : Screen
     data object Skip : Screen
@@ -635,8 +600,51 @@ sealed interface Screen : Serializable {
     data object Locked : Screen
 }
 
-/** A stack entry's id for its saved state: the kind and the depth, not the arguments, so [Screen.People] keeps its state as a person opens. */
-internal fun screenKey(depth: Int, screen: Screen) = "$depth ${screen.javaClass.simpleName}"
+/** A [screen] on the stack. Each opening has its own [id], which holds its saved state and ViewModels; new arguments keep it. */
+data class OpenScreen(val screen: Screen, val id: String = UUID.randomUUID().toString()) : Serializable
+
+/** The top screen with new arguments. */
+internal fun List<OpenScreen>.replaceTop(s: Screen) = dropLast(1) + (lastOrNull()?.copy(screen = s) ?: OpenScreen(s))
+
+/** Only [s] open. If the same kind is already the only one, it takes the new arguments and does not slide in again. */
+internal fun List<OpenScreen>.openOnly(s: Screen) = if (singleOrNull()?.screen?.javaClass == s.javaClass) replaceTop(s) else listOf(OpenScreen(s))
+
+// the empty page at the bottom of the stack: Navigation 3 needs one, and the tabs show through it
+private val tabsPage = OpenScreen(Screen.Tabs, "tabs")
+
+/**
+ * The open screens over the tabs. A screen slides in from the right and back slides it out, also under the finger;
+ * the one under it moves a quarter to the left and darkens. Each keeps its scroll, fields and ViewModels until it closes.
+ * The tabs are not in here: Navigation 3 drops a covered page, and building Library again made the slide stutter.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun Screens(stack: List<OpenScreen>, onBack: () -> Unit, bottom: @Composable () -> Unit = {}, content: @Composable (Screen) -> Unit) {
+    // Navigation 3 stops a screen when it starts to close; the Locked folder would go blank while it slides out
+    val lifecycle = LocalLifecycleOwner.current
+    val dim = Color.Black.copy(alpha = 0.2f)
+    val pop = {
+        slideInHorizontally(MotionSpec.move()) { -it / 4 } + unveilIn(MotionSpec.move(), dim) togetherWith slideOutHorizontally(MotionSpec.move()) { it }
+    }
+    NavDisplay(
+        backStack = listOf(tabsPage) + stack,
+        onBack = onBack,
+        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+        transitionSpec = {
+            slideInHorizontally(MotionSpec.move()) { it } togetherWith slideOutHorizontally(MotionSpec.move()) { -it / 4 } + veilOut(MotionSpec.move(), dim)
+        },
+        popTransitionSpec = { pop() },
+        predictivePopTransitionSpec = { pop() },
+    ) { open ->
+        NavEntry(open, contentKey = open.id) {
+            if (it.screen == Screen.Tabs) Box(Modifier.fillMaxSize()) { bottom() }
+            // each screen paints its own background and takes the taps, so the tab under it neither shows through nor reacts
+            else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
+                CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) { content(it.screen) }
+            }
+        }
+    }
+}
 
 /** The screen `am start --es screen <name>` means, or null if the name is not one. Ids (a person, an album) have no shortcut. */
 internal fun screenNamed(name: String?): Screen? = when (name) {
@@ -659,9 +667,6 @@ internal fun screenNamed(name: String?): Screen? = when (name) {
 
 /** A debug shortcut from a launch intent: the screen and tab to open, and [at] bumped per launch so the same one fires again. */
 data class Jump(val screen: String?, val tab: String?, val at: Int, val zoom: String? = null)
-
-// how dark the screen under a sliding one gets
-private const val underDim = 0.2f
 
 /** Library shortcut card from the mockup (Favorites, Videos, Trash). One line each, so the two cards in a row stay the same height. */
 @Composable

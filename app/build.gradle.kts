@@ -114,6 +114,9 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    // the open screens: each keeps its saved state and ViewModels until it closes
+    implementation(libs.navigation3.ui)
+    implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.reorderable) // drag to reorder named people
     implementation(libs.litert)
     implementation(libs.litert.gpu)

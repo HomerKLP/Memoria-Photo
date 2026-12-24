@@ -8,13 +8,13 @@
    - **ViewModel**, one per screen: screen state and actions.
    - **Repository**: reads and writes data, lives as long as the app (`LibraryStore` and `PeopleStore` become these).
      Use cases only for logic several ViewModels share.
-   - **Navigation 3** (new dependency) replaces our own screen list and gives each ViewModel its screen's lifetime.
+   - **Navigation 3** shows the open screens and gives each ViewModel its screen's lifetime.
    - **Folders by feature**: `ui/<feature>/`, `ui/common/`, `data/`, `ml/`. `MainActivity`, `ViewActivity`, `AppLog`, `Updates` and the workers
      stay in `app.memoria`: the manifest, WorkManager and the phone's "open with" choice know them by name.
 
    Order, one step per commit:
    1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
-   2. Navigation 3. The viewer stays an overlay, not a screen in the stack.
+   2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
    3. One screen at a time to ViewModel + repository, People first.
    4. `ViewerViewModel` drops its "session" number: each opening of the viewer gets its own ViewModel lifetime, also in
       `ViewActivity`. An activity made again must still keep the viewer's list and pending answer.
