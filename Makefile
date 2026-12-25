@@ -22,7 +22,7 @@ KEY_SHA256 := bc1c500550d9e3bd73e27f44132877189329f88875ace0bd6049a828e792b240
 VERSION := $(shell sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 APK := app/build/outputs/apk/standard/release/memoria-$(VERSION).apk
 
-.PHONY: help install wifi jump apk release pull-db push-models push-media test lint mockup screenshots shot-check emulator layout behavior perf check
+.PHONY: help install wifi jump apk release pull-db push-models push-media test lint mockup screenshots shot-check emulator layout profile behavior perf check
 
 help:
 	@echo "make install     build debug (app.memoria.debug, next to release), install on the phone (USB, else Wi-Fi), open it (stops if the build fails)"
@@ -40,8 +40,9 @@ help:
 	@echo "make shot-check  validate screenshots against the baselines (no device)"
 	@echo "make emulator    boot $(AVD) and set $(DENSITY) density (360 dp wide)"
 	@echo "make layout      every androidTest on a headless emulator (boots it if needed, closes it after); some: make layout T='ViewerTest|MigrationTest'"
+	@echo "make profile     regenerate app/src/main/baseline-prof.txt on a running emulator (make emulator first); once per release, before make apk"
 	@echo "make behavior    BehaviorTest and PhotoSelectionTest on the JVM (Robolectric, no emulator); BehaviorDeviceTest runs with make layout"
-	@echo "make perf        cold start + janky frames per screen on the phone's release build (make release first; keeps the data)"
+	@echo "make perf        cold start + janky frames per screen on the phone's release build (make release first; keeps the data); one screen: make perf S=viewer"
 	@echo "make check       unit + shot-check + lint, no device (the quick gate)"
 
 # No pipes here: a pipe hides gradle's exit code, and a failed build would install the old APK.
@@ -142,13 +143,22 @@ layout:
 	r '<testsuite [^>]*tests="[1-9]' || { echo "make layout: no test ran (the emulator died, or T matches nothing)"; exit 1; }; \
 	! r 'name="testRunFailed"' || { echo "make layout: the run did not finish (INSTRUMENTATION_FAILED or a crash)"; exit 1; }
 
+# Emulator only: the run uninstalls app.memoria, which on the phone deletes its data. It takes the lock of make layout.
+profile:
+	@case "$(SERIAL)" in emulator-*) ;; *) echo "make profile: $(SERIAL) is not an emulator"; exit 1;; esac
+	@$(EADB) get-state >/dev/null 2>&1 || { echo "make profile: $(SERIAL) is not running, start it with make emulator"; exit 1; }
+	@mkdir $(LAYOUT_LOCK) 2>/dev/null || { echo "make profile: $(SERIAL) is busy ($(LAYOUT_LOCK))"; exit 1; }; \
+	trap 'rmdir $(LAYOUT_LOCK)' EXIT; \
+	ANDROID_SERIAL=$(SERIAL) ./gradlew :app:generateStandardReleaseBaselineProfile \
+		&& cp app/src/standardRelease/generated/baselineProfiles/baseline-prof.txt app/src/main/baseline-prof.txt
+
 # The behavior tests that need no device run on the JVM; `make test` runs them too.
 behavior:
 	./gradlew :app:testStandardDebugUnitTest --tests 'app.memoria.BehaviorTest' --tests 'app.memoria.PhotoSelectionTest'
 
 # Taps and dumpsys on the installed app, so its data stays (a Gradle device run uninstalls the app).
 perf:
-	uv run bench/perf.py $(if $(filter -s,$(PHONE)),--serial $(word 2,$(PHONE)))
+	uv run bench/perf.py $(if $(filter -s,$(PHONE)),--serial $(word 2,$(PHONE))) $(if $(S),--screen $(S))
 
 check: test shot-check lint
 

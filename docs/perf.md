@@ -8,6 +8,56 @@ Record a trace with the `android-profiler` skill. Use a 128 MB buffer: 64 MB fil
 record_android_trace -t 30s -b 128mb -a app.memoria sched freq gfx view input am wm
 ```
 
+## How to measure
+
+Measure only the release build: debug Compose is several times slower, and a fresh install runs uncompiled (every frame
+about 2x slower). `make release` installs and compiles it and keeps the app's data.
+
+1. Run `make release`.
+2. Pause any index run.
+3. Run `make perf`. It uses only taps and `dumpsys`, so the data stays. `bench/perf.py` lists what it measures and its
+   options. For one screen, run `make perf S=viewer` (or photos, zoom, library, people, favorites, settings).
+4. Add the numbers here; if they show a problem, add it to `bugs.md`.
+
+Each number is the median of 3 runs on a real library, so an emulator says little. There is no pass or fail. Frame times
+are not load times: a screen with 0% janky frames can still feel slow (blank tiles, a blurry viewer), so watch it too.
+About 150 ms is the lowest time the screen capture method can read.
+
+### Baseline profile
+
+Once per release, before `make apk`: run `make emulator`, then `make profile`. It runs on the emulator only, because it
+uninstalls the app, and updates `app/src/main/baseline-prof.txt`.
+
+## 2026-12-25: every screen, before and after the architecture move (0.23.1)
+
+No slowdown. "Before" is the release build of 2026-12-22, "after" the one of 2026-12-25 (`374773b`, new baseline
+profile). Dark theme, Immersive layout, `make perf S=<screen>`, median of 3 runs, each from its own cold start.
+
+| Screen | Janky, before / after | p90 | p99 |
+|---|---|---|---|
+| Photos, first scroll | 0.67 / 0.68% | 8 / 7 ms | 15 / 14 ms |
+| Photos, scroll | 0.24 / 0.24% | 7 / 7 ms | 10 / 10 ms |
+| Days > Months, after cold start | 1.85 / 1.82% | 9 / 9 ms | 38 / 28 ms |
+| Months > Years | 1.82 / 1.82% | 9 / 8 ms | 26 / 28 ms |
+| Years > Months | 1.85 / 1.82% | 8 / 9 ms | 24 / 25 ms |
+| Months, scroll | 0 / 0% | 9 / 9 ms | 9 / 10 ms |
+| Months > Days | 1.79 / 1.79% | 8 / 9 ms | 17 / 18 ms |
+| Days > Years | 1.85 / 1.82% | 7 / 9 ms | 23 / 26 ms |
+| Years > Days | 1.79 / 1.82% | 8 / 9 ms | 21 / 17 ms |
+| Library, open + scroll | 1.1 / 1.1% | 9 / 9 ms | 15 / 14 ms |
+| People, open + scroll | 0.51 / 0.51% | 6 / 6 ms | 9 / 15 ms |
+| Favorites, open + scroll | 0.32 / 0.32% | 7 / 6 ms | 9 / 8 ms |
+| Settings, open + scroll | 0.56 / 1.12% | 6 / 7 ms | 16 / 13 ms |
+| Viewer, open + 3 swipes | 1.2 / 0.78% | 10 / 11 ms | 15 / 13 ms |
+| Details, open | 0.89 / 0.88% | 8 / 6 ms | 9 / 9 ms |
+
+- Cold start, before: first frame 149 ms, timeline 225 ms. After: 154 and 237 ms (12 starts; the first 3 read 174 and
+  239 ms).
+- The first zoom pick, after, is the median of 5 more runs: the first 3 read a p90 of 18 ms, the 5 more 9 ms.
+- Library: covers shown 148 ms before, 157 ms after the tap (~150 is the lowest the method can read); load 148 and 147 ms.
+- No blank tiles on a cold fling, before or after.
+- Each zoom pick still has 1 late frame of ~55, as on 2026-12-13.
+
 ## 2026-12-16: People & pets open after cold start (0.21.0)
 
 Release build (not debuggable, profile compiled), 3 cold starts, median. `uv run bench/perf.py --people` (new flag) does only this: cold start, tap Library, then tap the People & pets head; ms from the tap to the first screencap that matches the loaded screen (the caps start at the tap).

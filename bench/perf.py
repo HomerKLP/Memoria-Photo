@@ -1,9 +1,10 @@
 """Speed numbers from the phone: cold start, janky frames per screen and per zoom pick, memory, blank grid tiles and Library's time to show covers, on the installed release build.
 
 Only taps, swipes and dumpsys, nothing is installed or removed, so the app's data stays. Works in the light and the dark theme.
-Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom] [--people]
+Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom] [--people] [--screen NAME]
 --trace also records a Perfetto trace of the first run's zoom-pick part into testdata/out/ (it stays local: it names the app's threads and files).
 --people only runs the cold start and the People & pets open from cold start (~15 s a run).
+--screen runs one screen from its own cold start: photos, zoom, library, people, favorites, settings or viewer.
 """
 import argparse
 import html
@@ -39,13 +40,18 @@ def screen():
 
 
 # page background -> the tile placeholder (surfaceVariant) drawn on it, light and dark (Theme.kt)
-PLACEHOLDER = {b"\xfb\xf6\xec\xff": b"\xf3\xea\xda\xff", b"\x00\x00\x00\xff": b"\x26\x20\x19\xff"}
+PLACEHOLDER = {b"\xfb\xf6\xec\xff": b"\xf3\xea\xda\xff", b"\x1a\x15\x10\xff": b"\x2e\x27\x21\xff"}
 
 
-def blank_share(raw, y1, y2):
-    """Share (%) of a screencap's rows y1..y2 (in % of the height) in the tile placeholder colour. The theme shows in the page background at the left edge."""
+def page_edge(raw):
+    """The page background: the left edge at 12% of the height. In Immersive a photo covers it once the grid scrolls."""
+    return raw[len(raw) - W * H * 4 + W * 4 * (H * 12 // 100):][:4]
+
+
+def blank_share(raw, y1, y2, edge=None):
+    """Share (%) of a screencap's rows y1..y2 (in % of the height) in the tile placeholder colour of the theme whose page background is [edge]."""
     top = len(raw) - W * H * 4  # header size differs between Android versions
-    edge = raw[top + W * 4 * (H * 12 // 100):][:4]
+    edge = edge or page_edge(raw)
     if edge not in PLACEHOLDER:
         sys.exit(f"Page background {edge.hex()} is not in PLACEHOLDER: add it (Theme.kt).")
     area = raw[top + W * 4 * (H * y1 // 100):top + W * 4 * (H * y2 // 100)]
@@ -114,12 +120,13 @@ def blank_grid(caps=16):
     sh(f"am force-stop {PKG}")
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(2.5)
+    edge = page_edge(subprocess.run([ADB, *DEV, "exec-out", "screencap"], capture_output=True).stdout)  # at the top, before the flings
     swipe = f"input swipe {W // 2} {H * 4 // 5} {W // 2} {H // 5} 90"
     sh(f"({swipe}; {swipe}) & for i in $(seq {caps}); do screencap /data/local/tmp/memoria_cap$i.raw; done; wait")
     worst = 0.0
     for i in range(1, caps + 1):
         raw = subprocess.run([ADB, *DEV, "exec-out", "cat", f"/data/local/tmp/memoria_cap{i}.raw"], capture_output=True).stdout
-        worst = max(worst, blank_share(raw, 15, 88))  # between the top heading and the bottom bar
+        worst = max(worst, blank_share(raw, 15, 88, edge))  # between the top heading and the bottom bar
     sh("rm -f /data/local/tmp/memoria_cap*.raw")
     return round(worst, 1)
 
@@ -168,7 +175,7 @@ def parse_load(log):
     return {f"{k} ms": int(v) for k, v in re.findall(r"(\w+) (\d+)", m[1])} if m else None
 
 
-def library_load(caps=20):
+def library_load(caps=12):
     """Cold start, tap Library while screencaps run. Per open: ms from the tap to the first screencap that shows Library with no blank cover tile.
     First open has no cached data, the second has. A cap takes ~150-300 ms, so ~150 is the lowest number it can show: "already drawn".
     The caps hold personal photos, so they stay in memory and are deleted from the phone.
@@ -220,13 +227,20 @@ def see_all_xy(title):
 
 
 def open_viewer():
-    """Tap the first tile under the first day header (a day can have one photo); True once the viewer's Details button shows."""
-    m = re.search(r'text="\w{3}, \d+ \w{3}[^"]*"[^>]*?bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', screen())
+    """Tap the first tile under the first day heading, or under the month's opener in Immersive; True once the viewer's Details button shows.
+    A tile of similar photos opens its own screen, so then the next tile in the row is tried."""
+    dump = screen()
+    m = re.search(r'text="\w{3}, \d+ \w{3}[^"]*"[^>]*?bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', dump) or re.search(r'content-desc="[^"]+, \d+ photos"[^>]*?bounds="\[0,\d+\]\[\d+,(\d+)\]"', dump)
     if not m:
         return False
-    sh(f"input tap {W // 6} {int(m[1]) + W // 8}")
-    time.sleep(1.5)
-    return 'content-desc="Details"' in screen()
+    for x in (W // 6, W // 2, W * 5 // 6):
+        sh(f"input tap {x} {int(m[1]) + W // 8}")
+        time.sleep(1.5)
+        if 'content-desc="Details"' in screen():
+            return True
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    return False
 
 
 def trace_start():
@@ -249,7 +263,7 @@ def trace_stop(pid):
 
 
 def measure(rows, name, action, reset=True):
-    if PKG not in sh("dumpsys window | grep mCurrentFocus"):
+    if f"{PKG}/" not in sh("dumpsys window | grep mCurrentFocus"):
         sys.exit("The app is not on screen any more; stopped so no tap lands elsewhere.")
     if reset:
         sh(f"dumpsys gfxinfo {PKG} reset")
@@ -259,18 +273,21 @@ def measure(rows, name, action, reset=True):
     rows.setdefault(name, []).append(frames())
 
 
-def pick(rows, name, level):
-    """Picks [level] in the view menu, which stays open after a pick. Only the pick's frames go to row [name], not the menu opening."""
+def open_menu():
+    """Opens the view menu, which stays open after a pick. The one check here saves a slow screen dump per pick."""
+    tap_text("View options", "content-desc", cache=True)
     if 'text="Zoom"' not in screen():
-        tap_text("View options", "content-desc", cache=True)
-    if name:
-        measure(rows, name, lambda: tap_text(level, cache=True))
-    else:
-        tap_text(level, cache=True)
+        sys.exit("The view menu did not open.")
+
+
+def pick(rows, name, level):
+    """Picks [level] in the open view menu."""
+    measure(rows, name, lambda: tap_text(level, cache=True))
 
 
 def to_top():
     """Scrolls up until the top bar, with the view button, is back."""
+    fling(4, up=False)  # undoes the scroll test, so fewer slow screen dumps
     for _ in range(12):
         if 'content-desc="View options"' in screen():
             return
@@ -278,11 +295,9 @@ def to_top():
     sys.exit("Could not scroll back to the top.")
 
 
-def run(rows, trace=False, zoom_only=False):
-    # the view menu's zoom picks, the first right after a cold start (the stutter in bugs.md); the menu opens before the frames reset
-    pid = trace_start() if trace else None
-    cold_start()
-    time.sleep(2)
+def zoom(rows):
+    """The view menu's zoom picks, the first right after a cold start (the stutter in bugs.md); the menu opens before the frames reset."""
+    open_menu()
     pick(rows, "Days > Months, after cold start", "Months")
     pick(rows, "Months > Years", "Years")
     pick(rows, "Years > Months", "Months")
@@ -290,32 +305,58 @@ def run(rows, trace=False, zoom_only=False):
     time.sleep(1)
     measure(rows, "Months, scroll", fling)
     to_top()
+    open_menu()
     pick(rows, "Months > Days", "Days")
     pick(rows, "Days > Years", "Years")
     pick(rows, "Years > Days", "Days")
-    if pid:
-        print("trace:", trace_stop(pid))
 
+
+def photos(rows):
     start = cold_start()
     rows.setdefault("Cold start", []).append({"first frame ms": start[0], "timeline ms": start[1]})
-
     measure(rows, "Photos, first scroll", fling, reset=False)  # frames since launch: the first-load stutter
     measure(rows, "Photos, scroll", fling)
-    if zoom_only:
-        return
-    rows.setdefault("Memory after 8 flings", []).append({"native heap MB": native_mb()})
-    measure(rows, "Library, open + scroll", lambda: (tap_text("Library"), fling(2)))
-    for title in ("Albums", "Places", "Categories"):
-        x, y = see_all_xy(title)  # found before the reset, so the scrolling to it is not counted
-        measure(rows, f"{title}, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
-        sh("input keyevent KEYCODE_BACK")
-        time.sleep(1)
-    x, y = see_all_xy("People & pets")  # scrolls back to the top first
-    measure(rows, "People, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
-    sh("input keyevent KEYCODE_BACK")
-    tap_text("Photos")
 
-    def viewer():
+
+def blank(rows):
+    # frame times miss slow loading, so also count tiles still blank while the grid flies by
+    rows.setdefault("Photos, blank on cold fling", []).append({"worst %": blank_grid()})
+
+
+def open_scroll(rows, name, x, y):
+    """Opens a screen from Library by a tap at x, y, scrolls it, goes back."""
+    measure(rows, f"{name}, open + scroll", lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5), fling(2)))
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+
+
+def library(rows):
+    measure(rows, "Library, open + scroll", lambda: (tap_text("Library"), fling(2)))
+
+
+def covers(rows):
+    (first, second), steps = library_load()
+    rows.setdefault("Library, covers shown", []).append({"first open ms": first, "second open ms": second})
+    rows.setdefault("Library, load steps", []).append(steps or {"total ms": None})
+
+
+# The three below start on Library. The place to tap is found before the reset, so the scrolling to it is not counted.
+def people(rows):
+    open_scroll(rows, "People", *see_all_xy("People & pets"))
+
+
+def favorites(rows):
+    fling(3)  # the shortcuts are at the bottom
+    open_scroll(rows, "Favorites", *text_xy("Favorites"))
+
+
+def settings(rows):
+    fling(3, up=False)
+    open_scroll(rows, "Settings", *text_xy("Settings", "content-desc"))
+
+
+def viewer(rows):
+    def swipes():
         if not open_viewer():
             print("viewer did not open, skipped")
             return False
@@ -324,14 +365,36 @@ def run(rows, trace=False, zoom_only=False):
             time.sleep(0.8)
 
     n = len(rows.get("Viewer, open + 3 swipes", []))
-    measure(rows, "Viewer, open + 3 swipes", viewer)
+    measure(rows, "Viewer, open + 3 swipes", swipes)
     if len(rows.get("Viewer, open + 3 swipes", [])) > n:  # no Back after: the next run force-stops anyway
         measure(rows, "Details, open", lambda: sh(f"input swipe {W // 2} {H * 7 // 10} {W // 2} {H * 3 // 10} 250"))
-    # frame times miss slow loading, so also count tiles still blank while the grid flies by
-    rows.setdefault("Photos, blank on cold fling", []).append({"worst %": blank_grid()})
-    (first, second), steps = library_load()
-    rows.setdefault("Library, covers shown", []).append({"first open ms": first, "second open ms": second})
-    rows.setdefault("Library, load steps", []).append(steps or {"total ms": None})
+
+
+SCREENS = {"photos": (photos, blank), "zoom": (zoom,), "library": (library, covers), "people": (people,), "favorites": (favorites,), "settings": (settings,), "viewer": (viewer,)}
+
+
+def run(rows, trace=False, zoom_only=False):
+    pid = trace_start() if trace else None
+    cold_start()
+    time.sleep(2)
+    zoom(rows)
+    if pid:
+        print("trace:", trace_stop(pid))
+    photos(rows)
+    if zoom_only:
+        return
+    rows.setdefault("Memory after 8 flings", []).append({"native heap MB": native_mb()})
+    library(rows)
+    for title in ("Albums", "Places", "Categories"):
+        open_scroll(rows, title, *see_all_xy(title))
+    people(rows)
+    favorites(rows)
+    settings(rows)
+    cold_start()  # Photos back at the top, for the viewer
+    time.sleep(2)
+    viewer(rows)
+    blank(rows)
+    covers(rows)
 
 
 def main():
@@ -342,25 +405,36 @@ def main():
     p.add_argument("--trace", action="store_true")
     p.add_argument("--zoom", action="store_true", help="only cold start, the zoom picks and the Photos scroll (~1 min a run)")
     p.add_argument("--people", action="store_true", help="only the cold start and the People & pets open from cold start (~15 s a run)")
+    p.add_argument("--screen", choices=SCREENS, help="only this screen, from its own cold start")
     a = p.parse_args()
     if a.serial:
         DEV[:] = ["-s", a.serial]
 
-    if "DEBUGGABLE" in sh(f"dumpsys package {PKG}"):
+    package = sh(f"dumpsys package {PKG}")
+    if "DEBUGGABLE" in package:
         sys.exit("A debug build is installed; its numbers mean little. Run `make release` first.")
     if "SystemForegroundService" in sh(f"dumpsys activity services {PKG}"):
         sys.exit("An index run is going. Pause it (Library) or let it finish, then run again.")
     W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
 
-    # compile with the baseline profile, as Android does a day after install, so every run starts the same
-    sh(f"am start -W -n {PKG}/.MainActivity")
-    sh(f"am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n {PKG}/androidx.profileinstaller.ProfileInstallReceiver")
-    print("compile:", sh(f"cmd package compile -f -m speed-profile {PKG}").strip())
+    # compile with the baseline profile, as Android does a day after install, so every run starts the same; one screen skips it if done
+    if not a.screen or "status=speed-profile" not in package:
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        sh(f"am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n {PKG}/androidx.profileinstaller.ProfileInstallReceiver")
+        print("compile:", sh(f"cmd package compile -f -m speed-profile {PKG}").strip())
 
     rows = {}
     for i in range(a.runs):
         print(f"run {i + 1}/{a.runs}")
-        if a.people:
+        if a.screen:
+            if a.screen != "photos":  # it does its own cold start
+                cold_start()
+                time.sleep(2)
+            if a.screen in ("people", "favorites", "settings"):
+                tap_text("Library")
+            for part in SCREENS[a.screen]:
+                part(rows)
+        elif a.people:
             start, ms = people_open()
             rows.setdefault("Cold start", []).append({"first frame ms": start[0], "timeline ms": start[1]})
             rows.setdefault("People & pets, open", []).append({"tap to shown ms": ms})

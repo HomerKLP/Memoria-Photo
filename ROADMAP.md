@@ -3,16 +3,14 @@
 ## Open, most important first
 
 1. **Video compression.** No visible loss, not lossless. HEVC re-encode with Media3 Transformer and the hardware encoder: keep resolution and frame rate, lower the bitrate within a safe range. Keep date, GPS and rotation. Keep the original until the user approves the result (a preview with the size saved). Skip videos that are already small. Later: auto mode, compress new videos at night while charging (opt-in), AV1 where a hardware encoder exists.
-2. **Check the release build after the architecture move** (done 2026-12-25): `make release`, then cold start with `make perf`, before the next
-   published release.
-3. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
-4. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
-5. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
-6. **Load time in `make perf`:** ms from opening a screen until its data shows (Person, Details, the viewer's sharp photo), like the cold start's timeline time. Library and People are done.
-7. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
-8. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
-9. **Search: two people at once, and a results grid** instead of one list of hits.
-10. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
+2. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
+3. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
+4. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
+5. **Load time in `make perf`:** ms from opening a screen until its data shows (Person, Details, the viewer's sharp photo), like the cold start's timeline time. Library and People are done.
+6. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
+7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
+8. **Search: two people at once, and a results grid** instead of one list of hits.
+9. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
 
 ## Later
 
@@ -34,7 +32,7 @@
 
 ## Ideas
 
-- Map of photos by GPS (offline map tiles, or tiles fetched when online).
+- Map of photos by GPS (offline map tiles, or tiles fetched when online). Checked 2026-12-24: open-source options are osmdroid 6.1.20 (Apache 2.0, 0.9 MB AAR, raster tiles and offline MBTiles) and MapLibre Android 11.11.0 (BSD-2, 15.5 MB AAR before per-ABI native code). Closed SDKs (Google Maps, Mapbox) are not an option.
 
 ## Open questions
 
