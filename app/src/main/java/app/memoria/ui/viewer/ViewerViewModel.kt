@@ -18,8 +18,7 @@ import app.memoria.data.answered
 import app.memoria.data.movePhoto
 import app.memoria.data.trash
 import app.memoria.data.withClips
-import app.memoria.ui.photos.setFavorite
-import app.memoria.ui.photos.viewerEdits
+import app.memoria.data.writeFavorite
 import app.memoria.ui.vault.VaultJob
 import app.memoria.ui.vault.countWord
 import kotlinx.coroutines.launch
@@ -55,7 +54,7 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     private fun gone(id: Long) {
         list = list.filterNot { it.id == id }
         PhotosRepository.forget(setOf(id))
-        viewerEdits++
+        PhotosRepository.edits.value++
     }
 
     /** Move out of the locked folder; it goes on if the viewer closes. */
@@ -90,16 +89,16 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     fun changeFavorite(tile: Tile, on: Boolean): PendingIntent? {
         val done = "favorites: ${if (on) "on" else "off"} for 1 item"
         try {
-            setFavorite(context, tile, on) // our own photos need no dialog
+            writeFavorite(context, tile, on) // our own photos need no dialog
             favorites[tile.id] = on
             PhotosRepository.setFavorite(setOf(tile.id), on)
-            viewerEdits++
+            PhotosRepository.edits.value++
             AppLog.i(done)
             return null
         } catch (e: SecurityException) {
             // someone else's photo: Android asks the user once, then remembers
             pending = { ok ->
-                if (ok) { favorites[tile.id] = on; viewerEdits++; AppLog.i(done) }
+                if (ok) { favorites[tile.id] = on; PhotosRepository.edits.value++; AppLog.i(done) }
                 else AppLog.i("favorites: Android said no")
             }
             return MediaStore.createFavoriteRequest(context.contentResolver, listOf(tile.uri), on)
@@ -142,7 +141,7 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun moved(id: Long, showInAlbum: Boolean) {
         if (!showInAlbum) list = list.filterNot { it.id == id }
-        viewerEdits++
+        PhotosRepository.edits.value++
         AppLog.i("albums: moved 1 item")
     }
 }

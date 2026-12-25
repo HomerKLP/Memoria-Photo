@@ -1,5 +1,6 @@
 package app.memoria.ui.photos
 
+import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,41 +35,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
-import app.memoria.data.Db
+import app.memoria.data.ClusterView
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
-import app.memoria.data.clusterStamp
 import app.memoria.data.dayLabel
 import app.memoria.data.photosAndVideos
-import app.memoria.data.photosByIds
-import app.memoria.ui.common.CloseWhenEmpty
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.common.cachedProduceState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
-/** One cluster, opened: its [best] photo and the [others], oldest first. */
-class ClusterView(val best: Tile, val others: List<Tile>)
-
-/** The cluster [photo] is in, from the saved rows and MediaStore. Photos gone from the phone are left out. */
+/** Similar photos: the cluster [photo] is in. Photos gone from the phone are left out. */
 @Composable
 fun ClusterScreen(photo: Long, onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit) {
     val context = LocalContext.current
     val pick = rememberPick()
-    val cluster by cachedProduceState("cluster$photo", pick.changes, isEmpty = { it.others.isEmpty() }) {
-        withContext(Dispatchers.IO) {
-            val rows = Db.get(context).index().clusterOf(photo).filter { it.stamp == clusterStamp() }
-            val tiles = photosByIds(context, rows.map { it.photoId }.ifEmpty { listOf(photo) }).sortedWith(compareBy({ it.date }, { it.id }))
-            val best = tiles.firstOrNull { it.id == rows.firstOrNull()?.clusterId } ?: tiles.firstOrNull { it.id == photo } ?: tiles.firstOrNull()
-            if (best == null) ClusterView(Tile(photo, android.net.Uri.EMPTY, 0L, null), emptyList()) else ClusterView(best, tiles - best)
-        }
-    }
+    val model = viewModel { ClusterViewModel(context.applicationContext as Application, photo) }
+    LaunchedEffect(pick.changes) { model.load() }
     // one photo left (or none): there is no cluster any more, so close instead of a page of one
-    CloseWhenEmpty(cluster, cluster?.others?.isEmpty() == true, onBack)
-    ClusterContent(cluster, onBack, onOpen, pick)
+    LaunchedEffect(model.gone) { if (model.gone) onBack() }
+    ClusterContent(model.cluster, onBack, onOpen, pick)
 }
 
 /** Cluster layout per docs/design.html "Cluster": the best photo big on top, the others below in the grid. No MediaStore, so previews and tests render it. */

@@ -54,7 +54,7 @@ import app.memoria.ui.people.PersonDetail
 import app.memoria.ui.people.UnmergeContent
 import app.memoria.ui.people.WhoIsThisContent
 import app.memoria.ui.photos.ClusterContent
-import app.memoria.ui.photos.ClusterView
+import app.memoria.data.ClusterView
 import app.memoria.ui.photos.Favorites
 import app.memoria.ui.photos.FavoritesContent
 import app.memoria.ui.photos.PhotoSelection

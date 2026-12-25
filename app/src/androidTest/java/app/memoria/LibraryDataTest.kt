@@ -42,7 +42,7 @@ import app.memoria.data.saveItemOrder
 import app.memoria.ml.Tagger
 import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.people.faceBitmaps
-import app.memoria.ui.photos.viewerEdits
+import app.memoria.data.PhotosRepository
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -124,11 +124,11 @@ class LibraryDataTest {
         return uri
     }
 
-    /** Like a delete in the viewer or in select mode: both bump [viewerEdits]. */
+    /** Like a delete in the viewer or in select mode: both bump [PhotosRepository.edits]. */
     private fun delete(uri: Uri) {
         context.contentResolver.delete(uri, null, null)
         uris -= uri // tearDown may not delete it again
-        rule.runOnIdle { viewerEdits++ }
+        rule.runOnIdle { PhotosRepository.edits.value++ }
     }
 
     private fun picture(color: Color) = ByteArrayOutputStream().also {

@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -73,7 +74,7 @@ import app.memoria.ui.common.TopBar
 import app.memoria.ui.photos.FollowViewer
 import app.memoria.ui.photos.bytesOf
 import app.memoria.ui.photos.formatBytes
-import app.memoria.ui.photos.viewerEdits
+import app.memoria.data.PhotosRepository
 import app.memoria.ui.search.count
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -121,7 +122,7 @@ fun rememberVaultLock(onLocked: (List<Tile>) -> Unit = {}): (List<Tile>) -> Unit
                 AppLog.i("vault: lock cancelled, took ${b.items.size} copies back out")
             }
             if (!vaultOpen) lockVault()
-            viewerEdits++
+            PhotosRepository.edits.value++
         }
     }
     fun lock(tiles: List<Tile>) {
@@ -353,7 +354,8 @@ fun LockedScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onStopOrDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
-    LaunchedEffect(reload, viewerEdits) {
+    val edits by PhotosRepository.edits.collectAsState()
+    LaunchedEffect(reload, edits) {
         if (vaultKeys == null) return@LaunchedEffect
         items = runCatching { VaultStore.items(context) }.getOrDefault(emptyList())
         lastVault = items
@@ -381,7 +383,7 @@ fun LockedScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _
                     .onFailure { AppLog.i(if (j.cancelled) "vault: move out cancelled" else "vault: move out failed: $it") }
                 if (moving === j) moving = null
                 reload++
-                viewerEdits++
+                PhotosRepository.edits.value++
             }
         },
         onDelete = {
@@ -390,7 +392,7 @@ fun LockedScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _
             scope.launch {
                 runCatching { VaultStore.delete(context, picked) }.onFailure { AppLog.w("vault: delete of ${picked.size} items failed", it) }
                 reload++
-                viewerEdits++
+                PhotosRepository.edits.value++
             }
         },
         onOpen = { item -> onOpen(items.map { it.tile }, item.tile) },

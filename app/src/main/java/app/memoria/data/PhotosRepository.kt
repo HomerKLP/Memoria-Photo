@@ -1,6 +1,7 @@
 package app.memoria.data
 
 import android.content.Context
+import app.memoria.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -17,6 +18,9 @@ object PhotosRepository {
     val clusters = MutableStateFlow<List<PhotoClusterRow>?>(null)
     val covers = MutableStateFlow(Covers())
     val favorites = MutableStateFlow<List<TimelineItem>?>(null)
+
+    /** Goes up on every photo edit (the viewer, select mode, the Locked folder), so the screens showing photos reload. */
+    val edits = MutableStateFlow(0)
     private var asked = 0
     private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
 
@@ -43,6 +47,35 @@ object PhotosRepository {
             val pool = traced("coverPoolIds") { coverPoolIds(items, scores) }
             Covers(scores, coverVectors(context, pool))
         }
+    }
+
+    /** Everything in the phone's own trash. */
+    suspend fun loadTrash(context: Context): List<Trashed> =
+        withContext(Dispatchers.IO) { runCatching { trash(context) }.onFailure { AppLog.w("trash: list failed", it) }.getOrDefault(emptyList()) }
+
+    /** The cluster [photo] is in, from what the grid shows; null when it is not there. */
+    fun cluster(photo: Long): ClusterView? {
+        val saved = clusters.value.orEmpty().filter { it.stamp == clusterStamp() }
+        val id = saved.firstOrNull { it.photoId == photo }?.clusterId ?: return null
+        val rows = saved.filter { it.clusterId == id }
+        val ids = rows.mapTo(HashSet()) { it.photoId }
+        return clusterView(photo, rows, timeline.value.orEmpty().filterIsInstance<Tile>().filter { it.id in ids })?.takeIf { it.others.isNotEmpty() }
+    }
+
+    /** The same from the saved rows and MediaStore; null when [photo] is gone from the phone too. */
+    suspend fun loadCluster(context: Context, photo: Long): ClusterView? = withContext(Dispatchers.IO) {
+        val rows = Db.get(context).index().clusterOf(photo).filter { it.stamp == clusterStamp() }
+        clusterView(photo, rows, photosByIds(context, rows.map { it.photoId }.ifEmpty { listOf(photo) }))
+    }
+
+    /** Total bytes of [ids], for the select top bar. */
+    suspend fun sizeOf(context: Context, ids: Collection<Long>): Long = withContext(Dispatchers.IO) { selectedSize(context, ids) }
+
+    /** Writes the favorite flag of each. Returns the ones Android must ask about first. Off the main thread: a few hundred take seconds. */
+    suspend fun favorite(context: Context, tiles: List<Tile>, on: Boolean): List<Tile> {
+        val foreign = withContext(Dispatchers.IO) { tiles.filter { runCatching { writeFavorite(context, it, on) }.isFailure } }
+        setFavorite((tiles - foreign.toSet()).map { it.id }.toSet(), on)
+        return foreign
     }
 
     /** Photos that left the gallery: gone from the grid before the reload. */

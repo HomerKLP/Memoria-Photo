@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import app.memoria.data.Db
 import app.memoria.data.FaceRow
 import app.memoria.data.LibraryData
@@ -37,6 +39,7 @@ class PeopleViewModelTest {
     private val model = PeopleViewModel(app)
 
     @Before fun people() = runBlocking {
+        runCatching { WorkManager.initialize(app, Configuration.Builder().build()) } // LibraryViewModel asks for it; another class may have started it
         // ids 1 and 2 are people, 3 is a pet; each has 6 photos of its own kind of face, enough to stay a person
         for (p in 1..3) {
             for (i in 1..6) {

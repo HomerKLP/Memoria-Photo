@@ -26,8 +26,6 @@ import app.memoria.ui.common.rememberMediaAsk
 import kotlin.math.roundToInt
 import android.Manifest
 import android.app.Application
-import android.content.ContentValues
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -78,7 +76,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -112,13 +109,8 @@ import kotlinx.coroutines.Job
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-/** Goes up on every photo edit (the viewer or select mode), so the screens showing it reload. */
-var viewerEdits by mutableIntStateOf(0)
 
 /** Where each grid tile is on screen, so the viewer can grow a photo out of it and shrink it back in. */
 val tileSpots = HashMap<Long, LayoutCoordinates>()
@@ -183,14 +175,6 @@ private suspend fun LazyGridState.reveal(photo: Long, order: List<Tile>) {
     }
 }
 
-/**
- * Writes MediaStore's own favorite flag. Throws SecurityException for photos the app does not own:
- * the caller then asks the user once through MediaStore.createFavoriteRequest.
- */
-fun setFavorite(context: Context, tile: Tile, favorite: Boolean) {
-    context.contentResolver.update(tile.uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_FAVORITE, if (favorite) 1 else 0) }, null, null)
-}
-
 /** Access to the phone's photos. [blocked]: Android stopped asking, so [ask] opens the app's settings page. */
 class PhotosAccess(val granted: Boolean, val blocked: Boolean, val ask: () -> Unit)
 
@@ -231,7 +215,6 @@ fun PhotosScreen(
     onOpenCluster: (Tile) -> Unit = {},
     grid: LazyGridState = rememberLazyGridState(),
     selection: PhotoSelection? = null,
-    reload: Int = 0,
     onSearch: () -> Unit = {},
     scrollToTop: Int = 0,
     onTop: () -> Boolean = { true },
@@ -246,14 +229,13 @@ fun PhotosScreen(
     val mediaChanges by model.mediaChanges.collectAsStateWithLifecycle()
     val state by model.state.collectAsState()
     val covers by model.covers.collectAsState()
-    LaunchedEffect(access.granted, reload, viewerEdits, mediaChanges) { if (access.granted) model.load() }
+    val edits by PhotosRepository.edits.collectAsState()
+    LaunchedEffect(access.granted, edits, mediaChanges) { if (access.granted) model.load() }
     LaunchedEffect(Unit) { model.watchClusters() }
     LaunchedEffect(Unit) { model.watchCovers() }
     ReportDrawnWhen { state.items != null } // "fully drawn" for startup timing (bench/perf.py)
     // total bytes of the picked tiles, for the select top bar
-    val pickedSize by produceState(0L, selection?.ids) {
-        value = selection?.ids?.takeIf { it.isNotEmpty() }?.let { withContext(Dispatchers.IO) { selectedSize(context, it) } } ?: 0L
-    }
+    val pickedSize by produceState(0L, selection?.ids) { value = PhotosRepository.sizeOf(context, selection?.ids.orEmpty()) }
     PhotosContent(
         items = state.items.takeUnless { state.waiting },
         grouped = state.grouped,

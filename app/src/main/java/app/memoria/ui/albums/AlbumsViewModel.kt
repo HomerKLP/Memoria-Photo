@@ -10,6 +10,8 @@ import app.memoria.data.Album
 import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
 import app.memoria.data.Videos
+import app.memoria.data.albumNames
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Albums and Folders to skip: Library's albums, scanned again on each open. */
 class AlbumsViewModel(app: Application) : AndroidViewModel(app) {
@@ -27,6 +30,9 @@ class AlbumsViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibraryRepository.data.value?.albums)
 
     fun load() { viewModelScope.launch { scanned.value = LibraryRepository.loadAlbums(getApplication()) } }
+
+    /** Every folder's name, for New album's "this name is taken" check. */
+    suspend fun names(): Set<String> = withContext(Dispatchers.IO) { albumNames(getApplication()) }
 
     fun reorder(list: List<Album>) { viewModelScope.launch { LibraryRepository.reorderAlbums(getApplication(), list) } }
 }

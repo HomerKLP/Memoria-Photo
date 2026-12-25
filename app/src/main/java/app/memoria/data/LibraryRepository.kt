@@ -2,7 +2,6 @@ package app.memoria.data
 
 import android.content.Context
 import app.memoria.AppLog
-import app.memoria.ui.photos.viewerEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -64,10 +63,10 @@ object LibraryRepository {
 
     /**
      * [libraryData] for its keys, shared: Search, Places and Categories show the same snapshot instead of scanning MediaStore
-     * and scoring tags again. [viewerEdits] too: Places opened again after a delete in a town must not show the old copy.
+     * and scoring tags again. [PhotosRepository.edits] too: Places opened again after a delete in a town must not show the old copy.
      */
     suspend fun load(context: Context, saved: Int, reload: Int): LibraryData =
-        load(listOf(saved, reload, viewerEdits)) { libraryData(context) }
+        load(listOf(saved, reload, PhotosRepository.edits.value)) { libraryData(context) }
 
     internal suspend fun load(stamp: List<Any?>, read: suspend () -> LibraryData): LibraryData {
         asked = stamp

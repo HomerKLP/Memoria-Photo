@@ -1,6 +1,7 @@
 package app.memoria.ui.albums
 
 import android.app.Activity
+import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,22 +45,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import android.provider.MediaStore
-import app.memoria.AppLog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
-import app.memoria.data.Tile
-import app.memoria.data.albumNames
-import app.memoria.data.albumOf
-import app.memoria.data.movePhotos
 import app.memoria.data.PhotosRepository
-import app.memoria.data.withClips
 import app.memoria.ui.common.ActionBar
-import app.memoria.ui.photos.PhotoSelection
 import app.memoria.ui.photos.PhotosContent
-import app.memoria.ui.photos.selectedSize
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * "New album" sheet (mockup "New album"): name the folder, then Next picks the photos. An album is a phone
@@ -112,7 +102,8 @@ fun NewAlbumSheet(initial: String, onDismiss: () -> Unit, onNext: (String) -> Un
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(initial) }
     // Next is off while an album with that name already exists (mockup)
-    val names by produceState<Set<String>?>(null) { value = withContext(Dispatchers.IO) { albumNames(context) } }
+    val model = viewModel { AlbumsViewModel(context.applicationContext as Application) }
+    val names by produceState<Set<String>?>(null) { value = model.names() }
     val taken = names?.any { it.equals(name.trim(), ignoreCase = true) } == true
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
         NewAlbumContent(name, { name = it }, taken, onDismiss) { onNext(name.trim()) }
@@ -127,45 +118,14 @@ fun NewAlbumSheet(initial: String, onDismiss: () -> Unit, onNext: (String) -> Un
 @Composable
 fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMoved: (Long) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val items by PhotosRepository.timeline.collectAsState()
-    LaunchedEffect(Unit) { PhotosRepository.load(context) }
-    val selection = remember { PhotoSelection() }
-    val picked = selection.tiles.values.toList()
-    val pickedSize by produceState(0L, selection.ids) {
-        value = selection.ids.takeIf { it.isNotEmpty() }?.let { withContext(Dispatchers.IO) { selectedSize(context, it) } } ?: 0L
-    }
-    // hand the picked photos to [opening] once Android's confirm comes back OK
-    var then by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) then?.invoke() else AppLog.i("albums: Android said no to the new album")
-        then = null
-    }
-    fun finish(moved: List<Tile>) {
-        scope.launch {
-            val id = withContext(Dispatchers.IO) { moved.firstOrNull()?.let { albumOf(context, it.id)?.id } }
-            if (id != null) onMoved(id) else onCancel()
-        }
-    }
-    fun move(list: List<Tile>) {
-        if (list.isEmpty()) return
-        val path = "Pictures/${name.trim()}/"
-        scope.launch {
-            val foreign = movePhotos(context, list, path)
-            if (foreign.isEmpty()) { AppLog.i("albums: created album with ${list.size} items"); finish(list) }
-            else {
-                then = {
-                    scope.launch {
-                        val failed = movePhotos(context, foreign, path).size
-                        AppLog.i("albums: created album with ${list.size - failed} items${if (failed > 0) ", $failed failed" else ""}")
-                        finish(list)
-                    }
-                }
-                val request = MediaStore.createWriteRequest(context.contentResolver, withClips(context, foreign))
-                ask.launch(IntentSenderRequest.Builder(request.intentSender).build())
-            }
-        }
-    }
+    val model = viewModel { NewAlbumViewModel(context.applicationContext as Application, name) }
+    LaunchedEffect(Unit) { model.load() }
+    val items by model.timeline.collectAsState()
+    val selection = model.selection
+    val pickedSize by produceState(0L, selection.ids) { value = PhotosRepository.sizeOf(context, selection.ids) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.answered(it.resultCode == Activity.RESULT_OK) }
+    LaunchedEffect(model.request) { model.request?.let { ask.launch(IntentSenderRequest.Builder(it.intentSender).build()); model.asked() } }
+    LaunchedEffect(model.done) { model.done?.let { d -> if (d.album != null) onMoved(d.album) else onCancel() } }
     // PhotosContent keeps its own title bar clear of the status bar
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
         PhotosContent(
@@ -178,8 +138,8 @@ fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMov
             footer = {
                 ActionBar(
                     "Cancel", null, onCancel,
-                    "Move here", R.drawable.ic_move, { move(picked) },
-                    danger = false, primaryEnabled = picked.isNotEmpty(),
+                    "Move here", R.drawable.ic_move, model::move,
+                    danger = false, primaryEnabled = selection.active,
                 )
             },
         )

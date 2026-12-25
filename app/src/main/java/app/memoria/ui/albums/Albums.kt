@@ -13,11 +13,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,14 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.memoria.AppLog
 import app.memoria.R
 import app.memoria.data.Album
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.Videos
-import app.memoria.data.movePhotos
-import app.memoria.data.withClips
 import app.memoria.ui.common.Filter
 import app.memoria.ui.common.FilterButton
 import app.memoria.ui.common.FilterEmpty
@@ -74,7 +69,6 @@ import app.memoria.ui.photos.FollowViewer
 import app.memoria.ui.photos.Pick
 import app.memoria.ui.photos.formatBytes
 import app.memoria.ui.photos.rememberPick
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -274,7 +268,6 @@ fun IgnoreFacesDialog(name: String?, onDismiss: () -> Unit, onConfirm: () -> Uni
 fun AlbumScreen(id: Long, onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit) {
     val context = LocalContext.current
     val pick = rememberPick()
-    val scope = rememberCoroutineScope()
     val model = viewModel { AlbumViewModel(context.applicationContext as Application, id) }
     LaunchedEffect(pick.changes) { model.load() }
     val a = model.album
@@ -299,14 +292,7 @@ fun AlbumScreen(id: Long, onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit
     // moved photos leave this album; the sheet's head shows the first picked
     if (moving) MoveToAlbumSheet(picked, onDismiss = { moving = false }) { path ->
         moving = false
-        scope.launch {
-            val foreign = movePhotos(context, picked, path)
-            if (foreign.isEmpty()) { pick.done(); AppLog.i("albums: moved ${picked.size} items") }
-            else pick.confirm(MediaStore.createWriteRequest(context.contentResolver, withClips(context, foreign))) {
-                val failed = movePhotos(context, foreign, path).size
-                AppLog.i("albums: moved ${picked.size - failed} items${if (failed > 0) ", $failed failed" else ""}")
-            }
-        }
+        pick.move(picked, path)
     }
 }
 

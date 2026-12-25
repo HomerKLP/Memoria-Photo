@@ -2,6 +2,7 @@ package app.memoria.data
 
 import android.content.ContentResolver
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -164,4 +165,23 @@ fun photosByIds(context: Context, ids: List<Long>): List<Tile> {
         }
     }
     return out.sortedByDescending { it.date }
+}
+
+/** Total bytes of the given MediaStore ids, for the select top bar's "18.4 MB" (one small query). */
+fun selectedSize(context: Context, ids: Collection<Long>): Long {
+    if (ids.isEmpty()) return 0L
+    var total = 0L
+    val args = Bundle().apply { putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${FileColumns._ID} IN (${ids.joinToString(",")})") }
+    context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(MediaStore.MediaColumns.SIZE), args, null)?.use { c ->
+        while (c.moveToNext()) if (!c.isNull(0)) total += c.getLong(0)
+    }
+    return total
+}
+
+/**
+ * Writes MediaStore's own favorite flag. Throws SecurityException for photos the app does not own:
+ * the caller then asks the user once through MediaStore.createFavoriteRequest.
+ */
+fun writeFavorite(context: Context, tile: Tile, favorite: Boolean) {
+    context.contentResolver.update(tile.uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_FAVORITE, if (favorite) 1 else 0) }, null, null)
 }

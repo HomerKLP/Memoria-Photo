@@ -38,7 +38,7 @@ import app.memoria.data.VaultStore
 import app.memoria.data.trash
 import app.memoria.data.vaultKeys
 import app.memoria.ui.common.MemoriaTheme
-import app.memoria.ui.photos.viewerEdits
+import app.memoria.data.PhotosRepository
 import app.memoria.ui.photos.viewerTile
 import app.memoria.ui.viewer.Viewer
 import java.io.File
@@ -160,20 +160,20 @@ class ViewerTest {
         rule.waitForIdle()
     }
 
-    // viewerEdits tells the screen under the viewer to reload
+    // PhotosRepository.edits tells the screen under the viewer to reload
     @Test fun trash_denied_keepsThePhoto() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         answer = Activity.RESULT_CANCELED
         show()
         click("Delete")
 
         assertEquals(1, asked)
         assertEquals(tiles[0].id, viewerTile)
-        assertEquals(edits, viewerEdits)
+        assertEquals(edits, PhotosRepository.edits.value)
     }
 
     @Test fun trashed_restoreAndDeleteForGood_leaveTheViewer() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         show(trashed = true)
 
         click("Restore")
@@ -182,39 +182,39 @@ class ViewerTest {
         assertEquals(tiles[2].id, viewerTile)
 
         assertEquals(2, asked)
-        assertEquals(edits + 2, viewerEdits)
+        assertEquals(edits + 2, PhotosRepository.edits.value)
     }
 
     @Test fun favorite_ownPhoto_savesWithoutAsking() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         show()
         click("Add to favorites")
 
         rule.onNodeWithContentDescription("Remove from favorites").assertIsDisplayed()
         assertEquals("1", column(tiles[0].uri, MediaStore.MediaColumns.IS_FAVORITE))
         assertEquals(0, asked)
-        assertEquals(edits + 1, viewerEdits)
+        assertEquals(edits + 1, PhotosRepository.edits.value)
     }
 
     @Test fun favorite_othersPhoto_fillsTheHeartOnlyOnAllow() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         owner(tiles[0], null)
         show()
 
         answer = Activity.RESULT_CANCELED
         click("Add to favorites")
         rule.onNodeWithContentDescription("Add to favorites").assertIsDisplayed()
-        assertEquals(edits, viewerEdits)
+        assertEquals(edits, PhotosRepository.edits.value)
 
         answer = Activity.RESULT_OK
         click("Add to favorites")
         rule.onNodeWithContentDescription("Remove from favorites").assertIsDisplayed()
         assertEquals(2, asked)
-        assertEquals(edits + 1, viewerEdits)
+        assertEquals(edits + 1, PhotosRepository.edits.value)
     }
 
     @Test fun move_ownPhotoFromPhotos_staysInTheViewer() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         val other = otherFolder()
         try {
             show()
@@ -223,14 +223,14 @@ class ViewerTest {
             assertEquals("Pictures/ViewerTestTo/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
             assertEquals(tiles[0].id, viewerTile)
             assertEquals(0, asked)
-            assertEquals(edits + 1, viewerEdits)
+            assertEquals(edits + 1, PhotosRepository.edits.value)
         } finally {
             resolver.delete(other, null, null)
         }
     }
 
     @Test fun move_othersPhotoFromAlbum_leavesOnlyOnAllow() {
-        val edits = viewerEdits
+        val edits = PhotosRepository.edits.value
         val other = otherFolder()
         try {
             owner(tiles[0], null)
@@ -241,14 +241,14 @@ class ViewerTest {
             moveToOtherFolder()
             assertEquals("Pictures/ViewerTest/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
             assertEquals(tiles[0].id, viewerTile)
-            assertEquals(edits, viewerEdits)
+            assertEquals(edits, PhotosRepository.edits.value)
 
             answer = Activity.RESULT_OK
             moveToOtherFolder()
             assertEquals("Pictures/ViewerTestTo/", column(tiles[0].uri, MediaStore.MediaColumns.RELATIVE_PATH))
             assertEquals(tiles[1].id, viewerTile)
             assertEquals(2, asked)
-            assertEquals(edits + 1, viewerEdits)
+            assertEquals(edits + 1, PhotosRepository.edits.value)
         } finally {
             resolver.delete(other, null, null)
         }

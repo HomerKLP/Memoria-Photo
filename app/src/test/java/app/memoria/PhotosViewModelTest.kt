@@ -14,8 +14,10 @@ import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.data.clusterStamp
+import app.memoria.ui.photos.ClusterViewModel
 import app.memoria.ui.photos.FavoritesViewModel
 import app.memoria.ui.photos.PhotosViewModel
+import app.memoria.ui.photos.PickViewModel
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -42,6 +44,15 @@ class PhotosViewModelTest {
     private fun ids(items: List<TimelineItem>?) = items?.filterIsInstance<Tile>()?.map { it.id }
     private fun model() = PhotosViewModel(app).also { store.put("photos", it) }
     private fun idle(ms: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun until(check: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!check()) {
+            assertTrue("timed out", System.currentTimeMillis() < end)
+            idle()
+            Thread.sleep(5)
+        }
+    }
 
     @Before fun empty() {
         PhotosRepository.timeline.value = null
@@ -116,6 +127,38 @@ class PhotosViewModelTest {
         PhotosRepository.forget(setOf(2))
         idle()
         assertEquals(listOf(3L, 1L), model.favorites.value!!.all.map { it.id })
+    }
+
+    @Test fun similarPhotos_openOnTheTimelinesCopy_andCloseWhenOneIsLeft() {
+        PhotosRepository.timeline.value = photos
+        PhotosRepository.clusters.value = listOf(1L, 2L).map { PhotoClusterRow(it, 2L, clusterStamp()) }
+        val model = ClusterViewModel(app, 2)
+        store.put("cluster", model)
+        assertEquals(2L, model.cluster!!.best.id)
+        assertEquals(listOf(1L), model.cluster!!.others.map { it.id })
+        assertFalse(model.gone)
+
+        model.load() // neither the DB nor MediaStore has them
+        until { model.gone }
+        assertEquals(2L, model.cluster!!.best.id) // still drawn while the page slides out
+    }
+
+    @Test fun selectMode_endsOnYes_andStaysOnNo() {
+        val model = PickViewModel(app)
+        store.put("pick", model)
+        model.select(setOf(1, 2))
+        model.selection.start(tile(1))
+        val edits = PhotosRepository.edits.value
+        model.answered(false)
+        idle()
+        assertEquals(setOf(1L, 2L), model.ids)
+        assertTrue(model.selection.active)
+
+        model.answered(true)
+        idle()
+        assertNull(model.ids)
+        assertFalse(model.selection.active)
+        assertEquals(edits + 2, PhotosRepository.edits.value) // our own photos changed before the question, even on No
     }
 
     @Test fun aBurstOfNewPhotos_countsOnce() {

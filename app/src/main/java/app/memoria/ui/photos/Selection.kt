@@ -1,40 +1,33 @@
 package app.memoria.ui.photos
 
 import android.app.Activity
-import android.app.PendingIntent
-import android.content.ContentResolver
-import android.content.Context
+import android.app.Application
 import android.content.Intent
-import android.os.Bundle
 import android.provider.MediaStore
-import android.provider.MediaStore.Files.FileColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.AppLog
 import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.group
-import app.memoria.data.withClips
 import app.memoria.ui.common.rememberMediaConfirm
 import app.memoria.ui.common.trashQuestion
 import app.memoria.ui.vault.rememberVaultLock
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The Photos tab's select mode (mockup "Photos, selecting"): the picked tiles, live so the app can swap
@@ -64,8 +57,7 @@ class PhotoSelection {
 }
 
 /**
- * Select mode on a grid without tabs (Album, Favorites, Place, Person, Videos). Plain values, so tests
- * build one by hand; [rememberPick] makes the real one. Screens reload when [changes] goes up.
+ * Select mode on a grid. Plain values, so tests build one by hand; [rememberPick] makes the real one from [PickViewModel]. Screens reload when [changes] goes up.
  */
 class Pick(
     val ids: Set<Long>?, // null: not selecting; empty: More > Select with nothing picked yet
@@ -76,32 +68,21 @@ class Pick(
     val favorite: (List<Tile>) -> Unit = {},
     val delete: (List<Tile>) -> Unit = {},
     val lock: (List<Tile>) -> Unit = {},
-    val confirm: (PendingIntent, suspend () -> Unit) -> Unit = { _, _ -> },
-    val done: () -> Unit = {},
+    val move: (List<Tile>, String) -> Unit = { _, _ -> }, // into the folder at this MediaStore path
+    val selection: PhotoSelection = PhotoSelection(), // the Photos tab's picks, which carry their tiles
 )
 
 @Composable
 fun rememberPick(): Pick {
     val context = LocalContext.current
-    var ids by remember { mutableStateOf<Set<Long>?>(null) }
-    val size by produceState(0L, ids) { value = withContext(Dispatchers.IO) { selectedSize(context, ids.orEmpty()) } }
-    val scope = rememberCoroutineScope()
-    // Android's confirm for photos another app owns: [then] runs on OK
-    var then by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        val onOk = then
-        then = null
-        scope.launch {
-            if (result.resultCode == Activity.RESULT_OK) { onOk?.invoke(); ids = null } else AppLog.i("select: Android said no")
-            viewerEdits++ // our own photos changed before the confirm, even on Cancel
-        }
-    }
-    fun confirm(request: PendingIntent, onOk: suspend () -> Unit) { then = onOk; ask.launch(IntentSenderRequest.Builder(request.intentSender).build()) }
-    fun done() { ids = null; viewerEdits++ }
-    val lockTiles = rememberVaultLock { done() }
+    val model = viewModel { PickViewModel(context.applicationContext as Application) }
+    val changes by PhotosRepository.edits.collectAsState()
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.answered(it.resultCode == Activity.RESULT_OK) }
+    LaunchedEffect(model.request) { model.request?.let { ask.launch(IntentSenderRequest.Builder(it.intentSender).build()); model.asked() } }
+    val lockTiles = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); model.done() }
     val mediaConfirm = rememberMediaConfirm()
     return Pick(
-        ids, size, viewerEdits, set = { ids = it },
+        model.ids, model.size, changes, set = model::select,
         share = { picked ->
             if (picked.isNotEmpty()) {
                 val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(picked.map { it.uri }))
@@ -110,38 +91,12 @@ fun rememberPick(): Pick {
                 AppLog.i("share: ${picked.size} items")
             }
         },
-        favorite = { picked ->
-            if (picked.isNotEmpty()) scope.launch {
-                val fav = !picked.all { it.favorite }
-                // one MediaStore write per photo: off the main thread, a few hundred take seconds
-                val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, fav) }.isFailure } }
-                PhotosRepository.setFavorite((picked - foreign.toSet()).map { it.id }.toSet(), fav)
-                if (foreign.isEmpty()) { done(); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items") }
-                else confirm(MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, fav)) {
-                    PhotosRepository.setFavorite(foreign.map { it.id }.toSet(), fav)
-                    AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items")
-                }
-            }
-        },
-        delete = { picked ->
-            if (picked.isNotEmpty()) mediaConfirm(trashQuestion(picked)) {
-                confirm(MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)) { PhotosRepository.forget(picked.map { it.id }.toSet()); AppLog.i("trash: moved ${picked.size} items") }
-            }
-        },
-        lock = { picked -> lockTiles(picked) },
-        confirm = ::confirm, done = ::done,
+        favorite = model::favorite,
+        delete = { picked -> if (picked.isNotEmpty()) mediaConfirm(trashQuestion(picked)) { model.trash(picked) } },
+        lock = lockTiles,
+        move = model::move,
+        selection = model.selection,
     )
-}
-
-/** Total bytes of the given MediaStore ids, for the select top bar's "18.4 MB" (one small query). */
-fun selectedSize(context: Context, ids: Collection<Long>): Long {
-    if (ids.isEmpty()) return 0L
-    var total = 0L
-    val args = Bundle().apply { putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${FileColumns._ID} IN (${ids.joinToString(",")})") }
-    context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(MediaStore.MediaColumns.SIZE), args, null)?.use { c ->
-        while (c.moveToNext()) if (!c.isNull(0)) total += c.getLong(0)
-    }
-    return total
 }
 
 /** "18.4 MB" for the select top bar (mockup). SI units (1000), like Android's own file sizes. One decimal above KB. */

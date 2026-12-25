@@ -1,7 +1,6 @@
 package app.memoria
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -10,12 +9,10 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.os.Bundle
-import android.provider.MediaStore
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
@@ -108,7 +105,6 @@ import app.memoria.data.preloadLibrary
 import app.memoria.data.tilePx
 import app.memoria.data.warmThumbs
 import app.memoria.data.watchNewPhotos
-import app.memoria.data.withClips
 import app.memoria.ml.Face
 import app.memoria.ml.FacePipeline
 import app.memoria.ml.Letterbox
@@ -135,15 +131,12 @@ import app.memoria.ui.common.SelectBar
 import app.memoria.ui.common.Tabs
 import app.memoria.ui.common.ThemeMode
 import app.memoria.ui.common.ThemeReveal
-import app.memoria.ui.common.rememberMediaConfirm
-import app.memoria.ui.common.trashQuestion
 import app.memoria.ui.library.LibraryScreen
 import app.memoria.ui.people.HelpRecognizeScreen
 import app.memoria.ui.people.PeopleScreen
 import app.memoria.ui.people.preloadPeople
 import app.memoria.ui.photos.ClusterScreen
 import app.memoria.ui.photos.Favorites
-import app.memoria.ui.photos.PhotoSelection
 import app.memoria.ui.photos.FavoritesScreen
 import app.memoria.ui.photos.PhotosScreen
 import app.memoria.ui.photos.TrashScreen
@@ -151,7 +144,7 @@ import app.memoria.ui.photos.ZoomLevel
 import app.memoria.ui.photos.backToSettled
 import app.memoria.ui.photos.pagerFingerDown
 import app.memoria.ui.photos.photosZoom
-import app.memoria.ui.photos.setFavorite
+import app.memoria.ui.photos.rememberPick
 import app.memoria.ui.photos.viewerOpen
 import app.memoria.ui.places.PlaceScreen
 import app.memoria.ui.places.PlacesScreen
@@ -310,58 +303,12 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         page?.let { tabPager.scrollToPage(it) }
     }
     // Photos tab select mode (mockup "Photos, selecting"): the picked tiles, shared so the bottom bar swaps
-    val selection = remember { PhotoSelection() }
-    var photosReload by remember { mutableIntStateOf(0) } // bumped after a bulk action, so the grid refetches
-    var pendingTrash by remember { mutableStateOf(false) }
-    var pendingFavorite by remember { mutableStateOf<Boolean?>(null) }
-    val selectAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            if (pendingTrash) { PhotosRepository.forget(selection.ids); AppLog.i("trash: moved ${selection.ids.size} items") }
-            pendingFavorite?.let { fav -> PhotosRepository.setFavorite(selection.ids, fav); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${selection.ids.size} items") }
-            selection.clear()
-            photosReload++
-        } else AppLog.i("photos: Android said no")
-        pendingTrash = false
-        pendingFavorite = null
-    }
-    // Share, Favorite and Delete act on the whole picked set; Delete is one Android trash confirm for all
+    val pick = rememberPick()
+    val selection = pick.selection
     val selectedTiles = { selection.tiles.values.toList() }
-    val shareSelected = {
-        val uris = ArrayList(selectedTiles().map { it.uri })
-        if (uris.isNotEmpty()) {
-            val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            context.startActivity(Intent.createChooser(send, null))
-            AppLog.i("share: ${uris.size} items")
-        }
-    }
-    val favoriteSelected = { favorite: Boolean ->
-        val picked = selectedTiles()
-        // one MediaStore write per photo: off the main thread, a few hundred take seconds
-        scope.launch {
-            val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, favorite) }.isFailure } }
-            PhotosRepository.setFavorite((picked - foreign.toSet()).map { it.id }.toSet(), favorite)
-            if (foreign.isEmpty()) { selection.clear(); photosReload++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for ${picked.size} items") }
-            else {
-                pendingFavorite = favorite
-                val ask = MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, favorite)
-                selectAsk.launch(IntentSenderRequest.Builder(ask.intentSender).build())
-            }
-        }
-    }
-    val mediaConfirm = rememberMediaConfirm()
-    val deleteSelected = {
-        val picked = selectedTiles()
-        if (picked.isNotEmpty()) mediaConfirm(trashQuestion(picked)) {
-            pendingTrash = true
-            val ask = MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)
-            selectAsk.launch(IntentSenderRequest.Builder(ask.intentSender).build())
-        }
-    }
     val open: (List<Tile>, Tile) -> Unit = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = false; viewVault = false }
-    // Lock from the viewer or the select bar: the viewer closes on the grid, which reloads without the photo
-    val lockOne = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); viewing = null; photosReload++ }
-    val lockSelected = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); selection.clear(); photosReload++ }
+    // Lock from the viewer: it closes on the grid, which is already without the photo
+    val lockOne = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); viewing = null }
     // The viewer sits on top of the screen, so the grid stays under it: the photo grows out of its tile
     // and shrinks back in. The screen under is hidden from TalkBack while the viewer is open.
     // A screen opened from a tab sits on top of it too, so the tab stays composed and back only slides the
@@ -407,7 +354,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                             ) {
                                 tabs.SaveableStateProvider(t) {
                                     if (t == "photos") PhotosScreen(
-                                        onOpen = open, onOpenCluster = { push(Screen.Cluster(it.id)) }, grid = photosGrid, selection = selection, reload = photosReload,
+                                        onOpen = open, onOpenCluster = { push(Screen.Cluster(it.id)) }, grid = photosGrid, selection = selection,
                                         onSearch = { push(Screen.Search) },
                                         scrollToTop = photosScrollTop,
                                         onTop = { stack.isEmpty() }, // a viewer opened from a screen on top moves only that screen's grid
@@ -446,10 +393,10 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                             selectBar = {
                                 SelectBar(
                                     favorite = selection.allFavorite,
-                                    onShare = shareSelected,
-                                    onFavorite = { favoriteSelected(!selection.allFavorite) },
-                                    onDelete = deleteSelected,
-                                    onLock = { lockSelected(selectedTiles()) },
+                                    onShare = { pick.share(selectedTiles()) },
+                                    onFavorite = { pick.favorite(selectedTiles()) },
+                                    onDelete = { pick.delete(selectedTiles()) },
+                                    onLock = { pick.lock(selectedTiles()) },
                                 )
                             },
                             tabs = {

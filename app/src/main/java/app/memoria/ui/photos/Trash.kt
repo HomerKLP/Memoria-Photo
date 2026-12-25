@@ -1,6 +1,7 @@
 package app.memoria.ui.photos
 
 import android.app.Activity
+import android.app.Application
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,8 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,13 +38,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.memoria.AppLog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
+import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.Trashed
 import app.memoria.data.trash
-import app.memoria.data.withClips
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Note
@@ -52,8 +53,6 @@ import app.memoria.ui.common.deleteQuestion
 import app.memoria.ui.common.rememberMediaConfirm
 import app.memoria.ui.common.restoreQuestion
 import app.memoria.ui.search.count
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * The phone's own trash (MediaStore, 30 days). Restore and Delete go through Android's own
@@ -62,15 +61,16 @@ import kotlinx.coroutines.withContext
 @Composable
 fun TrashScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
-    var items by remember { mutableStateOf<List<Trashed>?>(null) }
+    val model = viewModel { TrashViewModel(context.applicationContext as Application) }
+    // a restore or a delete for good in the viewer: reloaded under it
+    val edits by PhotosRepository.edits.collectAsState()
+    LaunchedEffect(edits) { model.load() }
+    val items = model.items
     var selected by remember { mutableStateOf(emptySet<Long>()) }
-    var reload by remember { mutableIntStateOf(0) }
-    // viewerEdits: a restore or a delete for good in the viewer, reloaded when it closes
-    LaunchedEffect(reload, viewerEdits) { items = withContext(Dispatchers.IO) { runCatching { trash(context) }.onFailure { AppLog.w("trash: list failed", it) }.getOrDefault(emptyList()) } }
-    var asked by remember { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        AppLog.i(if (result.resultCode == Activity.RESULT_OK) asked else "trash: Android said no")
-        if (result.resultCode == Activity.RESULT_OK) { selected = emptySet(); reload++ }
+        val ok = result.resultCode == Activity.RESULT_OK
+        model.answered(ok)
+        if (ok) selected = emptySet()
     }
     val mediaConfirm = rememberMediaConfirm()
     // [all]: Empty
@@ -78,10 +78,7 @@ fun TrashScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit = { _, _ 
         if (picked.isEmpty()) return
         val tiles = picked.map { it.tile }
         mediaConfirm(if (restore) restoreQuestion(tiles) else deleteQuestion(tiles, all)) {
-            val uris = withClips(context, tiles, trashed = true)
-            val request = if (restore) MediaStore.createTrashRequest(context.contentResolver, uris, false)
-            else MediaStore.createDeleteRequest(context.contentResolver, uris)
-            asked = if (restore) "trash: restored ${tiles.size} items" else if (all) "trash: emptied, ${tiles.size} items deleted for good" else "trash: deleted ${tiles.size} items for good"
+            val request = if (restore) model.restore(tiles) else model.delete(tiles, all)
             launcher.launch(IntentSenderRequest.Builder(request.intentSender).build())
         }
     }

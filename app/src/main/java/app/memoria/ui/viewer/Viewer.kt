@@ -51,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -100,7 +99,7 @@ import app.memoria.ui.common.trashQuestion
 import app.memoria.ui.common.viewerBg
 import app.memoria.ui.photos.Landing
 import app.memoria.ui.photos.landing
-import app.memoria.ui.photos.viewerEdits
+import app.memoria.data.PhotosRepository
 import app.memoria.ui.photos.viewerOpen
 import app.memoria.ui.photos.viewerTile
 import app.memoria.ui.vault.MoveOutDialog
@@ -303,7 +302,7 @@ fun Viewer(
             val left = viewerTile
             viewerTile = null
             landV?.let { v -> left?.let { landing = Landing(it, v) } }
-            if (editedIn) viewerEdits++
+            if (editedIn) PhotosRepository.edits.value++
         }
     }
     val pager = rememberPagerState(tiles.indexOfFirst { it.id == start }.coerceAtLeast(0)) { list.size }

@@ -72,6 +72,16 @@ fun groupClusters(items: List<TimelineItem>, rows: List<PhotoClusterRow>): List<
     }
 }
 
+/** One cluster, opened: its [best] photo and the [others], oldest first. */
+class ClusterView(val best: Tile, val others: List<Tile>)
+
+/** The cluster of [photo] from its [rows] and the [tiles] still on the phone; null when none is. */
+fun clusterView(photo: Long, rows: List<PhotoClusterRow>, tiles: List<Tile>): ClusterView? {
+    val all = tiles.sortedWith(compareBy({ it.date }, { it.id }))
+    val best = all.firstOrNull { it.id == rows.firstOrNull()?.clusterId } ?: all.firstOrNull { it.id == photo } ?: all.firstOrNull() ?: return null
+    return ClusterView(best, all - best)
+}
+
 /** What a pass must do: cluster these [days] again, and forget the rows of the [gone] photos. */
 class ClusterWork(val days: List<List<Tile>>, val gone: List<Long>)
 
