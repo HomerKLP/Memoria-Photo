@@ -29,6 +29,16 @@ class AlbumsViewModel(app: Application) : AndroidViewModel(app) {
     val albums: StateFlow<List<Album>?> = combine(LibraryRepository.data, scanned) { d, s -> d?.albums ?: s }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibraryRepository.data.value?.albums)
 
+    /** Folders to skip: the albums the index leaves out. */
+    var skipped by mutableStateOf(IndexProgress.skipped(app))
+        private set
+
+    /** The next index run drops this album's photos, or searches them again. */
+    fun skip(id: Long, on: Boolean) {
+        IndexProgress.setSkipped(getApplication(), id, on)
+        skipped = IndexProgress.skipped(getApplication())
+    }
+
     fun load() { viewModelScope.launch { scanned.value = LibraryRepository.loadAlbums(getApplication()) } }
 
     /** Every folder's name, for New album's "this name is taken" check. */

@@ -5,8 +5,6 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
-import android.os.PowerManager
-import android.provider.MediaStore
 import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,25 +68,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.room.withTransaction
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import app.memoria.AppLog
 import app.memoria.BuildConfig
 import app.memoria.R
 import app.memoria.Updates
 import app.memoria.data.Album
-import app.memoria.data.Db
-import app.memoria.data.IndexControl
-import app.memoria.data.IndexProgress
 import app.memoria.data.etaMillis
 import app.memoria.data.formatEta
-import app.memoria.data.libraryCount
 import app.memoria.ml.Models
-import app.memoria.ml.ObjectDetector
-import app.memoria.ml.Tagger
-import app.memoria.ml.objectsFiles
-import app.memoria.ml.taggerFile
 import app.memoria.ui.albums.AlbumsViewModel
 import app.memoria.ui.albums.IgnoreFacesDialog
 import app.memoria.ui.albums.PickRow
@@ -98,18 +84,12 @@ import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.Note
 import app.memoria.ui.common.ThemeMode
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.mediaSettingsIntent
-import app.memoria.ui.common.pollWhile
 import app.memoria.ui.library.PillButton
 import app.memoria.ui.library.SectionHead
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -122,78 +102,47 @@ private const val REPO = "https://github.com/HomerKLP/Memoria-Photo"
 fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit, onLicenses: () -> Unit, onDev: () -> Unit, atUpdates: Boolean = false) {
     val context = LocalContext.current
     val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    val dao = remember { Db.get(context).index() }
     val scope = rememberCoroutineScope()
-    var reload by remember { mutableIntStateOf(0) }
-    val hidden by cachedProduceState("settings", reload) { withContext(Dispatchers.IO) { dao.people().count { it.hidden } } }
-    val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
-    val running = work.any { it.state == WorkInfo.State.RUNNING }
-    val indexed by remember { dao.doneCount(Models.present(taggerFile(context)), Tagger.VERSION, objectsFiles(context).all { Models.present(it) }, ObjectDetector.VERSION) }.collectAsState(0)
-    val total by cachedProduceState("photoCount", running) { withContext(Dispatchers.IO) { libraryCount(context) } } // a run's new photos count from its start
-    var coolWhenHot by remember { mutableStateOf(IndexProgress.coolWhenHot(context)) }
-    var cooling by remember { mutableStateOf(false) }
-    // the run sets it: the Scan row says why it waits. A pref, so a 1 s poll is enough while a run is on
-    LaunchedEffect(running) {
-        pollWhile(watch = { running }, read = { IndexProgress.cooling(context) }) { cooling = it }
-    }
-    val power = remember { context.getSystemService(PowerManager::class.java) }
-    var allowed by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
-    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        allowed = power.isIgnoringBatteryOptimizations(context.packageName)
-        AppLog.i("settings: background work ${if (allowed) "allowed" else "not allowed"}")
-    }
-    var media by remember { mutableStateOf(MediaStore.canManageMedia(context)) }
-    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { media = MediaStore.canManageMedia(context); AppLog.i("settings: media management ${if (media) "on" else "off"}") }
+    val model = viewModel { SettingsViewModel(context.applicationContext as Application) }
+    val hidden by model.hidden.collectAsState()
+    val total by model.total.collectAsState()
+    val running by model.indexing.collectAsState(false)
+    val indexed by remember { model.indexed() }.collectAsState(0)
+    LaunchedEffect(running) { model.loadTotal() } // a run's new photos count from its start
+    LaunchedEffect(running) { model.watchCooling(running) }
+    LaunchedEffect(model.models.first) { model.watchModels() }
+    LaunchedEffect(model.update.status) { model.watchUpdate() }
+    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { model.batteryAnswered() }
+    val mediaPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { model.mediaAnswered() }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     var rescan by remember { mutableStateOf(false) }
-    var models by remember { mutableStateOf(Models.status(context)) }
-    LaunchedEffect(models.first) {
-        while (models.first == Models.Status.Downloading) { delay(1000); models = withContext(Dispatchers.IO) { Models.status(context) } }
-    }
-    var update by remember { mutableStateOf(if (BuildConfig.UPDATER_ENABLED) Updates.status(context) else Updates.State(Updates.Status.UpToDate)) }
-    LaunchedEffect(update.status) {
-        while (update.status == Updates.Status.Downloading) { delay(1000); update = withContext(Dispatchers.IO) { Updates.status(context) } }
-    }
-    var autoUpdate by remember { mutableStateOf(Updates.auto(context)) }
     val pickTheme = LocalThemePick.current // the circle reveal from the tap (ThemeReveal)
     // the update notification: About is at the bottom
     val scroll = rememberScrollState()
-    suspend fun checkNow() {
-        update = update.copy(status = Updates.Status.Checking)
-        val ok = Updates.check(context, notify = false)
-        // a failed check keeps a version found before
-        update = Updates.status(context).let { if (!ok && it.status == Updates.Status.UpToDate) it.copy(status = Updates.Status.Failed) else it }
-    }
     LaunchedEffect(Unit) {
+        model.load()
         if (atUpdates) scroll.scrollTo(Int.MAX_VALUE)
-        // the daily worker may be a day away, and the row then shows the version found before
-        if (BuildConfig.UPDATER_ENABLED && update.status == Updates.Status.UpToDate && Updates.stale(update.checkedAt)) checkNow()
-    }
-    val setCool = { on: Boolean ->
-        coolWhenHot = on
-        IndexProgress.setCoolWhenHot(context, on) // a run that is on now reads it for the next photo
-        AppLog.i("settings: scan mode ${if (on) "adaptive" else "fast"}")
     }
 
     SettingsContent(
-        coolWhenHot, allowed, hidden, version,
-        models = models.first,
-        modelsDone = models.second,
-        onDownload = { Models.download(context); models = Models.status(context) },
-        onCancelDownload = { Models.cancel(context); models = Models.status(context) },
+        model.coolWhenHot, model.allowed, hidden, version,
+        models = model.models.first,
+        modelsDone = model.models.second,
+        onDownload = model::downloadModels,
+        onCancelDownload = model::cancelModels,
         indexing = running,
-        cooling = cooling,
-        paused = !running && IndexProgress.paused(context),
+        cooling = model.cooling,
+        paused = !running && model.paused,
         indexed = indexed,
         total = total ?: 0,
-        startedAt = IndexProgress.startedAt(context),
-        base = IndexProgress.base(context),
-        onPauseIndex = { IndexControl.pause(context); AppLog.i("index: paused") },
-        onResumeIndex = { IndexControl.resume(context); AppLog.i("index: resumed") },
+        startedAt = model.startedAt,
+        base = model.base,
+        onPauseIndex = model::pauseIndex,
+        onResumeIndex = model::resumeIndex,
         onBack = onBack,
-        onCool = setCool,
+        onCool = model::setCool,
         onBackgroundWork = {
-            val intent = if (allowed) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            val intent = if (model.allowed) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
             battery.launch(intent)
         },
@@ -201,24 +150,18 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         onHidden = onHidden,
         onLicenses = onLicenses,
         onStar = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { AppLog.w("settings: repo page failed", it) } },
-        skipped = remember { IndexProgress.skipped(context).size },
+        skipped = model.skipped,
         onSkip = onSkip,
         onDev = onDev.takeIf { debug },
-        update = update.takeUnless { debug || !BuildConfig.UPDATER_ENABLED },
-        autoUpdate = autoUpdate,
-        onCheck = { scope.launch { checkNow() } },
-        onUpdate = {
-            scope.launch {
-                update = update.copy(status = Updates.Status.Checking)
-                Updates.download(context)
-                update = Updates.status(context)
-            }
-        },
-        onCancelUpdate = { Updates.cancel(context); update = Updates.status(context) },
+        update = model.update.takeUnless { debug || !BuildConfig.UPDATER_ENABLED },
+        autoUpdate = model.autoUpdate,
+        onCheck = model::checkUpdate,
+        onUpdate = model::downloadUpdate,
+        onCancelUpdate = model::cancelUpdate,
         onInstall = { scope.launch { Updates.install(context) } },
         onReleasePage = { Updates.openPage(context) },
-        onAutoUpdate = { on -> autoUpdate = on; Updates.setAuto(context, on) },
-        media = media,
+        onAutoUpdate = model::setAuto,
+        media = model.media,
         onMedia = { runCatching { mediaPage.launch(mediaSettingsIntent(context)) }.onFailure { AppLog.w("settings: media page failed", it) } },
         theme = ThemeMode.current,
         onTheme = pickTheme,
@@ -231,22 +174,7 @@ fun SettingsScreen(onBack: () -> Unit, onHidden: () -> Unit, onSkip: () -> Unit,
         title = { Text("Find faces again?") },
         text = { Text("This deletes all faces, people and names, then scans every photo again.") },
         confirmButton = {
-            TextButton({
-                rescan = false
-                scope.launch {
-                    // NonCancellable and one transaction: a Back halfway never leaves photos marked done with no faces, or the index paused
-                    withContext(Dispatchers.IO + NonCancellable) {
-                        IndexControl.pause(context)
-                        Db.get(context).withTransaction {
-                            dao.clearFaces(); dao.clearAnswers(); dao.clearMerges(); dao.clearPhotos(); dao.clearBoxes(); dao.clearClusters(); dao.deletePeople(); dao.clearPersonIds()
-                        }
-                        IndexProgress.finish(context)
-                        IndexControl.start(context, testOnly = false)
-                        AppLog.i("index: find faces again, all faces and people deleted")
-                    }
-                    reload++
-                }
-            }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete and scan") }
+            TextButton({ rescan = false; model.findFacesAgain() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete and scan") }
         },
         dismissButton = { TextButton({ rescan = false }) { Text("Cancel") } },
         containerColor = MaterialTheme.colorScheme.background,
@@ -261,8 +189,7 @@ fun SkipScreen(onBack: () -> Unit) {
     val model = viewModel { AlbumsViewModel(context.applicationContext as Application) }
     LaunchedEffect(Unit) { model.load() }
     val albums by model.albums.collectAsState()
-    var skipped by remember { mutableStateOf(IndexProgress.skipped(context)) }
-    SkipContent(albums, skipped, onBack) { id, on -> IndexProgress.setSkipped(context, id, on); skipped = IndexProgress.skipped(context) }
+    SkipContent(albums, model.skipped, onBack, model::skip)
 }
 
 /** Mockup "Folders to skip". Checking an album asks first, unchecking does not. [albums] null: still loading. */

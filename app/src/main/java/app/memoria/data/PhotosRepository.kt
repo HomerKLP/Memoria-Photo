@@ -21,6 +21,9 @@ object PhotosRepository {
 
     /** Goes up on every photo edit (the viewer, select mode, the Locked folder), so the screens showing photos reload. */
     val edits = MutableStateFlow(0)
+
+    /** How many photos and videos a run goes through (see [libraryCount]). */
+    val count = MutableStateFlow<Int?>(null)
     private var asked = 0
     private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
 
@@ -47,6 +50,10 @@ object PhotosRepository {
             val pool = traced("coverPoolIds") { coverPoolIds(items, scores) }
             Covers(scores, coverVectors(context, pool))
         }
+    }
+
+    suspend fun loadCount(context: Context) {
+        count.value = withContext(Dispatchers.IO) { libraryCount(context) }
     }
 
     /** Everything in the phone's own trash. */

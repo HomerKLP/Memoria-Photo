@@ -2,13 +2,17 @@ package app.memoria.data
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.room.withTransaction
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import app.memoria.AppLog
 import app.memoria.IndexWorker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 /** Base and start time of the current index run, so the UI can show a progress bar and time left. */
 object IndexProgress {
@@ -61,6 +65,22 @@ object IndexControl {
         WorkManager.getInstance(context).cancelUniqueWork(WORK)
     }
     fun resume(context: Context) = start(context, IndexProgress.testOnly(context))
+
+    /**
+     * Deletes all faces, people and names, then scans every photo again. NonCancellable and one transaction: a Back halfway
+     * never leaves photos marked done with no faces, or the index paused.
+     */
+    suspend fun findFacesAgain(context: Context) = withContext(Dispatchers.IO + NonCancellable) {
+        pause(context)
+        val db = Db.get(context)
+        val dao = db.index()
+        db.withTransaction {
+            dao.clearFaces(); dao.clearAnswers(); dao.clearMerges(); dao.clearPhotos(); dao.clearBoxes(); dao.clearClusters(); dao.deletePeople(); dao.clearPersonIds()
+        }
+        IndexProgress.finish(context)
+        start(context, testOnly = false)
+        AppLog.i("index: find faces again, all faces and people deleted")
+    }
 }
 
 /** Goes up after each savePeople and each fix in the viewer, so Library and People reload. */
