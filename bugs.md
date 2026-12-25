@@ -42,6 +42,12 @@ Seen on an emulator with no tagger model: the bar says "0 categories" and the pa
 - Why: `pickCovers` runs before the tag scores load, then again with them.
 - Fix ideas (later, not this release): save the latest month's pick (or the scores) locally and refresh it after every index run, so the opener has the real cover on the first frame; or wait for the scores and show a blank opener until then.
 
+## Each zoom pick in Photos drops one frame
+- Seen 2026-12-25 on the release build (`make perf S=zoom`): 1 late frame of ~55 per pick, p99 17 to 38 ms, the worst just after a cold start. Scrolling is clean.
+- Steps: Photos > view menu, pick Months, Years or Days.
+- Why (trace of 2026-12-13): `periods` runs on the main thread during the pick, ~12 ms each time.
+- Fix ideas: take the month keys without covers in `zoomTo`, cache `periods` per level, pick covers off the main thread.
+
 ## Sideways, the video More menu runs off the bottom
 
 The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp and holds 7 items with 2 dividers (410 dp), so the disabled Compress video is cut off. Before Edit in… (2026-12-21) it was 362 dp, already 2 dp over.
