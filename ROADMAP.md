@@ -17,8 +17,8 @@
    2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
    3. One screen at a time to ViewModel + repository: done 2026-12-25. Pattern to copy: `ui/places/PlacesViewModel.kt`.
    4. Each opening of the viewer has its own ViewModels (`ViewerModels`), also in `ViewActivity`: done 2026-12-25.
-   5. Regenerate the baseline profile on the emulator (the file is from 2026-10-23), then check cold start with
-      `make perf`. No release between step 1 and this one.
+   5. Baseline profile regenerated on the emulator: done 2026-12-25. Open: `make release`, then check cold start with `make perf`,
+      before the next published release.
 3. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
 4. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
 5. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
