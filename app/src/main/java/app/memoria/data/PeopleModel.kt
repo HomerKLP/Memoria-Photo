@@ -1,7 +1,6 @@
 package app.memoria.data
 
 import app.memoria.ml.dot
-import app.memoria.ui.search.count
 
 /**
  * A saved face with the kind of its photo. [yes]: the user said it is its person. [rejected]: the user said no to some person.
@@ -75,6 +74,8 @@ fun peopleAndPets(all: List<Person>): String {
     val people = all.size - pets
     return "$people ${if (people == 1) "person" else "people"}" + if (pets == 0) "" else " · $pets pet${if (pets == 1) "" else "s"}"
 }
+
+fun count(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
 /** "224 photos · 6 videos": a person's title line, the videos part only when there are some (docs/design.html, Person & Pet). */
 fun photosAndVideos(photos: Int, videos: Int) = count(photos, "photo") + if (videos == 0) "" else " · ${count(videos, "video")}"

@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +88,3 @@ fun VideoBox(aspect: Float, modifier: Modifier = Modifier, content: @Composable 
         Box(Modifier.aspectRatio(if (aspect > 0f) aspect else 16f / 9f).testTag("videoBox")) { content() }
     }
 }
-
-/** A video's width / height as the player shows it, its pixel ratio applied. 0: nothing known yet. */
-internal fun videoAspectOf(width: Int, height: Int, pixelRatio: Float = 1f): Float =
-    if (width <= 0 || height <= 0) 0f else width * pixelRatio / height

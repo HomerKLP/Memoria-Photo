@@ -39,11 +39,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.ClusterView
 import app.memoria.data.Tile
-import app.memoria.data.TileImage
 import app.memoria.data.dayLabel
 import app.memoria.data.photosAndVideos
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
+import app.memoria.ui.common.TileImage
 import app.memoria.ui.common.TopBar
 
 /** Similar photos: the cluster [photo] is in. Photos gone from the phone are left out. */

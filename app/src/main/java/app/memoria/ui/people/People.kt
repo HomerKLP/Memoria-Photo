@@ -59,6 +59,7 @@ import app.memoria.data.PeopleData
 import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
 import app.memoria.data.Tile
+import app.memoria.data.faceBitmaps
 import app.memoria.data.mergedParts
 import app.memoria.data.peopleAndPets
 import app.memoria.data.peopleSaved

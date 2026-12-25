@@ -65,11 +65,11 @@ import androidx.compose.ui.unit.dp
 import app.memoria.R
 import app.memoria.data.Header
 import app.memoria.data.Period
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.ui.common.MonthHeading
 import app.memoria.ui.common.MotionSpec
+import app.memoria.ui.common.Thumb
 import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.YearMonth

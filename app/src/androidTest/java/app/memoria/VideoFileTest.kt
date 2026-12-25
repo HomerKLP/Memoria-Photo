@@ -31,13 +31,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.platform.app.InstrumentationRegistry
 import app.memoria.data.Tile
 import app.memoria.data.hasDecoder
+import app.memoria.data.videoAspectOf
 import app.memoria.data.videoMimes
+import app.memoria.data.videoPoster
 import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.viewer.PlayerFailed
 import app.memoria.ui.viewer.Viewer
 import app.memoria.ui.viewer.ViewerPage
-import app.memoria.ui.viewer.videoAspectOf
-import app.memoria.ui.viewer.videoPoster
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

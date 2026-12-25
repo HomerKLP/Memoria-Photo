@@ -80,13 +80,13 @@ import app.memoria.data.Album
 import app.memoria.data.FaceVec
 import app.memoria.data.Person
 import app.memoria.data.PhotosRepository
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
 import app.memoria.data.trash
 import app.memoria.ml.Models
 import app.memoria.ui.categories.CategoryRow
 import app.memoria.ui.common.MotionSpec
+import app.memoria.ui.common.Thumb
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.places.PlaceRow
 

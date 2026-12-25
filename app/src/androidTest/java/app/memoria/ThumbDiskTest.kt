@@ -11,13 +11,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.photosByIds
 import app.memoria.data.readThumb
 import app.memoria.data.thumbFile
 import app.memoria.data.thumbKey
 import app.memoria.data.thumbs
+import app.memoria.ui.common.Thumb
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals

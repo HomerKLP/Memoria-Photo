@@ -17,7 +17,6 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoClusterRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
@@ -41,6 +40,7 @@ import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.common.MenuItem
 import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.common.Thumb
 import app.memoria.ui.library.CoverTile
 import app.memoria.ui.library.LibraryContent
 import app.memoria.ui.library.LibraryUiState

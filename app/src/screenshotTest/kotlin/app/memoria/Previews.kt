@@ -34,7 +34,6 @@ import app.memoria.data.PeopleData
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
@@ -58,6 +57,7 @@ import app.memoria.ui.common.Note
 import app.memoria.ui.common.SelectBar
 import app.memoria.ui.common.Tabs
 import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.common.Thumb
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.filterItems
 import app.memoria.ui.common.monthHeadingHeight

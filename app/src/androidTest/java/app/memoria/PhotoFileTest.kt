@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.VaultKeys
 import app.memoria.data.VaultStore
@@ -19,8 +18,9 @@ import app.memoria.data.thumbKey
 import app.memoria.data.thumbs
 import app.memoria.data.uprightCorners
 import app.memoria.data.vaultKeys
+import app.memoria.data.viewerPhoto
 import app.memoria.ml.loadPhoto
-import app.memoria.ui.viewer.viewerPhoto
+import app.memoria.ui.common.Thumb
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

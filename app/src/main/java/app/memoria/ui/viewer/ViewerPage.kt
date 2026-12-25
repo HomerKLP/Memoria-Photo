@@ -1,9 +1,7 @@
 package app.memoria.ui.viewer
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.media.MediaMetadataRetriever
 import android.view.TextureView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -67,15 +65,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.exoplayer.ExoPlayer
 import app.memoria.AppLog
 import app.memoria.data.Tile
-import app.memoria.data.Vault
-import app.memoria.data.VaultMediaSource
-import app.memoria.data.VaultStore
 import app.memoria.data.motion
 import app.memoria.data.thumbKey
 import app.memoria.data.thumbs
-import app.memoria.data.vaultKeys
-import app.memoria.ml.plainSource
-import app.memoria.ml.turnedBy
+import app.memoria.data.videoPoster
+import app.memoria.data.viewerPhoto
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.onViewer
 import app.memoria.ui.common.viewerBg
@@ -106,40 +100,6 @@ internal fun fitOf(aspect: Float, box: IntSize): Size {
 
 private fun fitSize(bitmap: Bitmap?, box: IntSize): Size =
     if (bitmap == null) Size(0f, 0f) else fitSize(bitmap.width, bitmap.height, box.width, box.height)
-
-/** The photo's halving step for the viewer: the short side stays at least the [screen]'s, the long side within the 4096 px GPU limit. */
-internal fun viewerSample(w: Int, h: Int, screen: Int): Int {
-    var s = 1
-    while (minOf(w, h) / (s * 2) >= screen || maxOf(w, h) / s > 4096) s *= 2
-    return s
-}
-
-/**
- * The photo at about screen size, as a hardware bitmap so it uploads here, not on the render thread mid-animation.
- * Halving lets the JPEG decoder skip work; the old exact 2560 px decoded a 12 MP photo whole (250 ms).
- */
-internal fun viewerPhoto(context: Context, tile: Tile): Bitmap {
-    if (tile.vault) return VaultStore.photo(context, tile.id) ?: error("no locked photo for ${tile.id}")
-    val (source, turn) = plainSource(context.contentResolver, tile.uri)
-    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val screen = context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
-        decoder.setTargetSampleSize(viewerSample(info.size.width, info.size.height, screen))
-    }.turnedBy(turn)
-}
-
-/**
- * A sharp first frame of the video: the poster the player starts over. The first, not "any" (-1), which may be
- * another frame, so the picture does not change when playback takes over.
- */
-internal fun videoPoster(context: Context, tile: Tile, box: Int = 1440): Bitmap? = runCatching {
-    MediaMetadataRetriever().use {
-        if (tile.vault) {
-            val keys = vaultKeys ?: error("the locked folder is locked")
-            it.setDataSource(VaultMediaSource(Vault.open(VaultStore.file(context, -tile.id), keys)))
-        } else it.setDataSource(context, tile.uri)
-        it.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, box, box)
-    }
-}.getOrNull()
 
 /**
  * Pan that keeps the [focus] point (double tap, or the pinch's finger center) in place while zooming

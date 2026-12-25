@@ -56,9 +56,10 @@ import app.memoria.R
 import app.memoria.data.FaceVec
 import app.memoria.data.LibraryData
 import app.memoria.data.Person
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
+import app.memoria.data.count
 import app.memoria.data.peopleSaved
+import app.memoria.ui.common.Thumb
 import app.memoria.ui.library.PeopleRow
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.people.Chip
@@ -92,8 +93,6 @@ fun match(query: String, hit: Hit): Pair<Int, String>? {
     val word = hit.words.firstOrNull { wordStart(query, it) >= 0 } ?: return null
     return -1 to "$word · ${hit.note}"
 }
-
-fun count(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
 /** The year and month hits of [dates], newest first, for the Photos tab: a month's key is its header key, so a month opens the tab right there. */
 fun dateHits(dates: List<Long>, zone: ZoneId): List<Hit> {

@@ -50,8 +50,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Album
 import app.memoria.data.MoveTarget
-import app.memoria.data.Thumb
 import app.memoria.data.Tile
+import app.memoria.ui.common.Thumb
 import app.memoria.ui.common.moveQuestion
 import app.memoria.ui.common.rememberMediaConfirm
 

@@ -37,13 +37,13 @@ import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
 import app.memoria.data.Tag
+import app.memoria.data.faceBitmaps
 import app.memoria.data.libraryData
 import app.memoria.data.peopleSaved
 import app.memoria.data.photosByIds
 import app.memoria.data.saveItemOrder
 import app.memoria.ml.Tagger
 import app.memoria.ui.common.MemoriaTheme
-import app.memoria.ui.people.faceBitmaps
 import app.memoria.data.PhotosRepository
 import java.io.ByteArrayOutputStream
 import java.io.File

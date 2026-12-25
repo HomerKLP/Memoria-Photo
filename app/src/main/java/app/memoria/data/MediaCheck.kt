@@ -15,9 +15,6 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import app.memoria.ml.loadPhoto
-import app.memoria.ui.viewer.videoAspectOf
-import app.memoria.ui.viewer.videoPoster
-import app.memoria.ui.viewer.viewerPhoto
 import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers

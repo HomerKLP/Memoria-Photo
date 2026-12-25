@@ -16,8 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import app.memoria.ml.blankHeicTurn
 import app.memoria.ml.turnedBy
-import app.memoria.ui.people.faceBitmaps
-import app.memoria.ui.viewer.viewerSample
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream

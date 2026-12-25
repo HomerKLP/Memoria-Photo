@@ -23,13 +23,13 @@ import app.memoria.data.Vault
 import app.memoria.data.VaultItem
 import app.memoria.data.VaultKeys
 import app.memoria.data.VaultStore
+import app.memoria.data.faceBitmaps
 import app.memoria.data.photosByIds
 import app.memoria.data.thumbFile
 import app.memoria.data.thumbKey
 import app.memoria.data.thumbs
 import app.memoria.data.vaultKeys
 import app.memoria.data.writeThumb
-import app.memoria.ui.people.faceBitmaps
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.runBlocking

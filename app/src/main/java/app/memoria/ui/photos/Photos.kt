@@ -9,7 +9,6 @@ import app.memoria.R
 import app.memoria.data.Header
 import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
-import app.memoria.data.TileImage
 import app.memoria.data.TimelineItem
 import app.memoria.data.findActivity
 import app.memoria.data.group
@@ -21,6 +20,7 @@ import app.memoria.ui.common.Menu
 import app.memoria.ui.common.MonthHeading
 import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.MotionSpec
+import app.memoria.ui.common.TileImage
 import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.common.rememberMediaAsk
 import kotlin.math.roundToInt

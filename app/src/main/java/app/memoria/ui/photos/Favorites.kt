@@ -33,13 +33,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Tile
-import app.memoria.data.TileImage
 import app.memoria.data.TimelineItem
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.MonthHeading
 import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
+import app.memoria.ui.common.TileImage
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.monthHeadingHeight
 import java.time.Instant

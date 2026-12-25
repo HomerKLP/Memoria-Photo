@@ -1,9 +1,9 @@
 package app.memoria
 
+import app.memoria.data.viewerSample
 import app.memoria.ui.viewer.clampPan
 import app.memoria.ui.viewer.fitSize
 import app.memoria.ui.viewer.photoMotion
-import app.memoria.ui.viewer.viewerSample
 import app.memoria.ui.viewer.zoomToFocusPan
 import org.junit.Assert.assertEquals
 import org.junit.Test

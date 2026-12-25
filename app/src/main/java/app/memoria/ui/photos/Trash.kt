@@ -42,17 +42,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
-import app.memoria.data.TileImage
 import app.memoria.data.Trashed
+import app.memoria.data.count
 import app.memoria.data.trash
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Note
+import app.memoria.ui.common.TileImage
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.deleteQuestion
 import app.memoria.ui.common.rememberMediaConfirm
 import app.memoria.ui.common.restoreQuestion
-import app.memoria.ui.search.count
 
 /**
  * The phone's own trash (MediaStore, 30 days). Restore and Delete go through Android's own

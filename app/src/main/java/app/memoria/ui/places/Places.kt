@@ -39,7 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Place
 import app.memoria.data.Tile
-import app.memoria.data.TileImage
 import app.memoria.data.peopleSaved
 import app.memoria.data.photosAndVideos
 import app.memoria.ui.common.EmptyState
@@ -51,6 +50,7 @@ import app.memoria.ui.common.MonthHeading
 import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
+import app.memoria.ui.common.TileImage
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.filterItems
 import app.memoria.ui.common.keeps

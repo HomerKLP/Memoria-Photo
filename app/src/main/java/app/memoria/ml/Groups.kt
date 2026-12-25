@@ -6,7 +6,6 @@ import app.memoria.data.FaceVec
 import app.memoria.data.MergeRow
 import app.memoria.data.Person
 import app.memoria.data.PhotoKind
-import app.memoria.ui.search.count
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
