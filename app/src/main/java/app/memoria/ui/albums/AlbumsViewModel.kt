@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import app.memoria.data.Album
 import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
+import app.memoria.data.MoveTarget
+import app.memoria.data.TileAlbum
 import app.memoria.data.Videos
 import app.memoria.data.albumNames
+import app.memoria.data.albumOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,5 +85,19 @@ class VideosViewModel(app: Application) : AndroidViewModel(app) {
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch { gone = LibraryRepository.loadVideos(getApplication()).all.isEmpty() }
+    }
+}
+
+/** The Move to album sheet for a photo and the ones picked with it. */
+class MoveViewModel(app: Application, private val photo: Long) : AndroidViewModel(app) {
+    var current by mutableStateOf<TileAlbum?>(null) // the photo's album now
+        private set
+    val targets: StateFlow<List<MoveTarget>?> get() = LibraryRepository.targets
+
+    fun load() {
+        viewModelScope.launch {
+            current = withContext(Dispatchers.IO) { albumOf(getApplication(), photo) }
+            LibraryRepository.loadTargets(getApplication(), current?.id ?: -1L)
+        }
     }
 }

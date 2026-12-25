@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
 import app.memoria.AppLog
 import app.memoria.R
@@ -21,29 +24,29 @@ import app.memoria.data.withClips
 import app.memoria.data.writeFavorite
 import app.memoria.ui.vault.VaultJob
 import app.memoria.ui.vault.countWord
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The ViewModels of one opening of the viewer. The viewer is an overlay, not a screen in the stack, so Navigation 3 gives it no
+ * lifetime of its own. This sits in the activity's store: an activity made again finds them, and [Viewer] clears them on close.
+ */
+class ViewerModels : ViewModel(), ViewModelStoreOwner {
+    override val viewModelStore = ViewModelStore()
+    override fun onCleared() = viewModelStore.clear()
+}
 
 /** The viewer's photo list and file actions. An action that needs Android's dialog returns what to ask. */
-class ViewerViewModel(app: Application) : AndroidViewModel(app) {
+class ViewerViewModel(app: Application, tiles: List<Tile>) : AndroidViewModel(app) {
     private val context get() = getApplication<Application>()
-    private var session = 0L
-    var list by mutableStateOf(emptyList<Tile>()) // shrinks when a photo goes to the trash
+    var list by mutableStateOf(tiles) // shrinks when a photo goes to the trash
         private set
     var movingOut by mutableStateOf<VaultJob?>(null) // a locked item on its way back to the gallery
         private set
     // Our override wins over the timeline, MediaStore is the source of truth on the next open
     private val favorites = mutableStateMapOf<Long, Boolean>()
     private var pending: ((Boolean) -> Unit)? = null // what to do when Android answers; one dialog at a time
-
-    /** The model outlives the viewer: a new [session] starts fresh, the same one (activity made again) keeps its state. */
-    fun open(session: Long, tiles: List<Tile>) {
-        if (session == this.session) return
-        this.session = session
-        list = tiles
-        favorites.clear()
-        pending = null
-        movingOut = null
-    }
 
     fun answered(ok: Boolean) {
         pending?.invoke(ok)
@@ -57,11 +60,14 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
         PhotosRepository.edits.value++
     }
 
-    /** Move out of the locked folder; it goes on if the viewer closes. */
+    // Move out and delete go on if the viewer closes, and the gallery still learns of them
+    private fun finish(block: suspend () -> Unit) { viewModelScope.launch { withContext(NonCancellable) { block() } } }
+
+    /** Move out of the locked folder. */
     fun moveOut(tile: Tile) {
         val job = VaultJob("Moving ${countWord(1, if (tile.duration != null) 1 else 0)} out", R.drawable.ic_upload)
         movingOut = job
-        viewModelScope.launch {
+        finish {
             val item = VaultStore.item(context, tile.id)
             val done = if (item == null) 0 else runCatching {
                 VaultStore.moveOut(context, listOf(item), progress = { d, t -> job.done = d; job.total = t }, cancelled = { job.cancelled })
@@ -77,8 +83,8 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteLocked(id: Long) {
-        viewModelScope.launch {
-            val item = VaultStore.item(context, id) ?: return@launch
+        finish {
+            val item = VaultStore.item(context, id) ?: return@finish
             runCatching { VaultStore.delete(context, listOf(item)) }.onFailure { AppLog.w("vault: delete failed", it) }
             gone(id)
         }

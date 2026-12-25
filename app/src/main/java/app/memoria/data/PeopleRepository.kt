@@ -93,6 +93,17 @@ object PeopleRepository {
         peopleDataOf(dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty()) }).people
     }
 
+    /** Every person for the viewer's fix sheets: the named first, then most photos first. */
+    suspend fun namedFirst(context: Context): List<Person> = withContext(Dispatchers.IO) {
+        val dao = Db.get(context).index()
+        val byPerson = dao.taggedFaces().groupBy { it.personId }
+        dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
+            .sortedWith(compareBy({ it.name.isNullOrBlank() }, { -it.photos }))
+    }
+
+    /** A fix from the viewer. The Person or Pet screen under it reloads too, and closes if its last face left. */
+    suspend fun fix(context: Context, block: suspend (Db) -> Unit) = write(context) { block(it); peopleSaved.value++ }
+
     /** [face] is [person], and so are its look-alikes [twins]. */
     suspend fun confirm(context: Context, face: FaceVec, person: Person, twins: List<FaceVec>) =
         write(context, { d -> d.answered(twins.associate { it.id to it.withNearSure(true) } + (face.id to face.withYes())) }) { db ->

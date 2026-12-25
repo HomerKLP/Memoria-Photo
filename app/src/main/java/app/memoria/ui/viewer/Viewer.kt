@@ -2,6 +2,7 @@ package app.memoria.ui.viewer
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -10,7 +11,6 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -44,7 +44,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -64,12 +63,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -220,10 +221,10 @@ fun Viewer(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // The model lives as long as the activity, so each opening of the viewer is its own session
-    val owner = LocalView.current.context as ComponentActivity
-    val session = rememberSaveable { System.nanoTime() }
-    val model = remember { ViewModelProvider(owner)[ViewerViewModel::class.java].apply { open(session, tiles) } }
+    val owner = LocalView.current.context as Activity
+    val models = viewModel { ViewerModels() }
+    DisposableEffect(owner) { onDispose { if (!owner.isChangingConfigurations) models.viewModelStore.clear() } }
+    val model = viewModel(models) { ViewerViewModel(context.applicationContext as Application, tiles) }
     val list by model::list
     if (list.isEmpty()) { // the app was restarted while the viewer was open, or the last photo was trashed
         LaunchedEffect(Unit) { onBack() }
@@ -649,7 +650,7 @@ fun Viewer(
                     .pointerInput(Unit) {}, // a tap on the panel's empty space must not reach the photo under it
             ) {
                 DetailsPanel(
-                    tile,
+                    tile, viewModel(models, "details${tile.id}") { DetailsViewModel(context.applicationContext as Application, tile) },
                     Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
                         .onSizeChanged { listH = it.height.toFloat() }
                         .graphicsLayer { translationY = -listY.value },
@@ -674,5 +675,7 @@ fun Viewer(
         },
         dismissButton = { TextButton({ vaultAsking = false }) { Text("Cancel") } },
     )
-    if (moving) MoveToAlbumSheet(listOf(tile), onDismiss = { moving = false }, onMove = { path -> moving = false; ask(model.move(tile.id, path, showInAlbum)) })
+    if (moving) CompositionLocalProvider(LocalViewModelStoreOwner provides models) {
+        MoveToAlbumSheet(listOf(tile), onDismiss = { moving = false }, onMove = { path -> moving = false; ask(model.move(tile.id, path, showInAlbum)) })
+    }
 }

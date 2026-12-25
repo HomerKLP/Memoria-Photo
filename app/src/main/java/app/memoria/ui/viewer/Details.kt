@@ -2,7 +2,6 @@ package app.memoria.ui.viewer
 
 import android.content.ContentUris
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import androidx.exifinterface.media.ExifInterface
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaExtractor
@@ -33,34 +32,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.memoria.AppLog
 import app.memoria.R
-import app.memoria.data.Db
 import app.memoria.data.FaceVec
 import app.memoria.data.ObjectBoxRow
-import app.memoria.data.Person
 import app.memoria.data.PhotoRow
 import app.memoria.data.Tag
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
-import app.memoria.data.moveFace
-import app.memoria.data.newPerson
-import app.memoria.data.peopleSaved
-import app.memoria.data.personOf
-import app.memoria.data.removeTag
 import app.memoria.ml.CAT
 import app.memoria.ml.DOG
 import app.memoria.ml.PERSON
@@ -68,10 +54,6 @@ import app.memoria.ui.common.onViewer
 import app.memoria.ui.people.FaceImage
 import app.memoria.ui.people.NamePersonSheet
 import app.memoria.ui.people.WhoIsThisSheet
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -340,67 +322,21 @@ internal fun zoneLabel(offset: ZoneOffset): String {
  * A face of a named person or of no one opens Who is this?; a face of an unnamed person ("Add name") names that person. Pets the same way.
  */
 @Composable
-fun DetailsPanel(tile: Tile, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val db = remember { Db.get(context) }
-    var info by remember(tile.id) { mutableStateOf<PhotoInfo?>(null) }
-    var faces by remember(tile.id) { mutableStateOf(emptyList<FaceVec>()) }
-    var names by remember(tile.id) { mutableStateOf(emptyMap<Long, String?>()) }
-    var fixing by remember(tile.id) { mutableStateOf<FaceVec?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    val debuggable = remember { context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
-    var debug by remember(tile.id) { mutableStateOf<List<Pair<String, String>>?>(null) }
-    LaunchedEffect(tile.id, reload) {
-        var row: PhotoRow? = null
-        withContext(Dispatchers.IO) {
-            val dao = db.index()
-            row = dao.photoRow(tile.id)
-            // the town the index saved; parsing the 139k-town list here stalled the first open. Not indexed: no Place.
-            val info = runCatching { loadInfo(context, tile, row?.town) }.onFailure { AppLog.w("details: info of ${tile.id} failed", it) }.getOrNull()
-            // only this photo's faces and the people's names: no whole-library read
-            // people left to right, like the photo, then pets
-            val photoFaces = if (tile.duration != null) emptyList() else dao.viewerFaces(tile.id).sortedWith(compareBy({ it.pet }, { it.box[0] }))
-            val names = if (photoFaces.isEmpty()) emptyMap() else dao.people().associate { it.id to it.name }
-            Triple(info, photoFaces, names)
-        }.let { (i, f, n) -> info = i; faces = f; names = n }
-        if (debuggable) debug = withContext(Dispatchers.IO) {
-            val dao = db.index()
-            val tags = Tag.load(context)
-            debugRows(
-                tile.id, info, row, faces, dao.vectorBytes(tile.id), dao.tagsOf(tile.id, Tag.stamp),
-                tags.associate { it.id to it.name }, dao.boxesOf(tile.id),
-            )
-        }
-    }
-    // every saved person with their faces, read only when a face is tapped: the fix sheets list them
-    var people by remember(tile.id, fixing) { mutableStateOf<List<Person>?>(null) }
-    LaunchedEffect(fixing) {
-        if (fixing == null) return@LaunchedEffect
-        people = withContext(Dispatchers.IO) {
-            val dao = db.index()
-            val byPerson = dao.taggedFaces().groupBy { it.personId }
-            dao.people().mapNotNull { p -> personOf(p, byPerson[p.id].orEmpty().map { it.toVec() }) }
-                .sortedWith(compareBy({ it.name.isNullOrBlank() }, { -it.photos }))
-        }
-    }
-    // closes the sheet at once, then writes and reloads the row; NonCancellable, so closing the viewer right after keeps the write.
-    // peopleSaved: the Person or Pet screen under the viewer reloads too, and closes if its last face left.
-    val fix: (suspend () -> Unit) -> Unit = { write -> fixing = null; scope.launch { withContext(Dispatchers.IO + NonCancellable) { write(); peopleSaved.value++ }; reload++ } }
-    val all = people
-    if (all != null) fixing?.let { f ->
+fun DetailsPanel(tile: Tile, model: DetailsViewModel, modifier: Modifier = Modifier) {
+    LaunchedEffect(model) { model.load() }
+    val all = model.people
+    if (all != null) model.fixing?.let { f ->
         val p = all.firstOrNull { it.id == f.personId }
-        if (p != null && p.name.isNullOrBlank()) NamePersonSheet(p, onDismiss = { fixing = null }) { name ->
-            fix { db.index().setName(p.id, name.trim().ifEmpty { null }); AppLog.i("people: ${if (name.isBlank()) "cleared the name of" else "named"} person ${p.id}") }
-        } else WhoIsThisSheet(
+        if (p != null && p.name.isNullOrBlank()) NamePersonSheet(p, onDismiss = model::cancelFix) { model.name(p, it) }
+        else WhoIsThisSheet(
             f, p, all,
-            onDismiss = { fixing = null },
-            onPick = { to -> fix { moveFace(db, f, p, to); AppLog.i("people: moved face ${f.id} from ${p?.id} to ${to.id}") } },
-            onRemove = p?.let { { fix { removeTag(db, f, it); AppLog.i("people: removed face ${f.id} from ${it.id}") } } },
-        ) { name -> fix { val id = newPerson(db, f, p, name); AppLog.i("people: face ${f.id} became new person $id") } }
+            onDismiss = model::cancelFix,
+            onPick = { model.move(f, p, it) },
+            onRemove = p?.let { { model.remove(f, it) } },
+        ) { model.startPerson(f, p, it) }
     }
     // "…" rows hold the space while the debug rows load, so nothing moves when they fill in
-    DetailsContent(tile, info, faces, names, modifier = modifier, onFixFace = { fixing = it }, debug = if (debuggable) debug ?: List(5) { "…" to "…" } else null)
+    DetailsContent(tile, model.info, model.faces, model.names, modifier = modifier, onFixFace = model::fix, debug = if (model.debuggable) model.debug ?: List(5) { "…" to "…" } else null)
 }
 
 /** The panel's body, split from the load so previews and layout tests can render it. Light text for the viewer's black. */

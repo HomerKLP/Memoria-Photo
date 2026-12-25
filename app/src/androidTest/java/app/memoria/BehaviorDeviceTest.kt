@@ -4,13 +4,11 @@ import android.net.Uri
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,7 +19,6 @@ import app.memoria.data.VaultKeys
 import app.memoria.data.VaultStore
 import app.memoria.data.trash
 import app.memoria.data.vaultKeys
-import app.memoria.ui.common.CloseWhenEmpty
 import app.memoria.ui.common.MemoriaTheme
 import app.memoria.ui.common.rememberMediaAsk
 import app.memoria.ui.common.rememberMediaConfirm
@@ -256,20 +253,6 @@ class BehaviorDeviceTest {
             VaultStore.shareDir(context).deleteRecursively()
             vaultKeys = null
         }
-    }
-
-    @Test fun closeWhenEmpty_firesOnlyAfterALoadFindsNothing() {
-        var value by mutableStateOf<Any?>(null)
-        var closes = 0
-        rule.setContent {
-            val v = value
-            MemoriaTheme { Surface { CloseWhenEmpty(v, v is Collection<*> && v.isEmpty()) { closes++ } } }
-        }
-
-        rule.runOnIdle { assertEquals(0, closes) } // still loading: nothing closes
-        rule.runOnIdle { value = emptyList<Int>() }
-        rule.waitUntil(5_000) { closes == 1 }
-        assertEquals(1, closes)
     }
 
     // --- Media management (mockup "Media management") ------------------------------------------

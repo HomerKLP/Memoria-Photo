@@ -142,6 +142,14 @@ object LibraryRepository {
     suspend fun loadVideos(context: Context): Videos =
         videosIn(context, loadAlbums(context)).also { videos.value = it.takeIf { v -> v.all.isNotEmpty() } }
 
+    /** The folders the Move to album sheet lists, kept so it opens on the last ones. */
+    val targets = MutableStateFlow<List<MoveTarget>?>(null)
+
+    /** Every folder but [except], the one the photos are in. */
+    suspend fun loadTargets(context: Context, except: Long) {
+        targets.value = withContext(Dispatchers.IO) { moveTargets(context, except) }
+    }
+
     /** The next screen shows the change on its first frame, before any load. */
     fun change(transform: (LibraryData) -> LibraryData) {
         asked = null // a load still running read the data from before this change, so it must not write

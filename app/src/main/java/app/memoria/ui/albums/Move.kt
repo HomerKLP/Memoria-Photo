@@ -1,5 +1,6 @@
 package app.memoria.ui.albums
 
+import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,9 +29,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,19 +46,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Album
 import app.memoria.data.MoveTarget
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
-import app.memoria.data.TileAlbum
-import app.memoria.data.albumOf
-import app.memoria.data.moveTargets
-import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.moveQuestion
 import app.memoria.ui.common.rememberMediaConfirm
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * "Move to album" sheet from the mockup (Viewer, More > Move to album). The body is split out so the
@@ -180,15 +177,17 @@ fun MoveToAlbumSheet(photos: List<Tile>, onDismiss: () -> Unit, onMove: (String)
     val photo = photos.first() // the head shows the first; all come from its album (viewer, album select)
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val mediaConfirm = rememberMediaConfirm()
-    val current by produceState<TileAlbum?>(null, photo.id) { value = withContext(Dispatchers.IO) { albumOf(context, photo.id) } }
-    val targets by cachedProduceState("moveTo", current?.id) { withContext(Dispatchers.IO) { moveTargets(context, current?.id ?: -1L) } }
+    val model = viewModel(key = "move${photo.id}") { MoveViewModel(context.applicationContext as Application, photo.id) }
+    LaunchedEffect(model) { model.load() }
+    val album = model.current?.name ?: "Other"
+    val targets by model.targets.collectAsState()
     var naming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
         MoveToAlbumContent(
-            photo, current?.name ?: "Other", targets, naming, name, { name = it }, onDismiss,
+            photo, album, targets, naming, name, { name = it }, onDismiss,
             onNewAlbum = { naming = true },
-            onMove = { t -> mediaConfirm(moveQuestion(photos, current?.name ?: "Other", t.name)) { onMove(t.path) } },
+            onMove = { t -> mediaConfirm(moveQuestion(photos, album, t.name)) { onMove(t.path) } },
             onMoveNew = { onMove("Pictures/${it.trim()}/") }, // its Move button is the answer, like New album's Move here
             taken = targets?.any { it.name.equals(name.trim(), ignoreCase = true) } == true,
         )
