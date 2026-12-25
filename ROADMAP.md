@@ -16,8 +16,8 @@
    1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
    2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
    3. One screen at a time to ViewModel + repository. Done: People, Library, Help recognize, Albums (with Videos),
-      Places, Categories, Search, Photos (with Favorites, Trash, Similar photos, select mode and New album's picker), a person's page, Settings. Next: the Locked
-      folder, and the viewer's Details panel and Move to album sheet. Pattern to copy: `ui/places/PlacesViewModel.kt`.
+      Places, Categories, Search, Photos (with Favorites, Trash, Similar photos, select mode and New album's picker), a person's page, Settings, the
+      Locked folder. Next: the viewer's Details panel and Move to album sheet. Pattern to copy: `ui/places/PlacesViewModel.kt`.
    4. `ViewerViewModel` drops its "session" number: each opening of the viewer gets its own ViewModel lifetime, also in
       `ViewActivity`. An activity made again must still keep the viewer's list and pending answer.
    5. Regenerate the baseline profile on the emulator (the file is from 2026-10-23), then check cold start with

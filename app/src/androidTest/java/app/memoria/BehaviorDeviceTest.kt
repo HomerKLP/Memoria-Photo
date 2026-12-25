@@ -48,8 +48,8 @@ class BehaviorDeviceTest {
 
     private fun videoTile(id: Long) = Tile(id, Uri.parse("content://media/external/video/media/$id"), 0L, 42_000L)
 
-    // Android's delete confirm answered after the app was made again (dark mode, font size): the keys must go anyway
-    @Test fun lock_answeredAfterRestart_dropsTheKeys() {
+    // Android's delete confirm refused after the app was made again (dark mode, font size): no copy stays and the keys go
+    @Test fun lock_refusedAfterRestart_takesTheCopiesOut_andDropsTheKeys() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         context.getSharedPreferences("vault", 0).edit().putBoolean("introSeen", true).commit()
         VaultStore.dir(context).run { deleteRecursively(); mkdirs() }
@@ -87,8 +87,8 @@ class BehaviorDeviceTest {
             rule.waitUntil(5_000) { asked != null }
             restore.emulateSavedInstanceStateRestore()
             rule.runOnIdle { registry.dispatchResult(asked!!, android.app.Activity.RESULT_CANCELED, android.content.Intent()) }
-            rule.waitForIdle()
-            assertNull(vaultKeys)
+            rule.waitUntil(5_000) { vaultKeys == null }
+            assertEquals(emptyList<String>(), VaultStore.dir(context).list()!!.filter { it.startsWith("f") || it.startsWith("t") })
         } finally {
             context.contentResolver.delete(uri, null, null)
             VaultStore.dir(context).deleteRecursively()

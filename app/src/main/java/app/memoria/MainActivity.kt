@@ -308,7 +308,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     val selectedTiles = { selection.tiles.values.toList() }
     val open: (List<Tile>, Tile) -> Unit = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = false; viewVault = false }
     // Lock from the viewer: it closes on the grid, which is already without the photo
-    val lockOne = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); viewing = null }
+    val lockOne = rememberVaultLock("viewer") { viewing = null }
     // The viewer sits on top of the screen, so the grid stays under it: the photo grows out of its tile
     // and shrinks back in. The screen under is hidden from TalkBack while the viewer is open.
     // A screen opened from a tab sits on top of it too, so the tab stays composed and back only slides the

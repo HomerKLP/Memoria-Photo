@@ -79,7 +79,7 @@ fun rememberPick(): Pick {
     val changes by PhotosRepository.edits.collectAsState()
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.answered(it.resultCode == Activity.RESULT_OK) }
     LaunchedEffect(model.request) { model.request?.let { ask.launch(IntentSenderRequest.Builder(it.intentSender).build()); model.asked() } }
-    val lockTiles = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); model.done() }
+    val lockTiles = rememberVaultLock(onLocked = model::done)
     val mediaConfirm = rememberMediaConfirm()
     return Pick(
         model.ids, model.size, changes, set = model::select,

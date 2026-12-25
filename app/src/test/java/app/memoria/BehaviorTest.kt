@@ -162,6 +162,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ui.vault.VaultLockViewModel
 
 /**
  * Behavior, not layout: a tap runs the right callback, a field updates, a button turns on. The
@@ -1030,6 +1031,13 @@ class BehaviorTest {
 
         rule.onNodeWithText("Lock it").performClick()
         rule.onNodeWithText("Lock 1 photo?").assertIsDisplayed()
+    }
+
+    // Android ended the app while it asked: nothing left to finish, but the keys must not stay
+    @Test fun lock_answeredWithNothingPending_dropsTheKeys() {
+        vaultKeys = VaultKeys(VaultKeys.random())
+        VaultLockViewModel(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as android.app.Application).answered(false)
+        assertNull(vaultKeys)
     }
 
     // Back to an open folder after the app was away: blank until the list is read, never "Nothing locked yet" first
