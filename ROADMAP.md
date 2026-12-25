@@ -3,22 +3,8 @@
 ## Open, most important first
 
 1. **Video compression.** No visible loss, not lossless. HEVC re-encode with Media3 Transformer and the hardware encoder: keep resolution and frame rate, lower the bitrate within a safe range. Keep date, GPS and rotation. Keep the original until the user approves the result (a preview with the size saved). Skip videos that are already small. Later: auto mode, compress new videos at night while charging (opt-in), AV1 where a hardware encoder exists.
-2. **Move to Android's standard architecture** (Google's app architecture guide), with no behavior change:
-   - **Screen** (Compose) only draws and reports taps.
-   - **ViewModel**, one per screen: screen state and actions.
-   - **Repository**: reads and writes data, lives as long as the app (`PeopleRepository`, `LibraryRepository`).
-     Use cases only for logic several ViewModels share.
-   - **Navigation 3** shows the open screens and gives each ViewModel its screen's lifetime.
-   - **Folders by feature**: `ui/<feature>/`, `ui/common/`, `data/`, `ml/`. `MainActivity`, `ViewActivity`, `AppLog`, `Updates` and the workers
-     stay in `app.memoria`: the manifest, WorkManager and the phone's "open with" choice know them by name.
-
-   Order, one step per commit:
-   1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
-   2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
-   3. One screen at a time to ViewModel + repository: done 2026-12-25. Pattern to copy: `ui/places/PlacesViewModel.kt`.
-   4. Each opening of the viewer has its own ViewModels (`ViewerModels`), also in `ViewActivity`: done 2026-12-25.
-   5. Baseline profile regenerated on the emulator: done 2026-12-25. Open: `make release`, then check cold start with `make perf`,
-      before the next published release.
+2. **Check the release build after the architecture move** (done 2026-12-25): `make release`, then cold start with `make perf`, before the next
+   published release.
 3. **Free text search** ("beach at sunset") with an on-device CLIP-style model (SigLIP2's text side; English and Russian).
 4. **Media file matrix**: one tiny made-up file for every kind of photo and video a phone library can hold, each run through the app's real code on the emulator, so a format bug shows up without the phone. Kinds, checks and tools: `docs/media-matrix.md`.
 5. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
