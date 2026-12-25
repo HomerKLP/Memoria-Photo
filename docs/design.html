@@ -292,6 +292,42 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .place.new { background: var(--accent-soft); color: var(--fg); text-shadow: none; }
 .place.new svg.i { margin: auto; color: var(--accent); }
 
+/* Places redesign proposal: kind badge, cover hero, list rows */
+.place { position: relative; }
+.kind { position: absolute; top: 8px; left: 8px; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .35); color: #fff; display: grid; place-items: center; }
+.kind svg.i { width: 14px; height: 14px; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
+.place .swap { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 10px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; font-style: normal; }
+.hero { padding: 0 16px; }
+.hero .place { padding: 12px; }
+.plist { display: grid; gap: 8px; padding: 0 16px 24px; }
+.prow { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--surface); }
+.prow .shot { width: 56px; height: 56px; flex: none; border-radius: 12px; }
+.prow .meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.prow b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow .meta span { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.prow .meta svg.i { width: 14px; height: 14px; color: var(--accent); }
+.prow > svg.i { width: 24px; height: 24px; color: var(--muted); }
+
+/* Place page proposals: cover hero with kind badge, stamp and flag, postcard */
+.phero { position: relative; height: 190px; margin: 0 16px 4px; border-radius: 16px; overflow: hidden; background-size: cover; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.phero > * { position: relative; z-index: 1; }
+.phero b { font: 700 28px/1.2 var(--display); }
+.phero > span:last-child { font-size: 13px; font-weight: 500; opacity: .9; }
+.phero .kind { position: absolute; top: 12px; left: 12px; width: 32px; height: 32px; }
+.phero .kind svg.i { width: 18px; height: 18px; }
+.flag { position: absolute; top: 12px; left: 12px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; text-shadow: none; }
+.flag svg.i { width: 14px; height: 14px; }
+.phero .flag { left: auto; right: 12px; }
+.stamp { position: absolute; top: 12px; left: 12px; z-index: 1; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .45); display: grid; place-items: center; }
+.stamp svg.i { width: 24px; height: 24px; }
+.postcard { position: relative; height: 168px; margin: 0 16px 4px; border-radius: 16px; background: var(--accent-soft); color: var(--fg); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+.postcard > * { position: relative; z-index: 1; }
+.postcard .art { position: absolute; right: -14px; top: -10px; width: 190px; height: 190px; color: var(--accent); opacity: .28; stroke-width: 1.2; }
+.postcard b { font: 700 28px/1.2 var(--display); }
+.postcard > span:last-child { font-size: 13px; font-weight: 500; color: var(--muted); }
+.postcard .flag { position: absolute; top: 12px; left: 12px; background: var(--surface); color: var(--fg); }
+
 /* Grid with fewer, bigger tiles (album, person, videos) */
 .grid.big { grid-template-columns: repeat(3, 1fr); gap: 1px; }
 .vids .month { padding-bottom: 12px; }
@@ -678,13 +714,20 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-level-years" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5"/></symbol>
   <symbol id="i-stack" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+  <symbol id="i-beach" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0M12 12v8M9 20h6"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 7l4 7 2.5-4L22 20z"/></symbol>
+  <symbol id="i-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M2 15c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V8h6v12M9 20V4h6v16M15 20v-8h6v8M1 20h22"/></symbol>
+  <symbol id="i-park" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 7 11h3l-3 5h10l-3-5h3zM12 16v5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-tower" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 7 21M12 3l5 18M9 15h6M10.5 9h3M5 21h14M8 12l-2 9M16 12l2 9"/></symbol>
 </svg>
 
 <button class="theme-btn" aria-label="Dark mockup" aria-pressed="false"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-sun"/></svg></button>
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Preparing to share: leaving the app cancels it (<a href="#locked-sharing">Preparing to share</a>).</p>
+  <p class="latest">Place page: three cover proposals plus more postcard examples (<a href="#place-new-postcard">Postcard</a>).</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2047,6 +2090,146 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="gesture"><div class="handle"></div></div>
       </div>
       <figcaption>Places, empty: no photo has a location. While locations load, three grey tiles hold the row instead.</figcaption>
+    </figure>
+    <figure id="places-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Places</b><span>12 places · 1,503 photos</span></div>
+        </div>
+        <div class="scroll">
+          <div class="chips">
+            <button class="chip on">All</button>
+            <button class="chip"><svg class="i"><use href="#i-beach"/></svg>Beach</button>
+            <button class="chip"><svg class="i"><use href="#i-mountain"/></svg>Mountains</button>
+            <button class="chip"><svg class="i"><use href="#i-water"/></svg>Water</button>
+            <button class="chip"><svg class="i"><use href="#i-city"/></svg>City</button>
+          </div>
+          <div class="head"><h3>Top place</h3><span class="hint">Your pick</span></div>
+          <div class="hero" id="places-new-hero"></div>
+          <div class="head"><h3>All places</h3><span class="hint">12</span></div>
+          <div class="plist" id="places-new-list"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Proposal, your pick: a cover hero you choose for the top, not by photo count; below, places are rows with a kind icon and label. Chips keep one kind.</figcaption>
+    </figure>
+    <figure id="place-new">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="phero" id="place-new-hero"></div>
+          <div id="place-new-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Proposal, cover badge: a city's best cover photo on top, its name and a kind icon (beach for Miami) over the fade; photos by month below.</figcaption>
+    </figure>
+    <figure id="place-new-stamp">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="phero" id="place-new-stamp-hero"></div>
+          <div id="place-new-stamp-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Proposal, stamp and flag: a big kind stamp (Eiffel Tower for Paris) on the cover and the country's flag; name and count over the fade.</figcaption>
+    </figure>
+    <figure id="place-new-postcard">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="postcard">
+            <svg class="i art" aria-hidden="true"><use href="#i-mountain"/></svg>
+            <span class="flag"><svg class="i"><use href="#i-flag"/></svg>Kazakhstan</span>
+            <b>Almaty</b><span>Mountains · 318 photos</span>
+          </div>
+          <div id="place-new-postcard-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Proposal, postcard: no photo on top; a tinted card with a large line drawing of the place's kind (mountains for Almaty), flag and name, photos below.</figcaption>
+    </figure>
+    <figure id="place-new-postcard-paris">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="postcard" id="postcard-paris"></div>
+          <div id="postcard-paris-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Postcard, Paris: Eiffel Tower drawing and the France flag on the tinted card; photos by month below.</figcaption>
+    </figure>
+    <figure id="place-new-postcard-miami">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="postcard" id="postcard-miami"></div>
+          <div id="postcard-miami-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Postcard, Miami: beach umbrella drawing and the United States flag; the same card with another kind.</figcaption>
+    </figure>
+    <figure id="place-new-postcard-nhatrang">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="postcard" id="postcard-nhatrang"></div>
+          <div id="postcard-nhatrang-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Postcard, Nha Trang: water waves drawing and the Vietnam flag; names and counts stay over the tinted card.</figcaption>
+    </figure>
+    <figure id="place-new-postcard-bangkok">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+        <div class="subbar">
+          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="title"><b>Place</b></div>
+          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+        </div>
+        <div class="scroll">
+          <div class="postcard" id="postcard-bangkok"></div>
+          <div id="postcard-bangkok-photos"></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Postcard, Bangkok: city buildings drawing and the Thailand flag; photos by month below.</figcaption>
     </figure>
   </div>
   <h3 id="page-categories">Categories</h3>
@@ -3496,6 +3679,32 @@ fill("place-grid", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "8
   .map(([n, c]) => cover(n, c)).join(""));
 fill("place-photos", [["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]
   .map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [2], [0])}</div></section>`).join(""));
+// Places redesign proposals: filled last so the photos above keep their colors.
+const kind = id => `<i class="kind"><svg class="i"><use href="#i-${id}"/></svg></i>`;
+fill("places-new-hero", `<div class="place collage lg"><div class="shots l0" aria-hidden="true">${[0, 1, 2].map(() => `<i style="background:${photo()}"></i>`).join("")}</div>${kind("beach")}<i class="swap">Change</i><b>Nha Trang Beach</b><span>64</span></div>`);
+fill("places-new-list", [["Paris", "City", "city", "842"], ["Nha Trang", "City", "city", "318"], ["Bangkok", "City", "city", "246"], ["St Kilda Beach", "Beach", "beach", "27"]]
+  .map(([n, k, id, c]) => `<div class="prow"><span class="shot" style="background:${photo()}"></span><div class="meta"><b>${n}</b><span><svg class="i"><use href="#i-${id}"/></svg>${k} · ${c} photos</span></div><svg class="i"><use href="#i-chevron"/></svg></div>`).join(""));
+// Place page proposals: cover hero, stamp and flag, postcard.
+const months = ms => ms.map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [2], [0])}</div></section>`).join("");
+const setHero = (id, inner, bg = photo()) => {
+  const el = document.getElementById(id);
+  el.innerHTML = inner;
+  el.style.background = `linear-gradient(transparent 35%, rgba(0, 0, 0, .72)), ${bg}`;
+};
+setHero("place-new-hero", `<span class="kind"><svg class="i"><use href="#i-beach"/></svg></span><b>Miami</b><span>Beach · 842 photos</span>`);
+fill("place-new-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
+setHero("place-new-stamp-hero", `<span class="stamp"><svg class="i"><use href="#i-tower"/></svg></span><span class="flag"><svg class="i"><use href="#i-flag"/></svg>France</span><b>Paris</b><span>City · 412 photos</span>`);
+fill("place-new-stamp-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
+fill("place-new-postcard-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
+const fillPostcard = (key, name, meta, icon, country) => {
+  document.getElementById("postcard-" + key).innerHTML = `<svg class="i art" aria-hidden="true"><use href="#i-${icon}"/></svg><span class="flag"><svg class="i"><use href="#i-flag"/></svg>${country}</span><b>${name}</b><span>${meta}</span>`;
+  fill("postcard-" + key + "-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
+};
+fillPostcard("paris", "Paris", "City · 412 photos", "tower", "France");
+fillPostcard("miami", "Miami", "Beach · 842 photos", "beach", "United States");
+fillPostcard("nhatrang", "Nha Trang", "Beach · 318 photos", "water", "Vietnam");
+fillPostcard("bangkok", "Bangkok", "City · 246 photos", "city", "Thailand");
+
 // Move to album: filled last so the photos above keep their colors.
 fill("move-list", [["Screenshots", "214"], ["Telegram", "96"], ["Holidays 2024", "47"], ["Instagram", "21"], ["Edits", "9"]]
   .map(([n, c]) => `<div class="pick"><span class="thumb" style="background:${photo()}"></span><b>${n}</b><span>${c}</span></div>`).join(""));
