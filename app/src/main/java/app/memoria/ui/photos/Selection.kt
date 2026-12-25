@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import app.memoria.AppLog
+import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.group
 import app.memoria.data.withClips
@@ -114,17 +115,17 @@ fun rememberPick(): Pick {
                 val fav = !picked.all { it.favorite }
                 // one MediaStore write per photo: off the main thread, a few hundred take seconds
                 val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, fav) }.isFailure } }
-                updateTiles(picked.filter { it !in foreign }.map { it.copy(favorite = fav) })
+                PhotosRepository.setFavorite((picked - foreign.toSet()).map { it.id }.toSet(), fav)
                 if (foreign.isEmpty()) { done(); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items") }
                 else confirm(MediaStore.createFavoriteRequest(context.contentResolver, foreign.map { it.uri }, fav)) {
-                    updateTiles(foreign.map { it.copy(favorite = fav) })
+                    PhotosRepository.setFavorite(foreign.map { it.id }.toSet(), fav)
                     AppLog.i("favorites: ${if (fav) "on" else "off"} for ${picked.size} items")
                 }
             }
         },
         delete = { picked ->
             if (picked.isNotEmpty()) mediaConfirm(trashQuestion(picked)) {
-                confirm(MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)) { forgetTiles(picked.map { it.id }.toSet()); AppLog.i("trash: moved ${picked.size} items") }
+                confirm(MediaStore.createTrashRequest(context.contentResolver, withClips(context, picked), true)) { PhotosRepository.forget(picked.map { it.id }.toSet()); AppLog.i("trash: moved ${picked.size} items") }
             }
         },
         lock = { picked -> lockTiles(picked) },

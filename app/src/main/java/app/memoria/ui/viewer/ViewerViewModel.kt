@@ -11,15 +11,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.memoria.AppLog
 import app.memoria.R
+import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.answered
 import app.memoria.data.movePhoto
 import app.memoria.data.trash
 import app.memoria.data.withClips
-import app.memoria.ui.photos.forgetTiles
 import app.memoria.ui.photos.setFavorite
-import app.memoria.ui.photos.updateTiles
 import app.memoria.ui.photos.viewerEdits
 import app.memoria.ui.vault.VaultJob
 import app.memoria.ui.vault.countWord
@@ -55,7 +54,7 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
     /** Drops an item that left this folder for good: trashed, restored, deleted or moved out of the locked folder. */
     private fun gone(id: Long) {
         list = list.filterNot { it.id == id }
-        forgetTiles(setOf(id))
+        PhotosRepository.forget(setOf(id))
         viewerEdits++
     }
 
@@ -93,7 +92,7 @@ class ViewerViewModel(app: Application) : AndroidViewModel(app) {
         try {
             setFavorite(context, tile, on) // our own photos need no dialog
             favorites[tile.id] = on
-            updateTiles(listOf(tile.copy(favorite = on)))
+            PhotosRepository.setFavorite(setOf(tile.id), on)
             viewerEdits++
             AppLog.i(done)
             return null

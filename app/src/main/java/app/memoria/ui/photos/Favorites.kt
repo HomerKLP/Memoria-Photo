@@ -1,6 +1,8 @@
 package app.memoria.ui.photos
 
+import android.app.Application
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +20,17 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
@@ -55,6 +63,19 @@ fun groupFavorites(items: List<TimelineItem>): Favorites {
     val months = linkedMapOf<String, MutableList<Tile>>()
     for (t in tiles) months.getOrPut(month.format(Instant.ofEpochMilli(t.date).atZone(zone))) { mutableListOf() } += t
     return Favorites(months, tiles)
+}
+
+@Composable
+fun FavoritesScreen(onBack: () -> Unit, onOpen: (List<Tile>, Tile) -> Unit) {
+    val context = LocalContext.current
+    val model = viewModel { FavoritesViewModel(context.applicationContext as Application) }
+    val access = rememberPhotosAccess()
+    val pick = rememberPick()
+    val favorites by model.favorites.collectAsState()
+    val mediaChanges by model.mediaChanges.collectAsStateWithLifecycle()
+    LaunchedEffect(access.granted, pick.changes, mediaChanges) { if (access.granted) model.load() }
+    ReportDrawnWhen { favorites != null }
+    FavoritesContent(favorites, access.granted, access.blocked, access.ask, onBack, onOpen, pick)
 }
 
 /**

@@ -8,13 +8,13 @@ import app.memoria.data.TimelineItem
 import app.memoria.data.covers
 import app.memoria.data.isScreenshotPath
 import app.memoria.ui.photos.ZoomLevel
-import app.memoria.ui.photos.coverPool
-import app.memoria.ui.photos.coverPoolIds
+import app.memoria.data.coverPool
+import app.memoria.data.coverPoolIds
 import app.memoria.ui.photos.monthItemIndex
 import app.memoria.ui.photos.monthKeyAt
 import app.memoria.ui.photos.monthStops
-import app.memoria.ui.photos.periods
-import app.memoria.ui.photos.pickCovers
+import app.memoria.data.periods
+import app.memoria.data.pickCovers
 import app.memoria.ui.photos.pinchShown
 import app.memoria.ui.photos.pinchTarget
 import app.memoria.ui.photos.yearHeadingIndex

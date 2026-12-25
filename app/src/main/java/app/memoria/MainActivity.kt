@@ -94,6 +94,7 @@ import app.memoria.data.Header
 import app.memoria.data.IndexControl
 import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
+import app.memoria.data.PhotosRepository
 import app.memoria.data.MediaCheckState
 import app.memoria.data.Place
 import app.memoria.data.Tile
@@ -143,16 +144,14 @@ import app.memoria.ui.people.preloadPeople
 import app.memoria.ui.photos.ClusterScreen
 import app.memoria.ui.photos.Favorites
 import app.memoria.ui.photos.PhotoSelection
+import app.memoria.ui.photos.FavoritesScreen
 import app.memoria.ui.photos.PhotosScreen
 import app.memoria.ui.photos.TrashScreen
 import app.memoria.ui.photos.ZoomLevel
 import app.memoria.ui.photos.backToSettled
-import app.memoria.ui.photos.forgetTiles
-import app.memoria.ui.photos.lastTimeline
 import app.memoria.ui.photos.pagerFingerDown
 import app.memoria.ui.photos.photosZoom
 import app.memoria.ui.photos.setFavorite
-import app.memoria.ui.photos.updateTiles
 import app.memoria.ui.photos.viewerOpen
 import app.memoria.ui.places.PlaceScreen
 import app.memoria.ui.places.PlacesScreen
@@ -317,8 +316,8 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     var pendingFavorite by remember { mutableStateOf<Boolean?>(null) }
     val selectAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            if (pendingTrash) { forgetTiles(selection.ids); AppLog.i("trash: moved ${selection.ids.size} items") }
-            pendingFavorite?.let { fav -> updateTiles(selection.tiles.values.map { it.copy(favorite = fav) }); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${selection.ids.size} items") }
+            if (pendingTrash) { PhotosRepository.forget(selection.ids); AppLog.i("trash: moved ${selection.ids.size} items") }
+            pendingFavorite?.let { fav -> PhotosRepository.setFavorite(selection.ids, fav); AppLog.i("favorites: ${if (fav) "on" else "off"} for ${selection.ids.size} items") }
             selection.clear()
             photosReload++
         } else AppLog.i("photos: Android said no")
@@ -341,7 +340,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
         // one MediaStore write per photo: off the main thread, a few hundred take seconds
         scope.launch {
             val foreign = withContext(Dispatchers.IO) { picked.filter { t -> runCatching { setFavorite(context, t, favorite) }.isFailure } }
-            updateTiles(picked.filter { it !in foreign }.map { it.copy(favorite = favorite) })
+            PhotosRepository.setFavorite((picked - foreign.toSet()).map { it.id }.toSet(), favorite)
             if (foreign.isEmpty()) { selection.clear(); photosReload++; AppLog.i("favorites: ${if (favorite) "on" else "off"} for ${picked.size} items") }
             else {
                 pendingFavorite = favorite
@@ -361,8 +360,8 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
     }
     val open: (List<Tile>, Tile) -> Unit = { list, tile -> viewTiles = list; viewing = tile.id; viewTrashed = false; viewVault = false }
     // Lock from the viewer or the select bar: the viewer closes on the grid, which reloads without the photo
-    val lockOne = rememberVaultLock { locked -> forgetTiles(locked.map { it.id }.toSet()); viewing = null; photosReload++ }
-    val lockSelected = rememberVaultLock { locked -> forgetTiles(locked.map { it.id }.toSet()); selection.clear(); photosReload++ }
+    val lockOne = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); viewing = null; photosReload++ }
+    val lockSelected = rememberVaultLock { locked -> PhotosRepository.forget(locked.map { it.id }.toSet()); selection.clear(); photosReload++ }
     // The viewer sits on top of the screen, so the grid stays under it: the photo grows out of its tile
     // and shrinks back in. The screen under is hidden from TalkBack while the viewer is open.
     // A screen opened from a tab sits on top of it too, so the tab stays composed and back only slides the
@@ -496,7 +495,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                         onHelpRecognize = { push(Screen.Recognize(it)) },
                     )
                     is Screen.Recognize -> HelpRecognizeScreen(s.person, onBack = back)
-                    Screen.Favorites -> PhotosScreen(favoritesOnly = true, onBack = back, onOpen = open)
+                    Screen.Favorites -> FavoritesScreen(onBack = back, onOpen = open)
                     is Screen.Cluster -> ClusterScreen(s.photo, onBack = back, onOpen = open)
                     is Screen.Albums -> {
                         AlbumsScreen(onBack = back, onOpenAlbum = { push(Screen.Album(it)) }, onNewAlbum = { replaceTop(Screen.Albums(naming = "")) })
@@ -532,7 +531,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                                 HitKind.favorites -> push(Screen.Favorites)
                                 HitKind.year, HitKind.month -> { // the Photos tab, scrolled to that month's header
                                     back(); scope.launch { tabPager.scrollToPage(0) }
-                                    val at = lastTimeline?.indexOfFirst { it is Header && it.key == h.key } ?: -1
+                                    val at = PhotosRepository.timeline.value?.indexOfFirst { it is Header && it.key == h.key } ?: -1
                                     if (at >= 0) scope.launch { photosGrid.scrollToItem(at) }
                                 }
                             }

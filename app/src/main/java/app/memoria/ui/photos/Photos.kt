@@ -6,19 +6,16 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalWindowInfo
 import app.memoria.AppLog
 import app.memoria.R
-import app.memoria.data.Db
 import app.memoria.data.Header
-import app.memoria.data.PhotoClusterRow
+import app.memoria.data.PhotosRepository
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.TimelineItem
-import app.memoria.data.clustersSaved
 import app.memoria.data.findActivity
 import app.memoria.data.group
-import app.memoria.data.groupClusters
-import app.memoria.data.scoredTags
-import app.memoria.data.tagScores
-import app.memoria.data.timeline
+import app.memoria.data.periods
+import app.memoria.data.pickCovers
+import app.memoria.data.traced
 import app.memoria.ui.common.EmptyState
 import app.memoria.ui.common.Menu
 import app.memoria.ui.common.MonthHeading
@@ -28,14 +25,12 @@ import app.memoria.ui.common.monthHeadingHeight
 import app.memoria.ui.common.rememberMediaAsk
 import kotlin.math.roundToInt
 import android.Manifest
+import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.ContentObserver
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -80,7 +75,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -115,33 +109,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.Job
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-// Shown at once when the tab opens again, then replaced by a fresh query
-var lastTimeline: List<TimelineItem>? = null
-var lastFavorites: List<TimelineItem>? = null
-private var lastClusters: List<PhotoClusterRow>? = null // the saved clusters, shown at once when the tab opens again
-private var lastCovers: Pair<Map<Long, Map<String, Float>>, Map<Long, FloatArray>> = emptyMap<Long, Map<String, Float>>() to emptyMap() // what the covers of months and years are picked from, so they do not swap when it loads
-
-/** Replaces tiles in the cached timelines after a change, so the grid and viewer see them on the next open. One pass for any number. */
-fun updateTiles(tiles: List<Tile>) {
-    if (tiles.isEmpty()) return
-    val byId = tiles.associateBy { it.id }
-    lastTimeline = lastTimeline?.map { if (it is Tile) byId[it.id] ?: it else it }
-    lastFavorites = lastFavorites?.map { if (it is Tile) byId[it.id] ?: it else it }
-}
-
-/** Drops trashed tiles from the cached timelines, so the grid does not flash them before the reload. */
-fun forgetTiles(ids: Set<Long>) {
-    lastTimeline = lastTimeline?.filterNot { it is Tile && it.id in ids }
-    lastFavorites = lastFavorites?.filterNot { it is Tile && it.id in ids }
-}
 
 /** Goes up on every photo edit (the viewer or select mode), so the screens showing it reload. */
 var viewerEdits by mutableIntStateOf(0)
@@ -217,10 +191,42 @@ fun setFavorite(context: Context, tile: Tile, favorite: Boolean) {
     context.contentResolver.update(tile.uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_FAVORITE, if (favorite) 1 else 0) }, null, null)
 }
 
+/** Access to the phone's photos. [blocked]: Android stopped asking, so [ask] opens the app's settings page. */
+class PhotosAccess(val granted: Boolean, val blocked: Boolean, val ask: () -> Unit)
+
+/** Asks for the photos as the screen opens, if they are not allowed yet. [then] runs after the last question, with the photos allowed. */
+@Composable
+fun rememberPhotosAccess(then: () -> Unit = {}): PhotosAccess {
+    val context = LocalContext.current
+    val media = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+    val perms = media + Manifest.permission.ACCESS_MEDIA_LOCATION // photo GPS, optional
+    fun has(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    var granted by remember { mutableStateOf(media.all(::has)) }
+    // After two no's Android stops asking, so the button opens the app's settings page instead
+    var blocked by remember { mutableStateOf(false) }
+    val done = { if (granted) then() }
+    // the face search notification, optional: asked once, after the photos dialog, so a no is never asked again
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AppLog.i("photos: notifications ${if (it) "allowed" else "denied"}"); done() }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = media.all(::has)
+        AppLog.i("photos: media permission ${if (granted) "granted" else "denied"}")
+        // ponytail: a first dialog closed with Back reads as blocked too; Open settings still lets the user allow
+        blocked = !granted && context.findActivity()?.let { a -> media.none(a::shouldShowRequestPermissionRationale) } == true
+        if (!has(Manifest.permission.POST_NOTIFICATIONS)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else done()
+    }
+    LaunchedEffect(Unit) { if (!perms.all(::has)) ask.launch(perms) else done() }
+    LifecycleStartEffect(Unit) {
+        granted = media.all(::has) // back from the settings page
+        onStopOrDispose {}
+    }
+    return PhotosAccess(granted, blocked) {
+        if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        else ask.launch(perms)
+    }
+}
+
 @Composable
 fun PhotosScreen(
-    favoritesOnly: Boolean = false,
-    onBack: (() -> Unit)? = null,
     onOpen: (List<Tile>, Tile) -> Unit,
     onOpenCluster: (Tile) -> Unit = {},
     grid: LazyGridState = rememberLazyGridState(),
@@ -234,110 +240,30 @@ fun PhotosScreen(
     away: Boolean = false,
 ) {
     val context = LocalContext.current
-    val media = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
-    val perms = media + Manifest.permission.ACCESS_MEDIA_LOCATION // photo GPS, optional
-    fun has(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
-    var granted by remember { mutableStateOf(media.all(::has)) }
-    // After two no's Android stops asking, so the button opens the app's settings page instead
-    var blocked by remember { mutableStateOf(false) }
-    // Media management, last of the first-open questions; with no photos allowed there is nothing to change yet
-    val mediaAsk = rememberMediaAsk()
-    val askMedia = { if (!favoritesOnly && granted) mediaAsk() }
-    // the face search notification, optional: asked once, after the photos dialog, so a no is never asked again
-    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AppLog.i("photos: notifications ${if (it) "allowed" else "denied"}"); askMedia() }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        granted = media.all(::has)
-        AppLog.i("photos: media permission ${if (granted) "granted" else "denied"}")
-        // ponytail: a first dialog closed with Back reads as blocked too; Open settings still lets the user allow
-        blocked = !granted && context.findActivity()?.let { a -> media.none(a::shouldShowRequestPermissionRationale) } == true
-        if (!has(Manifest.permission.POST_NOTIFICATIONS)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else askMedia()
-    }
-    LaunchedEffect(Unit) { if (!perms.all(::has)) ask.launch(perms) else askMedia() }
-    val onAsk = {
-        if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-        else ask.launch(perms)
-    }
-    val pick = rememberPick() // Favorites only, the timeline has its own select mode
-    // New photos while the tab is open: reload once the burst of changes has been quiet.
-    // In the background only note it, and reload once on return.
-    var mediaChanges by remember { mutableIntStateOf(0) }
-    var missed by remember { mutableStateOf(false) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(context, lifecycle) {
-        val handler = Handler(Looper.getMainLooper())
-        val bump = Runnable { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mediaChanges++ else missed = true }
-        val observer = object : ContentObserver(handler) {
-            override fun onChange(selfChange: Boolean) {
-                handler.removeCallbacks(bump)
-                // 300 ms: enough to swallow a burst, short enough that a single new photo shows at once
-                handler.postDelayed(bump, 300)
-            }
-        }
-        context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-        context.contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
-        onDispose {
-            context.contentResolver.unregisterContentObserver(observer)
-            handler.removeCallbacks(bump)
-        }
-    }
-    LifecycleStartEffect(Unit) {
-        granted = media.all(::has) // back from the settings page
-        if (missed) { missed = false; mediaChanges++ }
-        onStopOrDispose {}
-    }
-    val items by produceState(if (favoritesOnly) lastFavorites else lastTimeline, granted, reload, pick.changes, mediaChanges) {
-        if (granted) value = withContext(Dispatchers.IO) { timeline(context, favoritesOnly) }
-            .also { if (favoritesOnly) lastFavorites = it else lastTimeline = it }
-    }
-    ReportDrawnWhen { items != null } // "fully drawn" for startup timing (bench/perf.py)
-    if (favoritesOnly) {
-        FavoritesContent(
-            favorites = items?.let(::groupFavorites),
-            granted = granted,
-            blocked = blocked,
-            onAsk = onAsk,
-            onBack = onBack ?: {},
-            onOpen = onOpen,
-            pick = pick,
-        )
-        return
-    }
-    // Group similar photos (the view menu): on by default. The Days grid waits for the saved clusters, so a tile never swaps for its cluster after the first frame
-    val view = remember { context.getSharedPreferences("view", Context.MODE_PRIVATE) }
-    var groupSimilar by remember { mutableStateOf(view.getBoolean("groupSimilar", true)) }
-    var immersive by remember { mutableStateOf(view.getBoolean("immersive", false)) } // the view menu's Layout: Classic unless picked
-    val savedClusters by clustersSaved.collectAsState()
-    val clusters by produceState(lastClusters, savedClusters) {
-        value = withContext(Dispatchers.IO) { Db.get(context).index().clusters() }.also { lastClusters = it }
-    }
-    val grouped = remember(items, clusters, groupSimilar) { if (groupSimilar) clusters?.let { c -> items?.let { groupClusters(it, c) } } else null }
-    // loaded at any level, so the first zoom to months already has the vectors and its covers do not swap
-    val covers by produceState(lastCovers, items) {
-        val all = items
-        if (all != null) {
-            // off the main thread: tagScores and coverPoolIds took 9 and 20 ms of it at start-up
-            value = withContext(Dispatchers.Default) {
-                val rows = scoredTags(context).second
-                val scores = traced("tagScores") { tagScores(rows) }
-                val pool = traced("coverPoolIds") { coverPoolIds(all, scores) }
-                scores to coverVectors(context, pool)
-            }.also { lastCovers = it }
-        }
-    }
+    val model = viewModel { PhotosViewModel(context.applicationContext as Application) }
+    val access = rememberPhotosAccess(then = rememberMediaAsk()) // media management is the last of the first-open questions
+    // new photos: in the background the count waits, so the return reloads once
+    val mediaChanges by model.mediaChanges.collectAsStateWithLifecycle()
+    val state by model.state.collectAsState()
+    val covers by model.covers.collectAsState()
+    LaunchedEffect(access.granted, reload, viewerEdits, mediaChanges) { if (access.granted) model.load() }
+    LaunchedEffect(Unit) { model.watchClusters() }
+    LaunchedEffect(Unit) { model.watchCovers() }
+    ReportDrawnWhen { state.items != null } // "fully drawn" for startup timing (bench/perf.py)
     // total bytes of the picked tiles, for the select top bar
     val pickedSize by produceState(0L, selection?.ids) {
         value = selection?.ids?.takeIf { it.isNotEmpty() }?.let { withContext(Dispatchers.IO) { selectedSize(context, it) } } ?: 0L
     }
     PhotosContent(
-        items = if (groupSimilar && clusters == null) null else items,
-        grouped = grouped,
-        groupSimilar = groupSimilar,
-        onGroupSimilar = { groupSimilar = it; view.edit().putBoolean("groupSimilar", it).apply(); AppLog.i("photos: group similar ${if (it) "on" else "off"}") },
-        immersive = immersive,
-        onImmersive = { immersive = it; view.edit().putBoolean("immersive", it).apply(); AppLog.i("photos: layout ${if (it) "immersive" else "classic"}") },
-        granted = granted,
-        blocked = blocked,
-        onAsk = onAsk,
+        items = state.items.takeUnless { state.waiting },
+        grouped = state.grouped,
+        groupSimilar = state.groupSimilar,
+        onGroupSimilar = model::changeGroupSimilar,
+        immersive = model.immersive,
+        onImmersive = model::changeImmersive,
+        granted = access.granted,
+        blocked = access.blocked,
+        onAsk = access.ask,
         onOpen = onOpen,
         onOpenCluster = onOpenCluster,
         grid = grid,
@@ -351,8 +277,8 @@ fun PhotosScreen(
         onPinchStart = onPinchStart,
         canPinch = canPinch,
         away = away,
-        scores = covers.first,
-        vectors = covers.second,
+        scores = covers.scores,
+        vectors = covers.vectors,
     )
 }
 

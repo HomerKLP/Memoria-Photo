@@ -30,6 +30,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -50,12 +52,11 @@ import app.memoria.data.Tile
 import app.memoria.data.albumNames
 import app.memoria.data.albumOf
 import app.memoria.data.movePhotos
-import app.memoria.data.timeline
+import app.memoria.data.PhotosRepository
 import app.memoria.data.withClips
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.photos.PhotoSelection
 import app.memoria.ui.photos.PhotosContent
-import app.memoria.ui.photos.lastTimeline
 import app.memoria.ui.photos.selectedSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,9 +128,8 @@ fun NewAlbumSheet(initial: String, onDismiss: () -> Unit, onNext: (String) -> Un
 fun NewAlbumScreen(name: String, onBack: () -> Unit, onCancel: () -> Unit, onMoved: (Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val items by produceState(lastTimeline) {
-        value = withContext(Dispatchers.IO) { timeline(context) }.also { lastTimeline = it }
-    }
+    val items by PhotosRepository.timeline.collectAsState()
+    LaunchedEffect(Unit) { PhotosRepository.load(context) }
     val selection = remember { PhotoSelection() }
     val picked = selection.tiles.values.toList()
     val pickedSize by produceState(0L, selection.ids) {

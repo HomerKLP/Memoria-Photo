@@ -15,7 +15,7 @@ import app.memoria.data.photoTags
 import app.memoria.data.places
 import app.memoria.data.tagScores
 import app.memoria.ml.Tagger
-import app.memoria.ui.photos.pickCovers
+import app.memoria.data.pickCovers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

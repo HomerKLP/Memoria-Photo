@@ -8,11 +8,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ui.photos.FavoritesScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -60,6 +62,12 @@ class ScreenEntriesTest {
         rule.runOnIdle { assertTrue(people.cleared) }
         rule.runOnIdle { stack = listOf(OpenScreen(Screen.People())) }
         rule.runOnIdle { assertNotSame(people, model); assertEquals(0, saved) }
+    }
+
+    // a screen's owner gives no Application, so a bare viewModel() crashes there and works on the tabs
+    @Test fun favorites_opensOverTheTabs() {
+        rule.setContent { Screens(listOf(OpenScreen(Screen.Favorites)), onBack = {}) { FavoritesScreen(onBack = {}, onOpen = { _, _ -> }) } }
+        rule.onNodeWithText("Favorites").assertExists()
     }
 
     // the Locked folder empties itself when it is stopped: it must not go blank while it slides out
