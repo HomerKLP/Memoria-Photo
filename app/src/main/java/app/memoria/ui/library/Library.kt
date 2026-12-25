@@ -79,6 +79,7 @@ import app.memoria.Shortcut
 import app.memoria.data.Album
 import app.memoria.data.FaceVec
 import app.memoria.data.Person
+import app.memoria.data.PhotosRepository
 import app.memoria.data.Thumb
 import app.memoria.data.Tile
 import app.memoria.data.peopleSaved
@@ -115,7 +116,9 @@ fun LibraryScreen(
     val running by model.indexing.collectAsState(false)
     // Keyed on [saved]: the run saves people every so often, so they show up while indexing. [reload]: back from a screen opened over it.
     val saved by peopleSaved.collectAsState()
-    LaunchedEffect(saved, reload) { model.load(saved, reload) }
+    // [edits]: photos changed in the Photos tab, where no screen comes back to bump [reload]
+    val edits by PhotosRepository.edits.collectAsState()
+    LaunchedEffect(saved, reload, edits) { model.load(saved, reload) }
     // kept, not null: an empty first frame is shorter and the tab's restored scroll clamps to it
     val data by model.state.collectAsState()
     val modelsChanged by Models.changed.collectAsState()

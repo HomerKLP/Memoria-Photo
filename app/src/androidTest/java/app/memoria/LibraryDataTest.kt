@@ -37,7 +37,9 @@ import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
 import app.memoria.data.Tag
+import app.memoria.data.libraryData
 import app.memoria.data.peopleSaved
+import app.memoria.data.photosByIds
 import app.memoria.data.saveItemOrder
 import app.memoria.ml.Tagger
 import app.memoria.ui.common.MemoriaTheme
@@ -272,6 +274,17 @@ class LibraryDataTest {
         seeAll("People & pets")
         waitFor(nameB)
         waitGone(nameA)
+    }
+
+    // select mode in the Photos tab: no screen opens over the tabs, so nothing "comes back" to Library
+    @Test fun gridFavorites_changeTheCountInLibrary() {
+        openLibrary()
+        val count = runBlocking { libraryData(context).favorites }
+        rule.onNode(hasText("Favorites") and hasText("$count")).assertExists()
+        val tiles = runBlocking { photosByIds(context, photos) }
+        assertTrue(runBlocking { PhotosRepository.favorite(context, tiles, true) }.isEmpty())
+        rule.runOnIdle { PhotosRepository.edits.value++ }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Favorites") and hasText("${count + 2}")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     // an index run saves people and bumps [peopleSaved]
