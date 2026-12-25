@@ -16,7 +16,6 @@
    1. Folders: done 2026-12-24. Files that mix a screen and its data sit in `ui/` until step 3 splits them.
    2. Navigation 3: done 2026-12-24 (`Screens` in `MainActivity.kt`). The viewer stays an overlay, not a screen in the stack.
    3. One screen at a time to ViewModel + repository: done 2026-12-25. Pattern to copy: `ui/places/PlacesViewModel.kt`.
-      Not moved: Dev tools (debug only).
    4. Each opening of the viewer has its own ViewModels (`ViewerModels`), also in `ViewActivity`: done 2026-12-25.
    5. Regenerate the baseline profile on the emulator (the file is from 2026-10-23), then check cold start with
       `make perf`. No release between step 1 and this one.

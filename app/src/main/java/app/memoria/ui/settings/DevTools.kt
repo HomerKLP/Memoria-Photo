@@ -1,6 +1,10 @@
 package app.memoria.ui.settings
 
+import android.Manifest
+import android.app.Application
 import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,10 +46,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.IndexDao
 import app.memoria.data.MediaCheckState
@@ -53,6 +61,8 @@ import app.memoria.ml.Face
 import app.memoria.ml.Models
 import app.memoria.ui.common.TopBar
 import app.memoria.ui.common.mono
+import com.google.ai.edge.litert.Accelerator
+import java.io.File
 import kotlinx.coroutines.flow.first
 
 /** Counts for the Numbers block on Dev tools. */
@@ -86,6 +96,33 @@ fun devNumbersText(n: DevNumbers?) =
         "Faces   sure ${n.sure} · unsure ${n.unsure}\n" +
         "People  named ${n.named} · unnamed ${n.unnamed} · hidden ${n.hidden}\n" +
         "Places  with town ${n.withTown} · without ${n.withoutTown}"
+
+@Composable
+fun DevToolsScreen(dir: File, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val model = viewModel { DevToolsViewModel(context.applicationContext as Application, dir) }
+    val running by model.indexing.collectAsState(false)
+    LaunchedEffect(running) { model.load() }
+    LaunchedEffect(Unit) { model.watch() }
+    val photos = Manifest.permission.READ_MEDIA_IMAGES
+    val index = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.indexTestFolder(it[photos] == true) }
+    DevToolsContent(
+        busy = model.busy,
+        numbers = model.numbers,
+        heat = model.heat,
+        log = model.log,
+        preview = model.preview,
+        media = model.media,
+        models = model.models,
+        lastIndex = model.lastIndex,
+        onBack = onBack,
+        onRunCpu = { model.run(Accelerator.CPU) },
+        onRunGpu = { model.run(Accelerator.GPU) },
+        onDeleteModels = model::deleteModels,
+        onIndexTest = { index.launch(arrayOf(photos, Manifest.permission.POST_NOTIFICATIONS)) },
+        onCheckMedia = model::checkMediaFiles,
+    )
+}
 
 /** Dev tools page from the mockup (`#devtools`): compact rows and small heads, so it fits one screen. A busy run greys the Run rows. */
 @Composable

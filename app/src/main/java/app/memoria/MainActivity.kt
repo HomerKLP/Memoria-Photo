@@ -1,19 +1,13 @@
 package app.memoria
 
-import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -47,11 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,42 +73,24 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
-import androidx.work.WorkManager
-import androidx.work.WorkInfo
 import app.memoria.data.Album
 import app.memoria.data.Category
 import app.memoria.data.Cluster
-import app.memoria.data.Db
 import app.memoria.data.Header
-import app.memoria.data.IndexControl
-import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
 import app.memoria.data.PhotosRepository
-import app.memoria.data.MediaCheckState
 import app.memoria.data.Place
 import app.memoria.data.Tile
 import app.memoria.data.VaultStore
 import app.memoria.data.Videos
 import app.memoria.data.albumOf
-import app.memoria.data.checkMedia
 import app.memoria.data.covers
 import app.memoria.data.peopleSaved
 import app.memoria.data.preloadLibrary
 import app.memoria.data.tilePx
 import app.memoria.data.warmThumbs
 import app.memoria.data.watchNewPhotos
-import app.memoria.ml.Face
-import app.memoria.ml.FacePipeline
-import app.memoria.ml.Letterbox
 import app.memoria.ml.Models
-import app.memoria.ml.ObjectDetector
-import app.memoria.ml.PERSON
-import app.memoria.ml.PetVectors
-import app.memoria.ml.Tagger
-import app.memoria.ml.Thermal
-import app.memoria.ml.loadPhoto
-import app.memoria.ml.objectsFiles
-import app.memoria.ml.taggerFile
 import app.memoria.ui.albums.AlbumScreen
 import app.memoria.ui.albums.AlbumsScreen
 import app.memoria.ui.albums.NewAlbumScreen
@@ -150,29 +124,20 @@ import app.memoria.ui.places.PlaceScreen
 import app.memoria.ui.places.PlacesScreen
 import app.memoria.ui.search.HitKind
 import app.memoria.ui.search.SearchScreen
-import app.memoria.ui.settings.DevNumbers
-import app.memoria.ui.settings.DevToolsContent
+import app.memoria.ui.settings.DevToolsScreen
 import app.memoria.ui.settings.LicensesScreen
 import app.memoria.ui.settings.SettingsScreen
 import app.memoria.ui.settings.SkipScreen
-import app.memoria.ui.settings.devNumbers
 import app.memoria.ui.vault.LockedScreen
 import app.memoria.ui.vault.rememberVaultLock
 import app.memoria.ui.viewer.Viewer
-import com.google.ai.edge.litert.Accelerator
 import java.io.File
 import java.io.Serializable
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 
 class MainActivity : FragmentActivity() {
     // bumped by a tap on the index or update notification, so App opens Settings; the update one scrolls to Updates
@@ -417,7 +382,7 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
             }) { s ->
                 when (s) {
                     Screen.Tabs -> {} // drawn under the screens
-                    Screen.Dev -> TestScreen(dir, back)
+                    Screen.Dev -> DevToolsScreen(dir, back)
                     is Screen.Settings -> SettingsScreen(
                         onBack = back, onHidden = { push(Screen.Hidden()) }, onSkip = { push(Screen.Skip) }, onLicenses = { push(Screen.Licenses) },
                         onDev = { push(Screen.Dev) }, atUpdates = s.atUpdates,
@@ -627,149 +592,5 @@ fun Shortcut(icon: Int, name: String, info: String, modifier: Modifier, onClick:
             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** Runs models from <app files>/models on photos in <app files>/test, writes results_cpu/gpu.json, tags_*.json when tagger.tflite is there, objects_*.json when objects.tflite and pets.tflite are. */
-@Composable
-fun TestScreen(dir: File, onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var log by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf<Pair<Bitmap, List<Face>>?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var media by remember { mutableStateOf<MediaCheckState?>(null) }
-    val context = LocalContext.current
-    val dao = remember { Db.get(context).index() }
-    val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("index") }.collectAsState(emptyList())
-    // read again when a run starts or ends, not on every photo
-    val running = work.any { it.state == WorkInfo.State.RUNNING }
-    val numbers by produceState<DevNumbers?>(null, running) { value = withContext(Dispatchers.IO) { devNumbers(dao) } }
-    val modelsChanged by Models.changed.collectAsState()
-    val models by produceState(Models.TOTAL, modelsChanged) { value = withContext(Dispatchers.IO) { Models.status(context).second } }
-    val lastIndex = remember(running) {
-        IndexProgress.lastAt(context).takeIf { it > 0 }
-            ?.let { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) } ?: "never"
-    }
-    var heat by remember { mutableStateOf("") }
-    // live: battery temperature, the system level and its headroom, and the log's last lines; read every second while this screen is open
-    LaunchedEffect(Unit) { while (true) { heat = Thermal.readout(context); log = withContext(Dispatchers.IO) { AppLog.tail() }; delay(1000) } }
-    val photos = Manifest.permission.READ_MEDIA_IMAGES
-    val index = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[photos] == true) IndexControl.start(context, testOnly = true) else AppLog.i("dev: no photo permission")
-    }
-    val start = { on: Accelerator ->
-        busy = true
-        scope.launch(Dispatchers.Default) {
-            try {
-                runTest(context, dir, on, { AppLog.i("dev: $it") }) { preview = it }
-            } catch (e: Exception) {
-                AppLog.w("dev: run failed", e)
-            }
-            busy = false
-        }
-    }
-    DevToolsContent(
-        busy = busy,
-        numbers = numbers,
-        heat = heat,
-        log = log,
-        preview = preview,
-        media = media,
-        models = models,
-        lastIndex = lastIndex,
-        onBack = onBack,
-        onRunCpu = { start(Accelerator.CPU) },
-        onRunGpu = { start(Accelerator.GPU) },
-        onDeleteModels = {
-            scope.launch(Dispatchers.IO) { Models.delete(context); AppLog.i("dev: models deleted") }
-        },
-        onIndexTest = { index.launch(arrayOf(photos, Manifest.permission.POST_NOTIFICATIONS)) },
-        onCheckMedia = {
-            busy = true
-            scope.launch(Dispatchers.Default) {
-                try {
-                    val dir = File(context.getExternalFilesDir(null), "media")
-                    if (!File(dir, "media.tsv").exists()) {
-                        media = MediaCheckState(error = "No media.tsv, run make push-media")
-                    } else {
-                        val report = checkMedia(context, dir) { done, total -> media = MediaCheckState(done, total) }
-                        media = MediaCheckState(report.files.size, report.files.size, report)
-                        AppLog.i("dev: media check ${report.passed} of ${report.files.size} fine, ${report.failed} failed, ${report.skipped} skipped in ${report.millis / 1000} s")
-                    }
-                } catch (e: Exception) {
-                    media = MediaCheckState(error = "Check failed: ${e.message ?: e.javaClass.simpleName}")
-                }
-                busy = false
-            }
-        },
-    )
-}
-
-fun runTest(context: Context, dir: File, on: Accelerator, log: (String) -> Unit, show: (Pair<Bitmap, List<Face>>) -> Unit) {
-    val mode = on.name.lowercase()
-    var t = System.nanoTime()
-    val ms = { (System.nanoTime() - t) / 1_000_000.0 }
-    val pipeline = FacePipeline(context, listOf(on))
-    log("$mode: models loaded in %.0f ms".format(ms()))
-    t = System.nanoTime()
-    val tagger = if (!Models.present(taggerFile(context))) null else Tagger(context, listOf(on))
-    if (tagger != null) log("$mode: tagger loaded in %.0f ms".format(ms()))
-    t = System.nanoTime()
-    val objects = if (!Models.present(objectsFiles(context)[0])) null else ObjectDetector(context, listOf(on))
-    val pets = if (objects == null || !Models.present(objectsFiles(context)[1])) null else PetVectors(context, listOf(on))
-    if (pets != null) log("$mode: objects and pets loaded in %.0f ms".format(ms()))
-    val photos = dir.walk().filter { it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp") }.sorted().toList()
-    val results = JSONObject()
-    var decode = 0.0; var detect = 0.0; var embed = 0.0; var faces = 0; var most = -1
-    val tags = JSONObject()
-    var resize = 0.0; var tag = 0.0
-    val boxes = JSONObject()
-    var small = 0.0; var detectObjects = 0.0; var embedPets = 0.0; var petCount = 0
-    pets.use { objects.use { tagger.use { pipeline.use {
-        for ((i, file) in photos.withIndex()) {
-            t = System.nanoTime(); val image = loadPhoto(ImageDecoder.createSource(file)); decode += ms()
-            t = System.nanoTime(); val found = pipeline.detect(Letterbox(image)); detect += ms()
-            t = System.nanoTime(); found.forEach { pipeline.embed(image, it) }; embed += ms()
-            faces += found.size
-            if (tagger != null) {
-                t = System.nanoTime(); val input = tagger.input(image); resize += ms()
-                t = System.nanoTime(); tags.put(file.relativeTo(dir).path, JSONArray(tagger.vector(input).toList())); tag += ms()
-            }
-            if (objects != null && pets != null) {
-                // the index's way: the 640 decode, one letterbox, pets cut from the same decode
-                t = System.nanoTime(); val image640 = loadPhoto(ImageDecoder.createSource(file), 640); small += ms()
-                t = System.nanoTime(); val found640 = objects.detect(Letterbox(image640)); detectObjects += ms()
-                boxes.put(file.relativeTo(dir).path, JSONObject().put("size", JSONArray(listOf(image640.width, image640.height))).put("boxes", JSONArray(found640.map { b ->
-                    val row = JSONObject().put("c", b.cls).put("s", b.score.toDouble()).put("box", JSONArray(b.box.toList()))
-                    if (b.cls != PERSON && b.score >= 0.7f) {
-                        t = System.nanoTime(); row.put("vec", JSONArray(pets.vector(image640, b.box).toList())); embedPets += ms()
-                        petCount++
-                    }
-                    row
-                })))
-            }
-            results.put(file.relativeTo(dir).path, JSONArray(found.map { f ->
-                JSONObject().put("box", JSONArray(f.box.toList())).put("score", f.score.toDouble())
-                    .put("lm", JSONArray(f.landmarks.toList())).put("vec", JSONArray(f.vector!!.toList())).put("q", f.quality!!.toDouble())
-            }))
-            if (found.size > most) {
-                most = found.size
-                val s = 1024f / maxOf(image.width, image.height)
-                show(Bitmap.createScaledBitmap(image, (image.width * s).toInt(), (image.height * s).toInt(), true) to
-                    found.map { Face(FloatArray(4) { k -> it.box[k] * s }, it.score, it.landmarks) })
-            }
-            if (i % 20 == 19) log("${i + 1}/${photos.size}")
-        }
-    } } } }
-    File(dir.parentFile, "results_$mode.json").writeText(results.toString())
-    val n = photos.size.coerceAtLeast(1)
-    log("$mode: ${photos.size} photos, $faces faces. Per photo: decode %.0f ms, detect %.0f ms. Per face: embed %.0f ms".format(decode / n, detect / n, embed / faces.coerceAtLeast(1)))
-    if (tagger != null) {
-        File(dir.parentFile, "tags_$mode.json").writeText(tags.toString())
-        log("$mode tagger: per photo resize %.0f ms, model %.0f ms".format(resize / n, tag / n))
-    }
-    if (pets != null) {
-        File(dir.parentFile, "objects_$mode.json").writeText(boxes.toString())
-        log("$mode objects: per photo 640 decode %.0f ms, YOLO26 %.0f ms. Per pet: DINOv2 %.0f ms ($petCount pets)".format(small / n, detectObjects / n, embedPets / petCount.coerceAtLeast(1)))
     }
 }
