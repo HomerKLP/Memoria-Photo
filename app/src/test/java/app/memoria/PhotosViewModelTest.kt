@@ -1,8 +1,15 @@
 package app.memoria
 
 import android.app.Application
+import android.app.PendingIntent
+import android.content.ContentProvider
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.lifecycle.ViewModelStore
@@ -18,6 +25,7 @@ import app.memoria.ui.photos.ClusterViewModel
 import app.memoria.ui.photos.FavoritesViewModel
 import app.memoria.ui.photos.PhotosViewModel
 import app.memoria.ui.photos.PickViewModel
+import app.memoria.ui.viewer.ViewerViewModel
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -26,11 +34,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 /** The Photos timeline's owner and what its ViewModel makes of it. */
@@ -74,6 +84,48 @@ class PhotosViewModelTest {
 
         PhotosRepository.load { photos.dropLast(1) } // a load asked after the delete writes
         assertEquals(listOf(3L, 2L), ids(PhotosRepository.timeline.value))
+    }
+
+    @Test fun aFavoritesLoadFromBeforeADelete_doesNotBringThePhotoBack() = runBlocking {
+        PhotosRepository.loadFavorites { photos }
+        val read = CompletableDeferred<List<TimelineItem>>()
+        val old = async(start = CoroutineStart.UNDISPATCHED) { PhotosRepository.loadFavorites { read.await() } }
+        PhotosRepository.forget(setOf(2))
+        read.complete(photos)
+        old.await()
+        assertEquals(listOf(3L, 1L), ids(PhotosRepository.favorites.value))
+
+        PhotosRepository.loadFavorites { photos.dropLast(1) } // a load asked after the delete writes
+        assertEquals(listOf(3L, 2L), ids(PhotosRepository.favorites.value))
+    }
+
+    /** MediaStore for a photo another app owns: a write needs the user's OK. */
+    class OthersPhotos : ContentProvider() {
+        override fun onCreate() = true
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?): Int = throw SecurityException()
+        override fun call(method: String, arg: String?, extras: Bundle?) =
+            Bundle().apply { putParcelable("result", PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)) }
+        override fun query(uri: Uri, cols: Array<String>?, selection: String?, args: Array<String>?, order: String?): Cursor? = null
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
+    }
+
+    @Test fun aHeartAndroidAsksAbout_changesInTheGridOnYes() {
+        Robolectric.buildContentProvider(OthersPhotos::class.java).create(MediaStore.AUTHORITY)
+        val photo = Tile(2, ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 2), 2, null)
+        fun heart() = (PhotosRepository.timeline.value!!.single() as Tile).favorite
+        PhotosRepository.timeline.value = listOf(photo)
+        val model = ViewerViewModel(app, listOf(photo))
+        store.put("viewer", model)
+
+        assertNotNull(model.changeFavorite(photo, true))
+        model.answered(false)
+        assertFalse(heart())
+
+        assertNotNull(model.changeFavorite(photo, true))
+        model.answered(true)
+        assertTrue(heart())
     }
 
     @Test fun aChangeBeforeTheFirstLoadEnds_stillLetsItShow() = runBlocking {

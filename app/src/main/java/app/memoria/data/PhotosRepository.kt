@@ -26,6 +26,8 @@ object PhotosRepository {
     val count = MutableStateFlow<Int?>(null)
     private var asked = 0
     private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
+    private var askedFavorites = 0 // the same two for [favorites]
+    private var keptFavorites = 0
 
     suspend fun load(context: Context) = load { withContext(Dispatchers.IO) { timeline(context) } }
 
@@ -34,8 +36,11 @@ object PhotosRepository {
         return read().also { if (mine > kept) { kept = mine; timeline.value = it } }
     }
 
-    suspend fun loadFavorites(context: Context) {
-        favorites.value = withContext(Dispatchers.IO) { timeline(context, favoritesOnly = true) }
+    suspend fun loadFavorites(context: Context) = loadFavorites { withContext(Dispatchers.IO) { timeline(context, favoritesOnly = true) } }
+
+    internal suspend fun loadFavorites(read: suspend () -> List<TimelineItem>) {
+        val mine = ++askedFavorites
+        read().let { if (mine > keptFavorites) { keptFavorites = mine; favorites.value = it } }
     }
 
     suspend fun loadClusters(context: Context) {
@@ -92,7 +97,7 @@ object PhotosRepository {
     fun setFavorite(ids: Set<Long>, on: Boolean) = change { list -> list.map { if (it is Tile && it.id in ids) it.copy(favorite = on) else it } }
 
     private fun change(transform: (List<TimelineItem>) -> List<TimelineItem>) {
-        favorites.value = favorites.value?.let(transform)
+        favorites.value?.let { keptFavorites = askedFavorites; favorites.value = transform(it) }
         val now = timeline.value ?: return // nothing shown yet: the first load must still write
         kept = asked
         timeline.value = transform(now)

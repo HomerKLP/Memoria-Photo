@@ -20,6 +20,6 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun load() {
         loading?.cancel()
-        loading = viewModelScope.launch { PhotosRepository.loadFavorites(getApplication()) }
+        loading = viewModelScope.launch { PhotosRepository.loadFavorites(getApplication<Application>()) }
     }
 }

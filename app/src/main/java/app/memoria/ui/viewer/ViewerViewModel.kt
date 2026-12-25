@@ -104,7 +104,7 @@ class ViewerViewModel(app: Application, tiles: List<Tile>) : AndroidViewModel(ap
         } catch (e: SecurityException) {
             // someone else's photo: Android asks the user once, then remembers
             pending = { ok ->
-                if (ok) { favorites[tile.id] = on; PhotosRepository.edits.value++; AppLog.i(done) }
+                if (ok) { favorites[tile.id] = on; PhotosRepository.setFavorite(setOf(tile.id), on); PhotosRepository.edits.value++; AppLog.i(done) }
                 else AppLog.i("favorites: Android said no")
             }
             return MediaStore.createFavoriteRequest(context.contentResolver, listOf(tile.uri), on)

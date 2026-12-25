@@ -67,12 +67,15 @@ class DetailsViewModel(app: Application, private val tile: Tile) : AndroidViewMo
     }
 
     fun fix(face: FaceVec) {
-        people = null
         fixing = face
-        viewModelScope.launch { people = PeopleRepository.namedFirst(context) }
+        viewModelScope.launch { PeopleRepository.namedFirst(context).let { if (fixing === face) people = it } }
     }
 
-    fun cancelFix() { fixing = null }
+    /** Drops the people too: every photo seen keeps its model until the viewer closes. */
+    fun cancelFix() {
+        fixing = null
+        people = null
+    }
 
     fun name(person: Person, name: String) = save {
         it.index().setName(person.id, name.trim().ifEmpty { null })
@@ -87,7 +90,7 @@ class DetailsViewModel(app: Application, private val tile: Tile) : AndroidViewMo
 
     /** Closes the sheet at once, then writes and reads the row again. */
     private fun save(write: suspend (Db) -> Unit) {
-        fixing = null
+        cancelFix()
         viewModelScope.launch { PeopleRepository.fix(context, write); load() }
     }
 }
