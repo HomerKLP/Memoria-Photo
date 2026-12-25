@@ -171,7 +171,7 @@ fun PersonNothingUnsure() = MemoriaTheme {
     Surface {
         PersonDetail(
             (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }, onBack = {}, onName = {}, onOpen = { _, _ -> },
-            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+            photos = (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }.faces.map { it.photoId }.distinct().map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) },
         )
     }
 }
@@ -263,7 +263,7 @@ fun PersonSelect() = MemoriaTheme {
     Surface {
         PersonDetail(
             fakePerson(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> },
-            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+            photos = fakePerson(1, "Dana").faces.map { it.photoId }.distinct().map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) },
             pick = Pick(setOf(0L), size = 7_400_000),
         )
     }

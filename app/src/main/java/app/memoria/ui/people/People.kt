@@ -123,6 +123,10 @@ fun PeopleScreen(
     BackHandler(naming != null || selected != null || openId != null) { if (naming != null) naming = null else if (selected != null) selected = null else onPersonBack() }
     val pick = rememberPick()
     LaunchedEffect(openId) { pick.set(null) }
+    val photos by model.photos.collectAsState()
+    // keyed on the photos, not only the person: a merge or a fixed face keeps the id
+    val photoIds = remember(result, openId) { result?.people?.firstOrNull { it.id == openId }?.faces?.map { it.photoId }?.distinct() }
+    LaunchedEffect(openId, photoIds, pick.changes) { if (openId != null && photoIds != null) model.loadPhotos(openId, photoIds) }
     // The open person left the list (faces removed or regrouped away): go back to the list instead of a
     // stale page. Close only after the person was seen once, so a stale cached list missing a person
     // just created elsewhere (Library -> the person) does not close the screen on open.
@@ -155,6 +159,7 @@ fun PeopleScreen(
         merges = model.merges,
         onUnmerge = { unmerging = it },
         onReorder = model::reorder,
+        photos = photos,
     )
     merging?.let { p ->
         MergeSheet(p, r?.people.orEmpty().filter { it.id != p.id && !it.hidden && canMerge(it, p) }, model::meanFaces, onDismiss = { merging = null }) { other ->
@@ -254,6 +259,7 @@ fun PeopleContent(
     onHideAll: (List<Person>) -> Unit = {},
     merges: List<MergeRow> = emptyList(), // a person with parts merged in gets Unmerge in More
     onUnmerge: (Person) -> Unit = {},
+    photos: Map<Long, List<Tile>> = emptyMap(), // by person id
 ) {
     // hoisted: switching to a person and back must not lose the list scroll
     val listState = rememberLazyListState()
@@ -277,7 +283,7 @@ fun PeopleContent(
                 open, onBack = onClosePerson, onName = { onName(open) }, onOpen = onOpen, onReview = { onHelpRecognize(open.id) },
                 onMerge = { onMerge(open) }, onCover = { onCover(open) }, onHide = { onHide(open) }, pick = pick,
                 onUnmerge = if (mergedParts(open, merges).isEmpty()) null else { { onUnmerge(open) } },
-                filter = filter, onFilter = { filter = it },
+                filter = filter, onFilter = { filter = it }, photos = photos[open.id],
             )
             // a zero size would clip the slide
             else Box(Modifier.fillMaxSize())

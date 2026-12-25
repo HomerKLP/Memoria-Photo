@@ -1264,7 +1264,7 @@ class LayoutJumpTest {
                     val holder = rememberSaveableStateHolder()
                     if (viewing) Box(Modifier.fillMaxSize().testTag("viewer"))
                     else holder.SaveableStateProvider("person") {
-                        PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos })
+                        PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos)
                     }
                 }
             }
@@ -1287,7 +1287,7 @@ class LayoutJumpTest {
         val photos = (1L..6L).map { tile(it) }
         var person by mutableStateOf(Person((1L..6L).map { face(it) }, face(1), 1, "Dana"))
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }) } }
+            MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos) } }
         }
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
         val titleBefore = rule.onNodeWithText("6 photos").top()
@@ -1532,7 +1532,7 @@ class LayoutJumpTest {
         val faces = (1L..6L).map { face(it) }
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6), pick = Pick(ids)) } } }
 
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { ids = setOf(1001L) }
@@ -1560,7 +1560,7 @@ class LayoutJumpTest {
         val faces = (1L..5L).map { face(it) } + face(6, 0.2f)
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6), pick = Pick(ids)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
@@ -1575,7 +1575,7 @@ class LayoutJumpTest {
     @Test fun personDetail_naming_keepsGridPut() {
         val faces = (1L..6L).map { face(it) }
         var person by mutableStateOf(Person(faces, faces.first(), 1, null))
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
@@ -1589,7 +1589,7 @@ class LayoutJumpTest {
     @Test fun personMore_opening_keepsContentPut() {
         val faces = (1L..6L).map { face(it) }
         val person = Person(faces, faces.first(), 1, "Dana")
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barTop = rule.onNodeWithTag("topBar").top()
         val gridTop = rule.onNodeWithTag("personPhotos").top()
@@ -1603,7 +1603,7 @@ class LayoutJumpTest {
     @Test fun petMore_opening_keepsContentPut() {
         val pictures = (1L..6L).map { FaceVec(it, it, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, null, pet = true) }
         val pet = Person(pictures, pictures.first(), 1, "Murka")
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(pet, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(pet, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barTop = rule.onNodeWithTag("topBar").top()
         val gridTop = rule.onNodeWithTag("personPhotos").top()

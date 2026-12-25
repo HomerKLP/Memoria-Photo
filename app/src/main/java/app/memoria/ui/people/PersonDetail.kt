@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +49,6 @@ import app.memoria.data.Person
 import app.memoria.data.Tile
 import app.memoria.data.TileImage
 import app.memoria.data.photosAndVideos
-import app.memoria.data.photosByIds
 import app.memoria.ui.common.Filter
 import app.memoria.ui.common.FilterButton
 import app.memoria.ui.common.FilterEmpty
@@ -61,7 +59,6 @@ import app.memoria.ui.common.MonthSliderBox
 import app.memoria.ui.common.MotionSpec
 import app.memoria.ui.common.SelectBar
 import app.memoria.ui.common.TopBar
-import app.memoria.ui.common.cachedProduceState
 import app.memoria.ui.common.filterItems
 import app.memoria.ui.common.keeps
 import app.memoria.ui.common.monthHeadingHeight
@@ -69,8 +66,6 @@ import app.memoria.ui.library.ReviewCard
 import app.memoria.ui.photos.FollowViewer
 import app.memoria.ui.photos.Pick
 import app.memoria.ui.photos.formatBytes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -86,23 +81,14 @@ fun PersonDetail(
     onMerge: () -> Unit = {},
     onCover: () -> Unit = {},
     onHide: () -> Unit = {},
-    loadPhotos: (suspend (List<Long>) -> List<Tile>)? = null, // tests inject a fake; null loads from MediaStore
+    photos: List<Tile>? = null, // null: still loading
     pick: Pick = Pick(null),
     onUnmerge: (() -> Unit)? = null, // null: nothing merged in, no Unmerge in More
     filter: Filter = Filter.All,
     onFilter: (Filter) -> Unit = {},
 ) {
-    val context = LocalContext.current
     val sel = pick.ids
     if (sel != null) BackHandler { pick.set(null) }
-    // keyed on the photos, not the person id: a merge or a fixed face keeps the id (old photos stay shown while it reloads)
-    val photoIds = p.faces.map { it.photoId }.distinct()
-    // cached, not produceState: the viewer replaces the whole screen tree, so on the way back an
-    // empty first frame would let the grid's restored scroll clamp to the top (see cachedProduceState)
-    val photos by cachedProduceState("person${p.id}", photoIds, pick.changes) {
-        val load = loadPhotos ?: { ids: List<Long> -> photosByIds(context, ids) }
-        runCatching { withContext(Dispatchers.IO) { load(photoIds) } }.getOrDefault(emptyList())
-    }
     // a pet never has the row (mockup `#pet`)
     val unsure = if (p.pet) emptyList() else p.shownFaces.filter { !it.sure }
     val name = p.name ?: "No name"

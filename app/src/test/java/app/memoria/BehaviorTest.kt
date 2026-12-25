@@ -1539,7 +1539,7 @@ class BehaviorTest {
         var filter by mutableStateOf(Filter.All)
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }, filter = filter, onFilter = { filter = it })
+                PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos, filter = filter, onFilter = { filter = it })
             } }
         }
 
@@ -1663,7 +1663,7 @@ class BehaviorTest {
         var faved: List<Tile>? = null
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }, pick = Pick(ids, set = { ids = it }, favorite = { faved = it }))
+                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos, pick = Pick(ids, set = { ids = it }, favorite = { faved = it }))
             } }
         }
 
@@ -2221,7 +2221,7 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 PersonDetail(
                     person(1, "Dana"), onBack = {}, onName = {},
-                    onOpen = { list, t -> openedList = list; opened = t }, loadPhotos = { photos },
+                    onOpen = { list, t -> openedList = list; opened = t }, photos = photos,
                 )
             } }
         }
@@ -2236,7 +2236,7 @@ class BehaviorTest {
         val photos = (1L..60L).map { Tile(it, Uri.parse("content://media/external/images/media/$it"), 1_700_000_000_000L - it * 31L * 86_400_000L, null) }
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos })
+                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos)
             } }
         }
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("tile-1").fetchSemanticsNodes().isNotEmpty() }
@@ -2287,7 +2287,7 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 PersonDetail(
                     person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> },
-                    loadPhotos = { photos }, pick = Pick(ids, set = { ids = it }),
+                    photos = photos, pick = Pick(ids, set = { ids = it }),
                 )
             } }
         }
@@ -2304,7 +2304,7 @@ class BehaviorTest {
     @Test fun personTitle_countsVideos() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
     }
@@ -2312,7 +2312,7 @@ class BehaviorTest {
     /** Without videos the videos part is hidden, as the mockup asks. */
     @Test fun personTitle_noVideos_hidesTheVideosPart() {
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("8 photos").assertIsDisplayed()
     }
@@ -2323,7 +2323,7 @@ class BehaviorTest {
         val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), 0.8f, PhotoKind.camera, 1, pet = true) } +
             (11L..13L).map { FaceVec(it, it, box, FloatArray(384), 0.8f, PhotoKind.video, 1, pet = true) }
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
     }
@@ -2366,7 +2366,7 @@ class BehaviorTest {
         val box = floatArrayOf(0f, 0f, 50f, 50f)
         val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), if (it > 3) 0.1f else 0.8f, PhotoKind.camera, 1, pet = true) }
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("Review").assertDoesNotExist()
     }
@@ -2374,7 +2374,7 @@ class BehaviorTest {
     @Test fun pet_menuSaysHidePet_andFires() {
         var hide = false
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, photos = emptyList()) } }
         }
 
         rule.onNodeWithText("8 photos").assertIsDisplayed() // photos only, no faces

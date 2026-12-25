@@ -11,6 +11,7 @@ import app.memoria.data.MergeRow
 import app.memoria.data.PeopleData
 import app.memoria.data.PeopleRepository
 import app.memoria.data.Person
+import app.memoria.data.Tile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -25,7 +26,9 @@ class PeopleViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var error by mutableStateOf<String?>(null) // a merge that failed, until the screen has shown it
         private set
+    val photos: StateFlow<Map<Long, List<Tile>>> get() = PeopleRepository.photos
     private var loading: Job? = null
+    private var loadingPhotos: Job? = null
 
     fun load() {
         loading?.cancel()
@@ -33,6 +36,12 @@ class PeopleViewModel(app: Application) : AndroidViewModel(app) {
             launch { merges = PeopleRepository.merges(context) }
             PeopleRepository.load(context)
         }
+    }
+
+    /** The open person's photos. */
+    fun loadPhotos(id: Long, photoIds: List<Long>) {
+        loadingPhotos?.cancel()
+        loadingPhotos = viewModelScope.launch { PeopleRepository.loadPhotos(context, id, photoIds) }
     }
 
     fun errorShown() { error = null }

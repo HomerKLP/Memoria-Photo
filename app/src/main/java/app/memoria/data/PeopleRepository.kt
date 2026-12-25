@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
  */
 object PeopleRepository {
     val data = MutableStateFlow<PeopleData?>(null)
+
+    /** The open persons' photos and videos by person id, kept so their page opens on them. No key: not loaded, or none left. */
+    val photos = MutableStateFlow<Map<Long, List<Tile>>>(emptyMap())
     private var asked = 0
     private var kept = 0 // loads up to this one must not write: a newer one already did, or a change made them old
 
@@ -30,6 +33,11 @@ object PeopleRepository {
     fun change(transform: (PeopleData) -> PeopleData) {
         kept = asked
         data.update { it?.let(transform) }
+    }
+
+    suspend fun loadPhotos(context: Context, id: Long, photoIds: List<Long>) {
+        val tiles = withContext(Dispatchers.IO) { runCatching { photosByIds(context, photoIds) }.getOrDefault(emptyList()) }
+        photos.update { if (tiles.isEmpty()) it - id else it + (id to tiles) }
     }
 
     suspend fun merges(context: Context): List<MergeRow> = withContext(Dispatchers.IO) { Db.get(context).index().merges() }
