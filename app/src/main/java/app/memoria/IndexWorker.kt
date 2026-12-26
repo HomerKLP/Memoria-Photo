@@ -63,6 +63,8 @@ import app.memoria.ml.objectsFiles
 import app.memoria.ml.taggerFile
 import app.memoria.ui.viewer.iso6709
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -186,9 +188,14 @@ private fun averageVector(vs: List<FloatArray>): FloatArray {
     return if (len == 0f) s else FloatArray(s.size) { s[it] / len }
 }
 
+/** A replaced run still ends its last photo and clears the progress, so the new one waits for it. */
+private val oneRun = Mutex()
+
 /** Finds faces in new photos and saves them. Photos already in the DB are skipped, so it can stop and resume. */
 class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = oneRun.withLock { scan() }
+
+    private suspend fun scan(): Result {
         val dao = Db.get(applicationContext).index()
         val testOnly = inputData.getBoolean("testOnly", false)
         if (!testOnly) AutoIndex.missed.set(false) // the list below sees every change made so far

@@ -226,3 +226,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-25 Viewer: a Yes in Android's favorite dialog (a photo another app owns) left the old heart in the grid until the reload. The Yes now changes the grid too (`PhotosViewModelTest`, red first).
 - 2026-12-25 Favorites: a load that read before a delete could write after it, so the photo came back for a moment. Favorites now drops such a load, like the timeline (`PhotosViewModelTest`, red first).
 - 2026-12-25 Viewer: each photo whose face sheet was opened kept its own people list until the viewer closed. Closing the sheet now drops it (no test).
+- 2026-12-26 Folders to skip (and the album's Don't index) did nothing to a scan that was already running, and the Scan row showed more done than the total. A change now restarts the scan (`AlbumsViewModelTest`, red first).

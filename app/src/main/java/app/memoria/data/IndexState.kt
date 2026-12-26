@@ -11,6 +11,7 @@ import app.memoria.AppLog
 import app.memoria.IndexWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
@@ -65,6 +66,13 @@ object IndexControl {
         WorkManager.getInstance(context).cancelUniqueWork(WORK)
     }
     fun resume(context: Context) = start(context, IndexProgress.testOnly(context))
+
+    /** Leaves an album out of the index, or takes it back. A run lists the photos once at its start, so a going one starts over. */
+    fun skip(context: Context, bucket: Long, on: Boolean) {
+        IndexProgress.setSkipped(context, bucket, on)
+        val runs = WorkManager.getInstance(context).getWorkInfosForUniqueWork(WORK)
+        runs.addListener({ if (!IndexProgress.paused(context) && runs.get().any { !it.state.isFinished }) resume(context) }, Dispatchers.IO.asExecutor())
+    }
 
     /**
      * Deletes all faces, people and names, then scans every photo again. NonCancellable and one transaction: a Back halfway

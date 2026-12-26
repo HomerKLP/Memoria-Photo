@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.memoria.data.Album
+import app.memoria.data.IndexControl
 import app.memoria.data.IndexProgress
 import app.memoria.data.LibraryRepository
 import app.memoria.data.MoveTarget
@@ -38,7 +39,7 @@ class AlbumsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The next index run drops this album's photos, or searches them again. */
     fun skip(id: Long, on: Boolean) {
-        IndexProgress.setSkipped(getApplication(), id, on)
+        IndexControl.skip(getApplication(), id, on)
         skipped = IndexProgress.skipped(getApplication())
     }
 
@@ -71,7 +72,7 @@ class AlbumViewModel(app: Application, private val id: Long) : AndroidViewModel(
 
     /** The next index run drops this album's photos, or searches them again. */
     fun ignore(on: Boolean) {
-        IndexProgress.setSkipped(getApplication(), id, on)
+        IndexControl.skip(getApplication(), id, on)
         ignored = on
     }
 }
