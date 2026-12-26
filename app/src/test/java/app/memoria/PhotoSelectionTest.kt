@@ -1,6 +1,8 @@
 package app.memoria
 
 import android.net.Uri
+import app.memoria.data.Tile
+import app.memoria.ui.photos.PhotoSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -2,6 +2,15 @@ package app.memoria
 
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.data.ClusterWork
+import app.memoria.data.Header
+import app.memoria.data.PhotoClusterRow
+import app.memoria.data.Tile
+import app.memoria.data.TimelineItem
+import app.memoria.data.clusterStamp
+import app.memoria.data.clusterWork
+import app.memoria.data.findClusters
+import app.memoria.data.groupClusters
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

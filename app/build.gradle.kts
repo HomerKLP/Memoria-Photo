@@ -13,13 +13,16 @@ plugins {
 android {
     namespace = "app.memoria"
     compileSdk = 37
+    // CI smoke test (-PreleaseSmoke): test the minified release with the debug key on an emulator
+    val releaseSmoke = providers.gradleProperty("releaseSmoke").isPresent
 
     defaultConfig {
         applicationId = "app.memoria"
         minSdk = 33
         targetSdk = 36
-        versionCode = 28
-        versionName = "0.23.1"
+        versionCode = 29
+        versionName = "0.24.0"
+        if (releaseSmoke) testProguardFiles("proguard-test.pro")
         manifestPlaceholders["appName"] = "Memoria"
         ndk { abiFilters += "arm64-v8a" } // Android 13+ phones and the Mac emulator are arm64
     }
@@ -36,8 +39,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseSmoke) {
+                signingConfig = signingConfigs.getByName("debug")
+                proguardFiles("proguard-smoke.pro")
+            }
         }
     }
+    if (releaseSmoke) testBuildType = "release"
     // standard: GitHub releases, with the in-app updater. foss: no updater and no install permission
     flavorDimensions += "channel"
     productFlavors {
@@ -60,7 +68,7 @@ android {
         unitTests.isReturnDefaultValues = true // android.jar stubs (LruCache in Photos.kt) return defaults instead of throwing
         unitTests.isIncludeAndroidResources = true // Robolectric tests read the app's strings and fonts
     }
-    // Room writes schemas/app.memoria.Db/<version>.json; MigrationTest builds old databases from them
+    // Room writes schemas/app.memoria.data.Db/<version>.json; MigrationTest builds old databases from them
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     packaging {
         jniLibs.useLegacyPackaging = true
@@ -103,49 +111,52 @@ plugins.withId("jacoco") {
 configurations.configureEach { exclude(group = "com.google.android.play") }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("sh.calvin.reorderable:reorderable:3.1.0") // drag to reorder named people
-    implementation("com.google.ai.edge.litert:litert:2.3.0")
-    implementation("com.google.ai.edge.litert:litert-gpu:2.3.0")
-    implementation("androidx.room:room-runtime:2.8.5")
-    implementation("androidx.room:room-ktx:2.8.5")
-    ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.work:work-runtime:2.12.0")
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    // the open screens: each keeps its saved state and ViewModels until it closes
+    implementation(libs.navigation3.ui)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.reorderable) // drag to reorder named people
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.work.runtime)
     // the fingerprint / phone PIN sheet for the locked folder
-    implementation("androidx.biometric:biometric:1.4.0-rc01")
+    implementation(libs.biometric)
     // EXIF reads: more tags and bug fixes than the platform ExifInterface
-    implementation("androidx.exifinterface:exifinterface:1.4.2")
+    implementation(libs.exifinterface)
     // the video player: hardware decode through the platform's MediaCodec, our own minimal controls
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation(libs.media3.exoplayer)
     // Installs baseline profiles (ours and the ones Compose/AndroidX ship) on first run
-    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation(libs.profileinstaller)
     // the Macrobenchmark module (:baselineprofile) generates our profile
     baselineProfile(project(":baselineprofile"))
-    screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
-    screenshotTestImplementation("androidx.compose.ui:ui-tooling")
-    debugImplementation("androidx.compose.ui:ui-tooling") // Android Studio's preview pane needs it
+    screenshotTestImplementation(libs.screenshot.validation.api)
+    screenshotTestImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling) // Android Studio's preview pane needs it
 
     // pure logic, no device (./gradlew test)
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     // the real org.json in unit tests: android.jar's copy is a stub and would read nothing
-    testImplementation("org.json:json:20260814")
+    testImplementation(libs.json)
     // Android on the JVM: DAO and behavior tests run without an emulator
-    testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
     // Compose UI tests on a device or emulator (./gradlew connectedStandardDebugAndroidTest)
-    androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
     // 3.7.0: the version Compose pulls (3.5.0) crashes on API 37 (InputManager.getInstance is gone)
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
-    androidTestImplementation("androidx.room:room-testing:2.8.5")
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.room.testing)
     // room-testing needs serialization 1.8.1+, and the test APK must use the app's version (1.7.3 from Room)
-    constraints { implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1") }
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    constraints { implementation(libs.kotlinx.serialization.core) }
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 // Write the generated profile into app/src/main/baseline-prof.txt, so it ships in the APK.

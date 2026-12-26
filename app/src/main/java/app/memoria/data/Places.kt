@@ -1,0 +1,67 @@
+package app.memoria.data
+
+import android.content.Context
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.exifinterface.media.ExifInterface
+import kotlin.math.abs
+import kotlin.math.cos
+
+/** GeoNames towns of 1000+ people, city districts left out (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
+class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val lon: FloatArray) {
+    /** Index of the nearest town. */
+    fun nearest(la: Double, lo: Double): Int {
+        val k = cos(Math.toRadians(la)) // flat-earth distance: fine at town distances, and only the order matters
+        var best = 0
+        var bestD = Double.MAX_VALUE
+        for (i in id.indices) {
+            val dy = lat[i] - la
+            val dx = abs(lon[i] - lo).let { if (it > 180) 360 - it else it } * k
+            val d = dy * dy + dx * dx
+            if (d < bestD) { bestD = d; best = i }
+        }
+        return best
+    }
+
+    companion object {
+        fun parse(lines: List<String>): Towns {
+            val rows = lines.filter { it.isNotEmpty() }.map { it.split('\t') }
+            return Towns(
+                IntArray(rows.size) { rows[it][0].toInt() }, Array(rows.size) { rows[it][1] },
+                FloatArray(rows.size) { rows[it][2].toFloat() }, FloatArray(rows.size) { rows[it][3].toFloat() },
+            )
+        }
+
+        @Volatile private var loaded: Towns? = null
+
+        /** Parsed once per process (~140k towns), shared by the index worker and the viewer. */
+        fun load(context: Context) = loaded ?: synchronized(this) {
+            loaded ?: parse(context.assets.open("towns.tsv").bufferedReader().readLines()).also { loaded = it }
+        }
+    }
+}
+
+/** Photo GPS from the original file (MediaStore hides it since Android 10), null if it has none. Blocking. */
+fun photoGps(context: Context, uri: Uri): Pair<Double, Double>? =
+    runCatching { context.contentResolver.openInputStream(MediaStore.setRequireOriginal(uri))!!.use { ExifInterface(it) } }.getOrNull()?.let { photoGps(it) }
+
+/** GPS from [exif], null if it has none. */
+fun photoGps(exif: ExifInterface): Pair<Double, Double>? {
+    val ll = exif.latLong ?: return null
+    if (ll[0] == 0.0 && ll[1] == 0.0) return null // some cameras write 0,0 when they have no GPS
+    return ll[0] to ll[1]
+}
+
+/** A town and its photos, newest first. [cover] is the photo the tagger finds most like a nice place, else the newest. */
+class Place(val id: Int, val name: String, val tiles: List<Tile>, val cover: Tile? = null)
+
+/** Towns of the indexed photos, most photos first. Photos only: videos have no town yet. [tiles] drops photos gone from the phone. */
+fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = emptyMap()): List<Place> {
+    val byId = tiles.associateBy { it.id }
+    return rows.groupBy { it.townId!! }
+        .mapNotNull { (id, r) -> r.mapNotNull { byId[it.id] }.takeIf { it.isNotEmpty() }?.let { t ->
+            val sorted = t.sortedByDescending { it.date }
+            Place(id, r[0].town!!, sorted, sorted.maxByOrNull { scores[it.id] ?: Float.NEGATIVE_INFINITY })
+        } }
+        .sortedByDescending { it.tiles.size }
+}

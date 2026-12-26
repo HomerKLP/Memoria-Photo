@@ -1,5 +1,9 @@
 package app.memoria
 
+import app.memoria.ui.search.Hit
+import app.memoria.ui.search.HitKind
+import app.memoria.ui.search.match
+import app.memoria.ui.search.wordStart
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

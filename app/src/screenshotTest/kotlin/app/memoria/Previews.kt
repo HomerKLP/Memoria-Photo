@@ -24,6 +24,87 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.memoria.data.Album
+import app.memoria.data.Category
+import app.memoria.data.FaceVec
+import app.memoria.data.Header
+import app.memoria.data.LibraryData
+import app.memoria.data.MoveTarget
+import app.memoria.data.PeopleData
+import app.memoria.data.Person
+import app.memoria.data.PhotoKind
+import app.memoria.data.Place
+import app.memoria.data.Tile
+import app.memoria.data.TimelineItem
+import app.memoria.data.Trashed
+import app.memoria.data.VaultItem
+import app.memoria.data.Videos
+import app.memoria.ml.Models
+import app.memoria.ui.albums.AlbumContent
+import app.memoria.ui.albums.AlbumsContent
+import app.memoria.ui.albums.MoveToAlbumContent
+import app.memoria.ui.albums.NewAlbumContent
+import app.memoria.ui.albums.VideosContent
+import app.memoria.ui.categories.CategoriesContent
+import app.memoria.ui.common.ActionBar
+import app.memoria.ui.common.EmptyState
+import app.memoria.ui.common.Filter
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.Menu
+import app.memoria.ui.common.MenuItem
+import app.memoria.ui.common.MonthSlider
+import app.memoria.ui.common.Note
+import app.memoria.ui.common.SelectBar
+import app.memoria.ui.common.Tabs
+import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.common.Thumb
+import app.memoria.ui.common.TopBar
+import app.memoria.ui.common.filterItems
+import app.memoria.ui.common.monthHeadingHeight
+import app.memoria.ui.common.viewerBg
+import app.memoria.ui.library.LibraryContent
+import app.memoria.ui.library.LibraryUiState
+import app.memoria.ui.library.PeopleRow
+import app.memoria.ui.people.ChangeCoverContent
+import app.memoria.ui.people.HelpRecognizeContent
+import app.memoria.ui.people.MergeContent
+import app.memoria.ui.people.NamePersonContent
+import app.memoria.ui.people.PeopleContent
+import app.memoria.ui.people.PersonDetail
+import app.memoria.ui.people.UnmergeContent
+import app.memoria.ui.people.WhoIsThisContent
+import app.memoria.ui.photos.ClusterContent
+import app.memoria.data.ClusterView
+import app.memoria.ui.photos.Favorites
+import app.memoria.ui.photos.FavoritesContent
+import app.memoria.ui.photos.GroupSimilarRow
+import app.memoria.ui.photos.LayoutPicker
+import app.memoria.ui.photos.PhotoSelection
+import app.memoria.ui.photos.PhotosContent
+import app.memoria.ui.photos.Pick
+import app.memoria.ui.photos.TrashContent
+import app.memoria.ui.photos.ZoomLevel
+import app.memoria.ui.photos.ZoomPicker
+import app.memoria.ui.places.PlaceContent
+import app.memoria.ui.places.PlacesContent
+import app.memoria.ui.search.Hit
+import app.memoria.ui.search.HitKind
+import app.memoria.ui.search.SearchContent
+import app.memoria.ui.search.SearchData
+import app.memoria.ui.settings.DevNumbers
+import app.memoria.ui.settings.DevToolsContent
+import app.memoria.ui.settings.LicensesContent
+import app.memoria.ui.settings.SettingsContent
+import app.memoria.ui.settings.SkipContent
+import app.memoria.ui.vault.LockedContent
+import app.memoria.ui.viewer.DetailsContent
+import app.memoria.ui.viewer.PhotoInfo
+import app.memoria.ui.viewer.PlayerBar
+import app.memoria.ui.viewer.PlayerFailed
+import app.memoria.ui.viewer.ViewerChrome
+import app.memoria.ui.viewer.landscapeSheetHeight
+import app.memoria.ui.viewer.landscapeSheetWidth
+import app.memoria.ui.viewer.viewerMenuTop
 import com.android.tools.screenshot.PreviewTest
 
 @PreviewTest
@@ -90,7 +171,7 @@ fun PersonNothingUnsure() = MemoriaTheme {
     Surface {
         PersonDetail(
             (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }, onBack = {}, onName = {}, onOpen = { _, _ -> },
-            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+            photos = (1L..7L).map { fakeFace(100 + it, 0.9f) }.let { Person(it, it.first(), 1, "Dana") }.faces.map { it.photoId }.distinct().map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) },
         )
     }
 }
@@ -182,7 +263,7 @@ fun PersonSelect() = MemoriaTheme {
     Surface {
         PersonDetail(
             fakePerson(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> },
-            loadPhotos = { ids -> ids.map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) } },
+            photos = fakePerson(1, "Dana").faces.map { it.photoId }.distinct().map { Tile(it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) },
             pick = Pick(setOf(0L), size = 7_400_000),
         )
     }
@@ -309,9 +390,7 @@ fun SharedParts() = MemoriaTheme {
 // which states the "nothing else may move" rule as an assertion. Regenerate with
 // ./gradlew :app:updateStandardDebugScreenshotTest, compare with :app:validateStandardDebugScreenshotTest.
 
-private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryData(
-    faces = people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) },
-    unsure = unsure ?: (1L..3L).map { fakeFace(100 + it, 0.3f) },
+private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = null) = LibraryUiState(people ?: (1L..4L).map { val f = fakeFace(it, 0.9f); Person(listOf(f), f, it, null) }, unsure ?: (1L..3L).map { fakeFace(100 + it, 0.3f) }, LibraryData(
     albums = listOf("Camera", "Screenshots", "Telegram", "WhatsApp", "Downloads").mapIndexed { i, n ->
         Album(i.toLong(), n, listOf(Tile(i.toLong(), android.net.Uri.parse("content://media/external/images/media/$i"), 0L, null)))
     },
@@ -320,7 +399,7 @@ private fun fakeLibrary(people: List<Person>? = null, unsure: List<FaceVec>? = n
     trash = 7,
     places = fakePlaces,
     categories = fakeCategories,
-)
+))
 
 private val fakePlaces = listOf("Riverton" to 642, "Northport" to 118, "Harborview" to 87, "Eastfield" to 64, "Lakemoor" to 52).mapIndexed { i, (n, c) ->
     val tiles = List(c) { Tile(i * 1000L + it, android.net.Uri.parse("content://media/external/images/media/$it"), 0L, null) }

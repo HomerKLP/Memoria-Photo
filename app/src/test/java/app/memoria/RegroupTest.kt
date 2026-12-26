@@ -4,6 +4,13 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.data.Db
+import app.memoria.data.FaceRow
+import app.memoria.data.PersonRow
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
+import app.memoria.data.faceWrites
+import app.memoria.data.regroup
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

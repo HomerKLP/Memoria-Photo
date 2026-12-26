@@ -1,9 +1,9 @@
 plugins {
-    id("com.android.application") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
-    id("com.google.devtools.ksp") version "2.3.12" apply false
-    id("com.android.compose.screenshot") version "0.0.1-alpha16" apply false
-    id("androidx.baselineprofile") version "1.5.0" apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.screenshot) apply false
+    alias(libs.plugins.baselineprofile) apply false
 }
 
 // A device test uninstalls the app afterwards, which wipes its DB and models, so it runs on an emulator only.

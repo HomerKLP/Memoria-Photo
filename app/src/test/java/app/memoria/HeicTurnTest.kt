@@ -1,5 +1,7 @@
 package app.memoria
 
+import app.memoria.ml.blankHeic
+import app.memoria.ml.blankHeicTurn
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

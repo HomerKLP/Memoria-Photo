@@ -1,5 +1,10 @@
 package app.memoria
 
+import app.memoria.data.MediaCheckReport
+import app.memoria.data.MediaCheckResult
+import app.memoria.data.MediaCheckState
+import app.memoria.data.mediaCheckPath
+import app.memoria.data.mediaCheckText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

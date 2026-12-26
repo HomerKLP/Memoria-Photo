@@ -5,6 +5,84 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onFirst
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import app.memoria.data.Album
+import app.memoria.data.Category
+import app.memoria.data.FaceVec
+import app.memoria.data.Header
+import app.memoria.data.LibraryData
+import app.memoria.data.MergeRow
+import app.memoria.data.MoveTarget
+import app.memoria.data.PeopleData
+import app.memoria.data.Person
+import app.memoria.data.PhotoClusterRow
+import app.memoria.data.PhotoKind
+import app.memoria.data.Place
+import app.memoria.data.Tile
+import app.memoria.data.TimelineItem
+import app.memoria.data.Trashed
+import app.memoria.data.VaultItem
+import app.memoria.data.VaultKeys
+import app.memoria.data.VaultStore
+import app.memoria.data.Videos
+import app.memoria.data.clusterStamp
+import app.memoria.data.groupClusters
+import app.memoria.data.peopleAndPets
+import app.memoria.data.vaultKeys
+import app.memoria.ml.Models
+import app.memoria.ui.albums.AlbumContent
+import app.memoria.ui.albums.AlbumsContent
+import app.memoria.ui.albums.MoveToAlbumContent
+import app.memoria.ui.albums.NewAlbumContent
+import app.memoria.ui.albums.VideosContent
+import app.memoria.ui.categories.CategoriesContent
+import app.memoria.ui.common.Filter
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.MenuItem
+import app.memoria.ui.common.MonthSliderBox
+import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.common.Thumb
+import app.memoria.ui.library.CoverTile
+import app.memoria.ui.library.LibraryContent
+import app.memoria.ui.library.LibraryUiState
+import app.memoria.ui.library.PeopleRow
+import app.memoria.ui.people.ChangeCoverContent
+import app.memoria.ui.people.HelpRecognizeContent
+import app.memoria.ui.people.MergeContent
+import app.memoria.ui.people.NamePersonContent
+import app.memoria.ui.people.PeopleContent
+import app.memoria.ui.people.PersonDetail
+import app.memoria.ui.people.UnmergeContent
+import app.memoria.ui.people.WhoIsThisContent
+import app.memoria.ui.photos.ClusterContent
+import app.memoria.data.ClusterView
+import app.memoria.ui.photos.Favorites
+import app.memoria.ui.photos.FavoritesContent
+import app.memoria.ui.photos.PhotoSelection
+import app.memoria.ui.photos.PhotosContent
+import app.memoria.ui.photos.Pick
+import app.memoria.ui.photos.TrashContent
+import app.memoria.ui.photos.ZoomLevel
+import app.memoria.ui.photos.backToSettled
+import app.memoria.ui.photos.pagerFingerDown
+import app.memoria.ui.photos.viewerTile
+import app.memoria.ui.places.PlaceContent
+import app.memoria.ui.places.PlacesContent
+import app.memoria.ui.search.Hit
+import app.memoria.ui.search.HitKind
+import app.memoria.ui.search.SearchContent
+import app.memoria.ui.search.SearchData
+import app.memoria.ui.settings.DevToolsContent
+import app.memoria.ui.settings.LicensesContent
+import app.memoria.ui.settings.SettingsContent
+import app.memoria.ui.settings.SkipContent
+import app.memoria.ui.vault.LockedContent
+import app.memoria.ui.vault.LockedScreen
+import app.memoria.ui.vault.NoScreenLockDialog
+import app.memoria.ui.vault.rememberVaultLock
+import app.memoria.ui.viewer.PlayerBar
+import app.memoria.ui.viewer.ViewerChrome
+import app.memoria.ui.viewer.ViewerPage
+import app.memoria.ui.viewer.onScreen
 import kotlinx.coroutines.launch
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -84,6 +162,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ui.vault.VaultLockViewModel
 
 /**
  * Behavior, not layout: a tap runs the right callback, a field updates, a button turns on. The
@@ -954,6 +1033,13 @@ class BehaviorTest {
         rule.onNodeWithText("Lock 1 photo?").assertIsDisplayed()
     }
 
+    // Android ended the app while it asked: nothing left to finish, but the keys must not stay
+    @Test fun lock_answeredWithNothingPending_dropsTheKeys() {
+        vaultKeys = VaultKeys(VaultKeys.random())
+        VaultLockViewModel(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as android.app.Application).answered(false)
+        assertNull(vaultKeys)
+    }
+
     // Back to an open folder after the app was away: blank until the list is read, never "Nothing locked yet" first
     @Test fun locked_comingBack_waitsForTheList() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
@@ -1461,7 +1547,7 @@ class BehaviorTest {
         var filter by mutableStateOf(Filter.All)
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }, filter = filter, onFilter = { filter = it })
+                PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos, filter = filter, onFilter = { filter = it })
             } }
         }
 
@@ -1585,7 +1671,7 @@ class BehaviorTest {
         var faved: List<Tile>? = null
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }, pick = Pick(ids, set = { ids = it }, favorite = { faved = it }))
+                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos, pick = Pick(ids, set = { ids = it }, favorite = { faved = it }))
             } }
         }
 
@@ -2143,7 +2229,7 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 PersonDetail(
                     person(1, "Dana"), onBack = {}, onName = {},
-                    onOpen = { list, t -> openedList = list; opened = t }, loadPhotos = { photos },
+                    onOpen = { list, t -> openedList = list; opened = t }, photos = photos,
                 )
             } }
         }
@@ -2158,7 +2244,7 @@ class BehaviorTest {
         val photos = (1L..60L).map { Tile(it, Uri.parse("content://media/external/images/media/$it"), 1_700_000_000_000L - it * 31L * 86_400_000L, null) }
         rule.setContent {
             MemoriaTheme { Surface {
-                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos })
+                PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos)
             } }
         }
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("tile-1").fetchSemanticsNodes().isNotEmpty() }
@@ -2209,7 +2295,7 @@ class BehaviorTest {
             MemoriaTheme { Surface {
                 PersonDetail(
                     person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> },
-                    loadPhotos = { photos }, pick = Pick(ids, set = { ids = it }),
+                    photos = photos, pick = Pick(ids, set = { ids = it }),
                 )
             } }
         }
@@ -2226,7 +2312,7 @@ class BehaviorTest {
     @Test fun personTitle_countsVideos() {
         val p = Person((1L..6L).map { face(it) } + (11L..13L).map { videoFace(it) }, face(1), 1, "Dana")
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(p, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
     }
@@ -2234,7 +2320,7 @@ class BehaviorTest {
     /** Without videos the videos part is hidden, as the mockup asks. */
     @Test fun personTitle_noVideos_hidesTheVideosPart() {
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(person(1, "Dana"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("8 photos").assertIsDisplayed()
     }
@@ -2245,7 +2331,7 @@ class BehaviorTest {
         val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), 0.8f, PhotoKind.camera, 1, pet = true) } +
             (11L..13L).map { FaceVec(it, it, box, FloatArray(384), 0.8f, PhotoKind.video, 1, pet = true) }
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("6 photos · 3 videos").assertIsDisplayed()
     }
@@ -2288,7 +2374,7 @@ class BehaviorTest {
         val box = floatArrayOf(0f, 0f, 50f, 50f)
         val pics = (1L..6L).map { FaceVec(it, it, box, FloatArray(384), if (it > 3) 0.1f else 0.8f, PhotoKind.camera, 1, pet = true) }
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(Person(pics, pics.first(), 1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = emptyList()) } }
         }
         rule.onNodeWithText("Review").assertDoesNotExist()
     }
@@ -2296,7 +2382,7 @@ class BehaviorTest {
     @Test fun pet_menuSaysHidePet_andFires() {
         var hide = false
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, loadPhotos = { emptyList() }) } }
+            MemoriaTheme { Surface { PersonDetail(pet(1, "Murka"), onBack = {}, onName = {}, onOpen = { _, _ -> }, onHide = { hide = true }, photos = emptyList()) } }
         }
 
         rule.onNodeWithText("8 photos").assertIsDisplayed() // photos only, no faces
@@ -2327,14 +2413,12 @@ class BehaviorTest {
     // --- Library -------------------------------------------------------------------------------
     // The heads' arrows are tagged "seeAll", the rows' end arrows "rowEnd".
 
-    private val library = LibraryData(
-        faces = (1L..3L).map { person(it, "Person $it") },
-        unsure = listOf(face(99)),
+    private val library = LibraryUiState((1L..3L).map { person(it, "Person $it") }, listOf(face(99)), LibraryData(
         albums = listOf(Album(1, "Camera", (1L..6L).map { tile(it) })),
         favorites = 4, videos = 2, trash = 3,
         places = listOf(Place(1, "Riverton", (1L..3L).map { tile(it) }, tile(1))), // a place without a cover shows no name
         categories = listOf(Category("pet", "Pets", emptyList(), tile(1), (1L..2L).map { tile(it) })),
-    )
+    ))
 
     @Test fun library_searchAndSettings_fire() {
         var search = false
@@ -2356,7 +2440,7 @@ class BehaviorTest {
         rule.setContent {
             MemoriaTheme { Surface {
                 LibraryContent(
-                    library.copy(faces = emptyList(), unsure = emptyList()),
+                    library.copy(people = emptyList(), unsure = emptyList()),
                     models = Models.Status.Missing, onOpenSettings = { settings = true },
                 )
             } }
@@ -2432,10 +2516,10 @@ class BehaviorTest {
     @Test fun library_rowEnds_fire() {
         val opened = mutableListOf<String>()
         val tiles = (1L..4L).map { tile(it) }
-        val data = library.copy(
+        val data = library.copy(library = library.library.copy(
             places = (1..4).map { Place(it, "Town $it", tiles) },
             categories = (1..4).map { Category("c$it", "Category $it", emptyList(), tiles[0], tiles) },
-        )
+        ))
         rule.setContent {
             MemoriaTheme { Surface {
                 LibraryContent(data, onOpenAlbums = { opened += "albums" }, onOpenPlaces = { opened += "places" }, onOpenCategories = { opened += "categories" })

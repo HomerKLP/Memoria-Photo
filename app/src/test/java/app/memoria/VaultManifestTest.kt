@@ -1,5 +1,8 @@
 package app.memoria
 
+import app.memoria.data.VaultItem
+import app.memoria.data.decodeVault
+import app.memoria.data.encodeVault
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

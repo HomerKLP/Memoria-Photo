@@ -8,16 +8,13 @@
 4. **Sound the phone cannot decode** (AC-3, E-AC-3, DTS, in some `.mkv` and camcorder files) plays silent with no word today. Tell the user; design first.
 5. **Load time in `make perf`:** ms from opening a screen until its data shows (Person, Details, the viewer's sharp photo), like the cold start's timeline time. Library and People are done.
 6. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
-7. **Regenerate the baseline profile** on the emulator (the file is from 2026-10-23 and the code changed a lot), then check cold start with `make perf`.
-8. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
-9. **Search: two people at once, and a results grid** instead of one list of hits.
-10. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
+7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
+8. **Search: two people at once, and a results grid** instead of one list of hits.
+9. **Places redesign**: a new Places screen with its own grouping (the spot and big-city questions below feed it), a custom icon in Details for a known kind of place (beach, mountains, city, …), maybe a screen for popular places.
 
 ## Later
 
-- **Release smoke test in CI:** build a minified release signed with the debug key on an emulator and run a small androidTest (start, DB, theme, navigation), so R8 breaks show on push, not on the phone. The emulator has no models, so LiteRT and indexing stay a phone check.
 - **Index read-ahead two photos deep.** The loop waits ~44 ms a photo for the next decode, ~3 min of a full run. That wait may be part of why the phone stays cool, and adaptive indexing now watches the heat (2026-12-16), so this is unblocked. ~10 lines, +1.6 MB.
-- **Keep each release's R8 mapping file** to read crash traces (today it stays only in `app/build/outputs/mapping/release/`).
 - **Editor**, postponed 2026-12-02 (the design was in the mockup, `#page-editor`, until commit b008b5a; get it back from git). Opens from Viewer > More > Edit, always dark. Save writes a copy only. v1: crop (free, original, 1:1, 4:3, 16:9), rotate 90°, flip, straighten ±45°, reset; keep date and GPS. An `ACTION_EDIT` filter, so other apps' Edit opens it. v2: brightness, contrast, warmth, saturation, auto-fix; video trim (Media3 Transformer, shared with compression); blur faces (the face boxes are there); markup (pen, text). Other edits open in another app (More > Edit in…). Skip: filters, AI erase.
 - Google Takeout import: copy photos not already on the phone, dates from the JSON, skip duplicates. Plan: `docs/library-unification.md`.
 - Names from Takeout: match Google's people tags to our people (photos with one tag and one face, then a majority vote per person, like `bench.py eval`).
@@ -35,7 +32,7 @@
 
 ## Ideas
 
-- Map of photos by GPS (offline map tiles, or tiles fetched when online).
+- Map of photos by GPS (offline map tiles, or tiles fetched when online). Checked 2026-12-24: open-source options are osmdroid 6.1.20 (Apache 2.0, 0.9 MB AAR, raster tiles and offline MBTiles) and MapLibre Android 11.11.0 (BSD-2, 15.5 MB AAR before per-ABI native code). Closed SDKs (Google Maps, Mapbox) are not an option.
 
 ## Open questions
 

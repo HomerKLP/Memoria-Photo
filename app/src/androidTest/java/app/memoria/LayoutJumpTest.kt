@@ -14,6 +14,79 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
+import app.memoria.data.Album
+import app.memoria.data.Category
+import app.memoria.data.FaceVec
+import app.memoria.data.Header
+import app.memoria.data.LibraryData
+import app.memoria.data.MediaCheckReport
+import app.memoria.data.MediaCheckResult
+import app.memoria.data.MediaCheckState
+import app.memoria.data.MoveTarget
+import app.memoria.data.PeopleData
+import app.memoria.data.Person
+import app.memoria.data.PhotoKind
+import app.memoria.data.Place
+import app.memoria.data.Tile
+import app.memoria.data.TimelineItem
+import app.memoria.data.Trashed
+import app.memoria.data.VaultItem
+import app.memoria.data.Videos
+import app.memoria.ml.Models
+import app.memoria.ui.albums.AlbumContent
+import app.memoria.ui.albums.AlbumsContent
+import app.memoria.ui.albums.MoveToAlbumContent
+import app.memoria.ui.albums.NewAlbumContent
+import app.memoria.ui.albums.VideosContent
+import app.memoria.ui.categories.CategoriesContent
+import app.memoria.ui.common.ActionBar
+import app.memoria.ui.common.BottomBar
+import app.memoria.ui.common.Filter
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.MonthHeading
+import app.memoria.ui.common.MonthSlider
+import app.memoria.ui.common.SelectBar
+import app.memoria.ui.common.Tabs
+import app.memoria.ui.common.ThemeMode
+import app.memoria.ui.common.TopBar
+import app.memoria.ui.common.monthHeadingHeight
+import app.memoria.ui.library.LibraryContent
+import app.memoria.ui.library.LibraryUiState
+import app.memoria.ui.library.SectionHead
+import app.memoria.ui.people.ChangeCoverContent
+import app.memoria.ui.people.HelpRecognizeContent
+import app.memoria.ui.people.MergeContent
+import app.memoria.ui.people.NamePersonContent
+import app.memoria.ui.people.PeopleContent
+import app.memoria.ui.people.PersonDetail
+import app.memoria.ui.people.UnmergeContent
+import app.memoria.ui.people.WhoIsThisContent
+import app.memoria.ui.photos.ClusterContent
+import app.memoria.data.ClusterView
+import app.memoria.ui.photos.Favorites
+import app.memoria.ui.photos.FavoritesContent
+import app.memoria.ui.photos.PhotoSelection
+import app.memoria.ui.photos.PhotosContent
+import app.memoria.ui.photos.Pick
+import app.memoria.ui.photos.TrashContent
+import app.memoria.ui.photos.ZoomLevel
+import app.memoria.ui.places.PlaceContent
+import app.memoria.ui.places.PlacesContent
+import app.memoria.ui.search.Hit
+import app.memoria.ui.search.HitKind
+import app.memoria.ui.search.SearchContent
+import app.memoria.ui.search.SearchData
+import app.memoria.ui.settings.DevNumbers
+import app.memoria.ui.settings.DevToolsContent
+import app.memoria.ui.settings.LicensesContent
+import app.memoria.ui.settings.SettingsContent
+import app.memoria.ui.settings.SkipContent
+import app.memoria.ui.vault.LockedContent
+import app.memoria.ui.viewer.DetailsContent
+import app.memoria.ui.viewer.PhotoInfo
+import app.memoria.ui.viewer.PlayerBar
+import app.memoria.ui.viewer.VideoBox
+import app.memoria.ui.viewer.ViewerChrome
 import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,21 +175,19 @@ class LayoutJumpTest {
         places: List<Place> = emptyList(),
         categories: List<Category> = emptyList(),
         unsure: List<FaceVec> = listOf(face(101, 0.3f), face(102, 0.3f)),
-    ): LibraryData {
+    ): LibraryUiState {
         val faces = (1L..4L).map { i ->
             val f = face(i)
             Person(listOf(f), f, i, if (named) "Person $i" else null)
         }
-        return LibraryData(
-            faces = people ?: faces,
-            unsure = unsure,
-            albums =listOf("Camera", "Screenshots", "Telegram").mapIndexed { i, n -> Album(i.toLong(), n, listOf(tile(i.toLong()))) },
+        return LibraryUiState(people ?: faces, unsure, LibraryData(
+            albums = listOf("Camera", "Screenshots", "Telegram").mapIndexed { i, n -> Album(i.toLong(), n, listOf(tile(i.toLong()))) },
             favorites = 38,
             videos = 211,
             trash = 7,
             places = places,
             categories = categories,
-        )
+        ))
     }
 
     private val trashed = (1L..9L).map { Trashed(tile(it), daysLeft = (it % 30).toInt()) }
@@ -146,7 +217,7 @@ class LayoutJumpTest {
     }
 
     @Test fun library_loadingToLoaded_albumsHeaderStaysPut() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithText("Albums").top()
@@ -337,7 +408,7 @@ class LayoutJumpTest {
 
     /** Every row loading to loaded (grey covers, tiles and circles to the real ones): nothing below the rows moves. */
     @Test fun library_loadingToLoaded_shortcutsStayPut() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithText("Favorites").top()
@@ -402,7 +473,7 @@ class LayoutJumpTest {
     }
 
     @Test fun library_loadingToEmpty_peopleRowStaysSameHeight() {
-        var data by mutableStateOf<LibraryData?>(null)
+        var data by mutableStateOf<LibraryUiState?>(null)
         rule.setContent { MemoriaTheme { Surface { LibraryContent(data) } } }
 
         val before = rule.onNodeWithTag("peopleRow").height()
@@ -1193,7 +1264,7 @@ class LayoutJumpTest {
                     val holder = rememberSaveableStateHolder()
                     if (viewing) Box(Modifier.fillMaxSize().testTag("viewer"))
                     else holder.SaveableStateProvider("person") {
-                        PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos })
+                        PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos)
                     }
                 }
             }
@@ -1216,7 +1287,7 @@ class LayoutJumpTest {
         val photos = (1L..6L).map { tile(it) }
         var person by mutableStateOf(Person((1L..6L).map { face(it) }, face(1), 1, "Dana"))
         rule.setContent {
-            MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { photos }) } }
+            MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = photos) } }
         }
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
         val titleBefore = rule.onNodeWithText("6 photos").top()
@@ -1461,7 +1532,7 @@ class LayoutJumpTest {
         val faces = (1L..6L).map { face(it) }
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6), pick = Pick(ids)) } } }
 
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { ids = setOf(1001L) }
@@ -1489,7 +1560,7 @@ class LayoutJumpTest {
         val faces = (1L..5L).map { face(it) } + face(6, 0.2f)
         val person = Person(faces, faces.first(), 1, "Dana")
         var ids by mutableStateOf<Set<Long>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }, pick = Pick(ids)) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6), pick = Pick(ids)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
@@ -1504,7 +1575,7 @@ class LayoutJumpTest {
     @Test fun personDetail_naming_keepsGridPut() {
         val faces = (1L..6L).map { face(it) }
         var person by mutableStateOf(Person(faces, faces.first(), 1, null))
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val gridBefore = rule.onNodeWithTag("personPhotos").top()
@@ -1518,7 +1589,7 @@ class LayoutJumpTest {
     @Test fun personMore_opening_keepsContentPut() {
         val faces = (1L..6L).map { face(it) }
         val person = Person(faces, faces.first(), 1, "Dana")
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(person, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barTop = rule.onNodeWithTag("topBar").top()
         val gridTop = rule.onNodeWithTag("personPhotos").top()
@@ -1532,7 +1603,7 @@ class LayoutJumpTest {
     @Test fun petMore_opening_keepsContentPut() {
         val pictures = (1L..6L).map { FaceVec(it, it, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(384), 0.8f, PhotoKind.camera, null, pet = true) }
         val pet = Person(pictures, pictures.first(), 1, "Murka")
-        rule.setContent { MemoriaTheme { Surface { PersonDetail(pet, onBack = {}, onName = {}, onOpen = { _, _ -> }, loadPhotos = { albumTiles(1, 6) }) } } }
+        rule.setContent { MemoriaTheme { Surface { PersonDetail(pet, onBack = {}, onName = {}, onOpen = { _, _ -> }, photos = albumTiles(1, 6)) } } }
 
         val barTop = rule.onNodeWithTag("topBar").top()
         val gridTop = rule.onNodeWithTag("personPhotos").top()

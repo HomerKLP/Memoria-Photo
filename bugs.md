@@ -2,44 +2,30 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
-## Indexing pays a fixed cost on every run, and the loop idles on the decode
+## Adaptive scan can stand still on a phone that calls itself hot early
+- Seen 2026-12-26 on an Exynos 2200 phone (debug build, on USB): "Cooling · 0 of N" right after the models loaded, 0 photos in over a minute. Skin 38.2 °C, battery 37.2 °C, status moderate, headroom 0.94.
+- Why: this phone's lines are 0.87 (light) and 0.93 (moderate), and a hot run waits until it is below the light line, about 36 °C skin by our estimate. A charging phone in use may stay above that.
+- The scan is also slow in Fast (~1.2 s a photo, 3.6 faces each), and that is the models on this GPU, not the CPU or decoding. All 6 run on the GPU. 20 runs back to back, median, on a hot phone (39-41 °C battery), against the test phone's GPU (`decisions.md`, 2026-12-15 and `docs/objects.md`):
+  - recognizer 158 ms + quality 6 a face (test phone: 34 for both), tagger 212 (18), YOLO26-M 162 (32), face detector 84 (25), DINOv2 84 (15).
+  - Decode ~28 ms a photo on the test set, and the index loop waits 0 ms for it. Copying data in takes ~1 ms.
+  - The tagger is the odd one: ~12x slower, the others 3-6x. Cause not known.
+- Fix idea: when hot, go on slowly (a longer pause between photos) and stop only at severe or a 42 °C battery.
 
-From the debug log, 2026-11-26: a full run did 4877 items in 26 min, 322 ms an item (`per photo ms`): embed 124, full decode 48, wait 44, objects 20, tagger ~15, faces 7, DB and save 4.
-
-- Models: fixed 2026-12-16, the GPU programs are saved to disk; load 4.7 s to 1.5 s (`decisions.md`).
-- Videos: fixed 2026-12-16, the helper thread grabs the next video's frames while the models run on this one: 2.1 s to 1.35 s a video, same output (`decisions.md`). Left: frames (~1.2 s) now set the pace; a second grab thread would bring it to the models' ~0.9 s.
-- Full decode for faces: 36 ms a photo. Bench 2026-12-16 (173 library JPEGs with faces, 9.6 MP, faces 28% of the photo): full decode 79 ms, `ImageDecoder.setCrop` 68 ms, `BitmapRegionDecoder` 29 ms (no file turn, scales by halves only). ~10% of a full run, nothing a small run notices: skipped for now (the user's call).
-- Start: fixed 2026-12-16. A run started ~3.7 s after the app opened (3 s quiet wait, 1 s poll, then the check). Now the check runs at once and the first photo's decode and town list overlap the model load (`decisions.md`).
-- Save people: fixed 2026-12-16. Every run regrouped all faces (0.4-0.7 s), even one with no new faces. A hash of what the regroup reads (`peopleStamp`: faces, answers, merges, people) now skips it when nothing changed: a 53-65 ms check on the test phone.
-- Wait: the loop waits 44 ms a photo for the decode-ahead thread. Depth is 1 (`ahead(i + 1)` is submitted only after `get()`).
-
-Fix ideas: build only the models the run needs (no tagger when every photo has a vector). Make the prefetch two photos deep; it costs 1.6 MB and removes most of the wait.
+## Settings says "Done · 0 photos" before any scan ran
+- Steps: fresh install, open Settings while the models download. The Scan row reads "Done · 0 photos".
+- Why: `FaceSearchRow` shows Done whenever no run is going. Fix idea: a "Not started" text for 0 photos indexed (design first).
 
 ## A photo edited in another app keeps its old faces and boxes
-
-The index knows a photo only by its MediaStore id. An editor that overwrites the file keeps the id, so no run sees the change. The grid tile does update (`modified` in `Timeline.kt`).
-
-Steps: crop a photo with faces in another gallery app with Save (not Save as copy), open Memoria. Its faces, boxes, tags and cluster stay those of the old picture.
-
-Fix idea: save `DATE_MODIFIED` on the photo row (new DB version). The plan treats a changed one like gone plus new, so the run drops its rows and indexes it again. Rows from before the migration fill in the value without a re-index. Answers and merges on that photo's old faces are lost, as on any re-index.
+- Why: the index knows a photo only by its MediaStore id. An editor that overwrites the file keeps the id, so no run sees the change. The grid tile does update (`modified` in `Timeline.kt`).
+- Steps: crop a photo with faces in another gallery app with Save (not Save as copy), open Memoria. Its faces, boxes, tags and cluster stay those of the old picture.
+- Fix idea: save `DATE_MODIFIED` on the photo row (new DB version). The plan treats a changed one like gone plus new, so the run drops its rows and indexes it again. Rows from before the migration fill in the value without a re-index. Answers and merges on that photo's old faces are lost, as on any re-index.
 
 ## Categories shows a blank page with no categories
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
 
-## No pets on another phone (Snapdragon 8 Gen 3)
-
-Since 2026-12-15 the app has no NPU libs (`decisions.md`): if the pets show on a build without them, the NPU was the cause. Seen 2026-10-31 on another phone, release 0.4.0, fresh install, scan done: the Pets category shows the owner's cat, but People & pets has no pet. The same owner's photos (sent over a messenger) on the test phone's debug app give the owner's cat (64 photos, box scores 0.73-0.99, mean 0.91) and a stray (8 photos), so the 0.7 box cut and the 6-photo rule are not the cause. No code path differs by phone.
-
-The models are downloaded. A model falls back to the next chip only when it fails to load (`open` in `Faces.kt`); errors while it runs and wrong numbers get no fallback. Likely causes (that chip: HTP V75 NPU, Adreno 750 GPU; only the test phone's 8 Elite was checked):
-- `pets.tflite` loads but throws on each run: in the main loop the whole photo becomes an error, so it loses its pets, its boxes and its faces. Only photos whose best cat box is 0.5-0.7 (no pet run) keep boxes, which fits a Pets category with no pets. Logcat shows `index <id>` errors.
-- A model runs with no error but gives wrong numbers: YOLO26-M cat scores under 0.7 but over 0.5, or broken pet vectors that never group. Logcat shows nothing.
-
-Steps to find out (the phone in hand):
-1. USB, take a new photo of the cat so a scan runs, then `adb logcat -d -s Memoria`: "objects.tflite on GPU/CPU", "pets.tflite on ...", "object models not loaded", "box <id>" errors.
-2. If the models load: install the debug build next to the release (own data, the release app is untouched), push a few cat photos to its `test/`, Dev tools Run on GPU and CPU, compare each `objects_<mode>.json` with `uv run bench/objects.py phone`.
-
-Fix ideas: wait for the phone (the user's call, no self-check at load). If one chip is wrong, skip it for that model. If the pet model throws, keep the photo's faces and boxes and skip only the pet.
+## `BehaviorTest` `person_filterVideos_narrowsTheGridOnly` fails now and then on a busy Mac
+- Why: the test does not wait for the photos, which load on IO. Fix idea: `waitUntil` for `tile-1`, as the test at the end of the file does.
 
 ## HDR video lights up slower and looks dimmer than in the phone's player
 - Seen 2026-11-15, same HLG clip: both reach the same panel peak (654 nits, SurfaceFlinger `displayBrightnessNits`), but the phone's player gets there in ~0.5 s, ours in ~4.5 s, and the user sees the phone's player brighter.
@@ -64,6 +50,12 @@ Fix ideas: wait for the phone (the user's call, no self-check at load). If one c
 - Why: `pickCovers` runs before the tag scores load, then again with them.
 - Fix ideas (later, not this release): save the latest month's pick (or the scores) locally and refresh it after every index run, so the opener has the real cover on the first frame; or wait for the scores and show a blank opener until then.
 
+## Each zoom pick in Photos drops one frame
+- Seen 2026-12-25 on the release build (`make perf S=zoom`): 1 late frame of ~55 per pick, p99 17 to 38 ms, the worst just after a cold start. Scrolling is clean.
+- Steps: Photos > view menu, pick Months, Years or Days.
+- Why (trace of 2026-12-13): `periods` runs on the main thread during the pick, ~12 ms each time.
+- Fix ideas: take the month keys without covers in `zoomTo`, cache `periods` per level, pick covers off the main thread.
+
 ## Sideways, the video More menu runs off the bottom
 
 The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp and holds 7 items with 2 dividers (410 dp), so the disabled Compress video is cut off. Before Edit in… (2026-12-21) it was 362 dp, already 2 dp over.
@@ -71,34 +63,39 @@ The sideways screen is 360 dp tall on the test phone. The menu starts at 56 dp a
 - Steps: open a video, turn the phone, tap More.
 - Fix ideas: let `Menu` (`Ui.kt`) scroll when it does not fit, or drop Compress video until it is built.
 
+## Move to album sheet ignores the first Back after a sideways swipe
+
+- Steps: viewer > More > Move to album, tap an album, Cancel, swipe left on the sheet, press Back. Nothing happens; a second Back closes it.
+- Seen 2026-12-23 on the test phone (debug build). The sheet's code did not change that day; an older build was not checked.
+
 # Known issues and bad patterns
 
 Found while reading the code, not seen on the phone yet. No steps, just the risk.
 
 - **Stopped index leaves new faces out.** `IndexWorker` skips the last `savePeople()` when stopped, so faces added since the last regroup keep `personId = null` and are hidden in People until the next run.
 - **Fixing a person's main face moves faces answered against it.** Answers point at the person's main face. If the user moves or removes that main face, after a regroup the faces with a yes for that person follow it. Fix: answer against a few starting faces, or move the answers to the new main face.
-- **Small faces drop out.** Faces under 40 px never join a person and are also missing from the People screen (`People.kt` `groupFaces`). Intended, but they are silently gone, not "unsure".
-- **Shared state has no owner.** 19 top-level `var`s (17 for the UI: `lastTimeline`, `viewerTile`, `viewTiles`, `vaultKeys`) tie screens together silently. Screens load from the DB themselves, and their caches use string keys and unchecked casts. Albums, Categories, People, Places and Recognize each patch the `library` cache by hand (`updateCached`), so one missed patch shows old data. Fix: one owner for the Library and People data, a ViewModel or a plain class. Not a ViewModel for every screen.
-- **Index bitmaps wait for GC.** The full decode (`loadPhoto`, twice when turned) and `Letterbox` are never recycled. Measured 2026-11-19 (Dev tools > Run on NPU, 132 full decodes, debug): native heap 120-250 MB, one peak 354, back to 77 after; the GC keeps up and speed is the same. If a low-RAM phone runs out: `image.recycle()` after the faces loop in `IndexWorker` and recycle the source in `turnedBy`.
+- **Some shared state has no owner.** 13 top-level `var`s, 11 for the UI: what the viewer shows and how it lands (`viewTiles`, `viewerTile`, `landing`), the Photos zoom, and the vault's keys. The rest moved to ViewModels and repositories (2026-12-25).
 - **`averageLinkage` holds an n×n float matrix in memory** (`Groups.kt`). Since 2026-11-17 a save links people plus loose faces (39 + 471 on the DB copy, ~1 MB), but a full regroup (a `GROUPING_VERSION` bump) still links every starting face: 17 MB at 2052 faces, ~400 MB at 10k. Store half of it (or float16) before libraries get that big.
-- **Flaky `NavigationTest.search_categoryWordHit_backReturnsToSearchWithTheText`.** Failed once on the emulator (2026-10-31) with Compose's "Detected multithreaded access to SnapshotStateObserver", no app frames in the trace; the class passed 13/13 on a rerun. If it shows again, look for a draw started off the main thread.
+- **Flaky `NavigationTest.search_categoryWordHit_backReturnsToSearchWithTheText`.** Failed once on the emulator (2026-10-31) with Compose's "Detected multithreaded access to SnapshotStateObserver", no app frames in the trace; the class passed 13/13 on a rerun. If it shows again, look for a draw started off the main thread. 2026-12-23: failed once with a 5 s wait timeout at line 269 (the search hit), passed on a rerun.
+- **Emulator: every MediaStore call fails with `unstableCount < 0` after `MigrationTest`.** Android's own provider count breaks for that process, so all later classes fail (2026-12-22, 2026-12-25). Rerun them in a new process.
+- **Flaky `LibraryDataTest.rename_isOnSearchFirstFrame`.** Failed once in a class run (2026-12-25): after Back, Search's rows were not in the tree yet, and were there by the time the error was written. Passed 11/11 alone. Likely the check runs before Navigation 3 draws the screen again.
+- **Large reads outside a transaction can crash.** A result over Android's 2 MB window is read in parts; if rows leave it in between, the next part is gone (the tag scoring crash, Fixed). Same shape: `personFaceVecs()` (Help recognize, Merge with) and `personFaceVecs(id)`, ~950 faces per window; `placed()` and `photosIn()` only past ~10k photos. Writers: an index run, a face marked not a face, locking. Not seen. Fix: read ids first, then the rows in parts that fit one window (`vectorsOf` does). Not `@Transaction`: such a read waits for any open transaction (measured 2.5 s against 1 ms), so these screens would wait for a regroup. `faceVecs()` is safe: regroup reads it inside a transaction.
 - **Dead `photo.path` column.** `PhotoRow.path` (`Index.kt`) is written on insert but no query reads it. Remove it when the schema is next touched (needs a migration).
-- **The face and thumb caches are never trimmed.** `thumbs` and `faceBitmaps` (`Thumbs.kt`, `FaceViews.kt`) have no `onTrimMemory`. Measured 2026-11-19 (debug, 40 flings, then Home): the app keeps ~85 MB native + ~140 MB graphics, and Android sent no trim while it was the previous app. No harm seen on the 12 GB test phone; trimming would cost blank tiles on return.
-- **A trashed or deleted photo can split a merge.** Merges point at face ids, and a run forgets the faces of a trashed photo. If the photo held a merge's face, the two people part at the next regroup. The rescan after a restore is fine (the user's call, 2026-11-25).
-- **Settings asks for the update status on the main thread.** `Settings.kt:114` calls `Updates.status()` inside `remember` during composition. It always reads prefs and `getPackageInfo`; when a newer version is stored and a download `id` exists (download in flight), it also runs `DownloadManager.query()` (binder IPC, cursor read) and maybe `remove()`. First frame may hitch a little on a busy phone. The same main-thread calls sit at `Settings.kt:126, 173, 176`, and `Updates.cancel` does `remove()` on main. Fix ideas: keep the last `Updates.State` seeded so the first frame is right, gate the stale check (`Settings.kt:128-132`) until the load arrives or it fires `checkNow()` on every open, and move all `status()`/`cancel()` callers to IO (or make `status` suspend). Not seen on the phone, not measured.
+- **Settings asks for the update status on the main thread.** `SettingsViewModel` calls `Updates.status()` on main when it is made and in `load` (both through `readUpdate`). It always reads prefs and `getPackageInfo`; when a newer version is stored and a download `id` exists (download in flight), it also runs `DownloadManager.query()` (binder IPC, cursor read) and maybe `remove()`. First frame may hitch a little on a busy phone. `checkUpdate`, `downloadUpdate` and `cancelUpdate` call it there too, and `Updates.cancel` does `remove()` on main. Fix ideas: keep the last `Updates.State` seeded so the first frame is right, gate the stale check until the load arrives or it fires `checkNow()` on every open, and move all `status()`/`cancel()` callers to IO (or make `status` suspend). Not seen on the phone, not measured.
 - **An index run can wipe all people and names with partial access.** `indexPlan` treats every photo MediaStore does not list as deleted. With Android 14+ "Select photos" the app, while open, sees it as full access; a null media query or an SD card out (ignored, the user's call) does the same. Not reproduced. Fix ideas: declare `READ_MEDIA_VISUAL_USER_SELECTED` so it reads as no access (changes what the Photos tab shows, so not done), and fail the run on a null query.
 - **Batch actions over 2000 items crash.** With `targetSdk` 36 Android throws `IllegalArgumentException` for a trash, delete, write or favorite request over 2000 uris. No caller splits the list: Empty trash and Select all + Delete are the likely ones. Fix: ask in parts of 2000.
 - **The tile cache trim can crash.** `trimThumbs` (`Thumbs.kt:264`) sorts by the live `lastModified`, while `readThumb` changes it on other threads. The same sort on the JVM (30,000 files, 4 threads) threw "Comparison method violates its general contract" 20 times of 20. Only past the 1 GB cache limit. Fix: read each date once, then sort.
 - **Screen functions hold too much.** `Viewer` (~610 lines), `App` (~350) and `PhotosContent` (~350) mix state, gestures, file work and layout. `PhotosContent` also filters the whole list again on every recompose, so each tile picked costs more in a big library (not measured).
-- **The viewer does file work on the main thread.** Favorite (`Viewer.kt:599`), Move (`applyMove`, `Viewer.kt:463`), Show in album (`MainActivity.kt:513`), `withClips` before the Android dialogs and the locked folder's `VaultStore.item` all read or write there. The select mode already does Favorite on IO. `Models.status` also runs there on the first frame of Library and Settings. Not measured. Fix: `Dispatchers.IO`, and StrictMode in debug builds to find the rest.
+- **The viewer does file work on the main thread.** Favorite and Move (`changeFavorite` and `move` in `ViewerViewModel`), Show in album (`onShowInAlbum` in `MainActivity.kt`), `withClips` before the Android dialogs and the locked folder's `VaultStore.item` all read or write there. The select mode already does Favorite on IO. `Models.status` also runs there on the first frame of Library and Settings. Not measured. Fix: `Dispatchers.IO`, and StrictMode in debug builds to find the rest.
 - **The MediaStore row to `Tile` code exists 5 times.** `timeline`, `trash`, `photosByIds`, `albums` and `moveTargets` already differ: `trash` has no `fallbackDate`, so a file with no date gets date 0, and only `timeline` sets `real`. Fix: one mapper and one column list.
 - **Android's confirm flow is copied in 6 files.** `MainActivity`, `NewAlbum`, `Selection`, `Trash`, `VaultScreen` and `Viewer` (3 times) each keep their own launcher and pending state. The 2000-uri fix needs one shared place.
 - **Ids and boxes have no types.** Photo, face, person and album ids are all `Long`, so a mix-up compiles. A locked photo is a negative id. Boxes are bare `FloatArray`s: fractions of the photo, decoded pixels or video pixels. Fix: a `value class` per id and a box type that names its unit, when that code is next touched.
 - **The month grid with select mode is copied in 5 screens.** `AlbumContent`, `VideosContent`, `FavoritesContent`, `PersonDetail` and `PlaceContent` each build the same top bar swap, month slider, tiles and Select bar; `ClusterContent` has it without months. A change to selecting needs 5 or 6 edits. Fix: one shared grid part in `Ui.kt`, the screens pass their months and extras.
 - **Five sheets draw their own Cancel / Save row.** `MergeContent`, `ChangeCoverContent`, `NamePersonContent`, `NewAlbumContent` and the name step in `Move.kt` copy it, while `UnmergeContent` uses the shared `ActionBar`. Fix: `ActionBar` in all of them, after a look at the mockup.
-- **Smaller copies.** The people list and its sort are written in `peopleData`, `Library.kt`, `HelpRecognizeScreen` and `DetailsPanel`. `DetailsPanel` lacks the user's own order (`pos`), so Who is this? in the viewer lists people in another order than People. `AutoIndex`, `Clusters` and `IndexWorker` open the `index` prefs themselves, past `IndexProgress`. Dev tools and the media check sit in `src/main` behind a runtime flag, so release builds carry them.
+- **Smaller copies.** The people list and its sort are written in `peopleDataOf` and again in `DetailsPanel`, which lacks the user's own order (`pos`), so Who is this? in the viewer lists people in another order than People. `AutoIndex`, `Clusters` and `IndexWorker` open the `index` prefs themselves, past `IndexProgress`. Dev tools and the media check sit in `src/main` behind a runtime flag, so release builds carry them.
 
 # Fixed
+- 2026-12-23 The app crashed on first open after a `tags.json` change (more than ~670 photos): the Photos covers and the Library preload scored at once, and one's query shrank under its read (`startPos N > actual rows 0`). Both now read the ids, then 500 vectors a query (`scoreNew`), so no result is read in parts. A first fix in one transaction (`0f0c84d`) made them wait for any open one, like a regroup. Reproduced only on the emulator, which logs it without crashing.
 - 2026-12-13 People: covers looked soft at 96 dp. Pictures cut before 0.14.0 had a 288 px long side (~224 px short, stretched 1.3x); the recut in 0.14.0/0.15.0 fixed 2185 faces. In the debug DB 35 of 47 covers now match 96 dp at 3x. The rest: 8 pets cut from the 640 decode (up to 1.75x, left as is) and 4 faces small in their photo (no more detail).
 - 2026-12-13 `make layout` passed with 0 tests run when the emulator died under it (two runs at once) or `T` matched nothing. It counts only the result XMLs newer than the lock dir (its mtime is the run's start), and fails on 0 tests or a `testRunFailed` case (a run that crashed or hit `INSTRUMENTATION_FAILED` still gets BUILD SUCCESSFUL). One run per emulator at a time: `layout` takes `/tmp/memoria-layout-<serial>.lock` (a `mkdir`, released on exit or Ctrl-C) and a second run waits, since the AVD keeps one result XML and two runs would read each other's. Checked: `T=NoSuchTestXyz` fails, a one-test run passes, a held lock waits.
 - 2026-12-13 Cold start read ~30 ms slower than on 2026-11-04 (184 / 230 ms on 11-26). Not seen again: the release build of 12-13 reads 140 / 189 ms (`make perf --zoom`, median of 3), faster than 11-04 (151 / 201). Not checked on a build with `0a2ae76`.
@@ -232,3 +229,10 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-22 An index run with no photo access (permission taken away, then a background rerun) deleted the whole index, people and names with it. The run now stops first (`IndexAccessTest`, red first). "Select photos" access is still open (above).
 - 2026-12-22 A named or hidden person or pet that fell under 6 photos (one delete was enough) was dropped, name too. They stay now; unnamed ones still need 6 (`enough` in `Groups.kt`, `RegroupTest`, red first). One with no sharp face left still goes. Not checked on the phone.
 - 2026-12-22 Move out of the locked folder deleted the encrypted copy before the plain one was on disk, so a power loss could lose the photo. `writeBack` syncs it first (no test for a power loss; `VaultStoreTest` move-out passes on the emulator).
+- 2026-12-24 Share from the Locked folder went on after the app was left and could open Android's share sheet over a locked folder. Leaving the app now cancels it (`rememberVaultShare`, `ShareCopiesTest`, red first).
+- 2026-12-25 Library: favorites (or deletes, locks, moves) made in the Photos grid did not change its counts until another screen opened and closed. Library now also reloads on `PhotosRepository.edits` (`LibraryDataTest`, red first).
+- 2026-12-25 Viewer: a Yes in Android's favorite dialog (a photo another app owns) left the old heart in the grid until the reload. The Yes now changes the grid too (`PhotosViewModelTest`, red first).
+- 2026-12-25 Favorites: a load that read before a delete could write after it, so the photo came back for a moment. Favorites now drops such a load, like the timeline (`PhotosViewModelTest`, red first).
+- 2026-12-25 Viewer: each photo whose face sheet was opened kept its own people list until the viewer closed. Closing the sheet now drops it (no test).
+- 2026-12-26 Folders to skip (and the album's Don't index) did nothing to a scan that was already running, and the Scan row showed more done than the total. A change now restarts the scan (`AlbumsViewModelTest`, red first).
+- 2026-12-26 Locked folder: a list read that began before the folder closed could write after it was open again, so "Nothing locked yet" showed for a moment. Such a read is now dropped (`LockedViewModelTest`, red first); `locked_comingBack_waitsForTheList` failed now and then because of it.

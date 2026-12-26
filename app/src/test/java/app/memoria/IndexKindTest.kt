@@ -1,5 +1,8 @@
 package app.memoria
 
+import app.memoria.data.MediaPhoto
+import app.memoria.data.PhotoKind
+import app.memoria.data.kindOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

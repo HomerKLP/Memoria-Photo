@@ -1,5 +1,6 @@
 package app.memoria
 
+import app.memoria.ui.viewer.sizeLabel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -3,6 +3,7 @@ package app.memoria
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ml.faceThumb
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -4,18 +4,30 @@ import android.net.Uri
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import app.memoria.data.Tile
+import app.memoria.data.VaultKeys
+import app.memoria.data.VaultStore
+import app.memoria.data.trash
+import app.memoria.data.vaultKeys
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.rememberMediaAsk
+import app.memoria.ui.common.rememberMediaConfirm
+import app.memoria.ui.common.trashQuestion
+import app.memoria.ui.photos.TrashScreen
+import app.memoria.ui.photos.rememberPick
+import app.memoria.ui.settings.SettingsContent
+import app.memoria.ui.vault.LockedScreen
+import app.memoria.ui.vault.rememberVaultLock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,8 +45,8 @@ class BehaviorDeviceTest {
 
     private fun videoTile(id: Long) = Tile(id, Uri.parse("content://media/external/video/media/$id"), 0L, 42_000L)
 
-    // Android's delete confirm answered after the app was made again (dark mode, font size): the keys must go anyway
-    @Test fun lock_answeredAfterRestart_dropsTheKeys() {
+    // Android's delete confirm refused after the app was made again (dark mode, font size): no copy stays and the keys go
+    @Test fun lock_refusedAfterRestart_takesTheCopiesOut_andDropsTheKeys() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         context.getSharedPreferences("vault", 0).edit().putBoolean("introSeen", true).commit()
         VaultStore.dir(context).run { deleteRecursively(); mkdirs() }
@@ -72,8 +84,8 @@ class BehaviorDeviceTest {
             rule.waitUntil(5_000) { asked != null }
             restore.emulateSavedInstanceStateRestore()
             rule.runOnIdle { registry.dispatchResult(asked!!, android.app.Activity.RESULT_CANCELED, android.content.Intent()) }
-            rule.waitForIdle()
-            assertNull(vaultKeys)
+            rule.waitUntil(5_000) { vaultKeys == null }
+            assertEquals(emptyList<String>(), VaultStore.dir(context).list()!!.filter { it.startsWith("f") || it.startsWith("t") })
         } finally {
             context.contentResolver.delete(uri, null, null)
             VaultStore.dir(context).deleteRecursively()
@@ -241,20 +253,6 @@ class BehaviorDeviceTest {
             VaultStore.shareDir(context).deleteRecursively()
             vaultKeys = null
         }
-    }
-
-    @Test fun closeWhenEmpty_firesOnlyAfterALoadFindsNothing() {
-        var value by mutableStateOf<Any?>(null)
-        var closes = 0
-        rule.setContent {
-            val v = value
-            MemoriaTheme { Surface { CloseWhenEmpty(v, v is Collection<*> && v.isEmpty()) { closes++ } } }
-        }
-
-        rule.runOnIdle { assertEquals(0, closes) } // still loading: nothing closes
-        rule.runOnIdle { value = emptyList<Int>() }
-        rule.waitUntil(5_000) { closes == 1 }
-        assertEquals(1, closes)
     }
 
     // --- Media management (mockup "Media management") ------------------------------------------

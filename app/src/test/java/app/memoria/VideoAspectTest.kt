@@ -1,6 +1,8 @@
 package app.memoria
 
 import androidx.compose.ui.unit.IntSize
+import app.memoria.data.videoAspectOf
+import app.memoria.ui.viewer.fitOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

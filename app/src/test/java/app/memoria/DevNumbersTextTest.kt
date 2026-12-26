@@ -1,5 +1,7 @@
 package app.memoria
 
+import app.memoria.ui.settings.DevNumbers
+import app.memoria.ui.settings.devNumbersText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

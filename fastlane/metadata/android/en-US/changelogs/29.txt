@@ -1,0 +1,6 @@
+- Library, People, Search and Photos show a change (heart, delete, rename) at once.
+- A deleted photo or an old heart no longer comes back for a moment.
+- Skipping a folder during a scan restarts the scan without it.
+- Fixed a crash on first open after an update with new tags.
+- Locked folder: leaving the app cancels a share.
+- Locked folder: a lock or a move out finishes even if Android restarts the screen.

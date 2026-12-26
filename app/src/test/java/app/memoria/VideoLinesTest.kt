@@ -2,6 +2,7 @@ package app.memoria
 
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaFormat
+import app.memoria.ui.viewer.videoLines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

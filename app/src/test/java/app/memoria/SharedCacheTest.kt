@@ -1,8 +1,16 @@
 package app.memoria
 
+import app.memoria.data.LibraryData
+import app.memoria.data.LibraryRepository
+import app.memoria.data.PeopleData
+import app.memoria.data.PeopleRepository
+import app.memoria.data.sharedHit
+import app.memoria.data.sharedValue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -55,5 +63,80 @@ class SharedCacheTest {
     @Test fun aFailedLoadIsTriedAgain() = runBlocking {
         assertTrue(runCatching { sharedValue<String>("test-shared-fail", listOf(1)) { error("no permission") } }.isFailure)
         assertEquals("data", sharedValue("test-shared-fail", listOf(1)) { "data" })
+    }
+
+    private fun library(videos: Int) = LibraryData(emptyList(), favorites = 0, videos = videos, trash = 0)
+
+    // An index save starts a new Library load while the last one still reads: the old one must not end up on screen.
+    @Test fun anOlderLibraryLoadThatEndsLateDoesNotWin() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val old = async { LibraryRepository.load(listOf("late", 1)) { gate.await(); library(1) } }
+        yield() // the old one has asked
+        LibraryRepository.load(listOf("late", 2)) { library(2) }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals(2, LibraryRepository.data.value?.videos)
+    }
+
+    @Test fun aLibraryChangeShowsAtOnceAndInTheSameKeysNextLoad() = runBlocking {
+        LibraryRepository.load(listOf("change")) { library(1) }
+
+        LibraryRepository.change { it.copy(videos = 5) }
+
+        assertEquals(5, LibraryRepository.data.value?.videos)
+        assertEquals(5, LibraryRepository.load(listOf("change")) { library(1) }.videos) // Search and Places ask like this
+    }
+
+    // A screen changes Library while an older load still reads: its stale result must not undo the change.
+    @Test fun aLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
+        LibraryRepository.load(listOf("undo", 1)) { library(1) }
+        val gate = CompletableDeferred<Unit>()
+        val old = async { LibraryRepository.load(listOf("undo", 2)) { gate.await(); library(1) } }
+        yield() // the old one has asked
+        LibraryRepository.change { it.copy(videos = 5) }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals(5, LibraryRepository.data.value?.videos)
+    }
+
+    // The first load can be stopped from writing; a screen asking with the same keys must still get data.
+    @Test fun aChangeDuringTheFirstLoadDoesNotLeaveLibraryEmpty() = runBlocking {
+        LibraryRepository.data.value = null
+        val gate = CompletableDeferred<Unit>()
+        val first = async { LibraryRepository.load(listOf("first")) { gate.await(); library(1) } }
+        yield() // it has asked
+        LibraryRepository.change { it.copy(videos = 5) }
+        gate.complete(Unit)
+        first.await()
+
+        assertEquals(1, LibraryRepository.data.value?.videos)
+    }
+
+    private fun people(summary: String) = PeopleData(summary, emptyList(), emptyList())
+
+    // The warm-up at app start may end after the screen's own load
+    @Test fun anOlderPeopleLoadThatEndsLateDoesNotWin() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val old = async { PeopleRepository.load { gate.await(); people("old") } }
+        yield() // the old one has asked
+        PeopleRepository.load { people("new") }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals("new", PeopleRepository.data.value?.summary)
+    }
+
+    @Test fun aPeopleLoadRunningDuringAChangeDoesNotUndoIt() = runBlocking {
+        PeopleRepository.load { people("first") }
+        val gate = CompletableDeferred<Unit>()
+        val old = async { PeopleRepository.load { gate.await(); people("read before the change") } }
+        yield() // the old one has asked
+        PeopleRepository.change { it.copy(summary = "changed") }
+        gate.complete(Unit)
+        old.await()
+
+        assertEquals("changed", PeopleRepository.data.value?.summary)
     }
 }

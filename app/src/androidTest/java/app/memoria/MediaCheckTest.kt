@@ -1,6 +1,7 @@
 package app.memoria
 
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.checkMedia
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

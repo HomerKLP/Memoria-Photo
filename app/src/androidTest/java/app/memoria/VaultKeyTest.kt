@@ -1,6 +1,8 @@
 package app.memoria
 
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.VaultKey
+import app.memoria.data.VaultStore
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNotNull

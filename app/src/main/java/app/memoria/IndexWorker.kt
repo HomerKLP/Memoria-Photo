@@ -19,7 +19,52 @@ import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import app.memoria.data.AutoIndex
+import app.memoria.data.Db
+import app.memoria.data.FaceRow
+import app.memoria.data.IndexProgress
+import app.memoria.data.IndexSpeed
+import app.memoria.data.MediaPhoto
+import app.memoria.data.ObjectBoxRow
+import app.memoria.data.PhotoKind
+import app.memoria.data.PhotoRow
+import app.memoria.data.PhotoVectorRow
+import app.memoria.data.Towns
+import app.memoria.data.etaMillis
+import app.memoria.data.formatEta
+import app.memoria.data.indexPlan
+import app.memoria.data.kindAndGps
+import app.memoria.data.libraryPhotos
+import app.memoria.data.libraryVideos
+import app.memoria.data.modelStamp
+import app.memoria.data.peopleSaved
+import app.memoria.data.peopleStamp
+import app.memoria.data.photoGps
+import app.memoria.data.regroup
+import app.memoria.data.testPhotos
+import app.memoria.data.updateClusters
+import app.memoria.ml.FacePipeline
+import app.memoria.ml.GROUPING_VERSION
+import app.memoria.ml.Letterbox
+import app.memoria.ml.Models
+import app.memoria.ml.ObjectBox
+import app.memoria.ml.ObjectDetector
+import app.memoria.ml.PERSON
+import app.memoria.ml.PetVectors
+import app.memoria.ml.Step
+import app.memoria.ml.StepTimes
+import app.memoria.ml.Tagger
+import app.memoria.ml.Thermal
+import app.memoria.ml.averageLinkage
+import app.memoria.ml.faceThumb
+import app.memoria.ml.inPerson
+import app.memoria.ml.loadPhoto
+import app.memoria.ml.objectsFiles
+import app.memoria.ml.taggerFile
+import app.memoria.ui.viewer.iso6709
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -143,9 +188,14 @@ private fun averageVector(vs: List<FloatArray>): FloatArray {
     return if (len == 0f) s else FloatArray(s.size) { s[it] / len }
 }
 
+/** A replaced run still ends its last photo and clears the progress, so the new one waits for it. */
+private val oneRun = Mutex()
+
 /** Finds faces in new photos and saves them. Photos already in the DB are skipped, so it can stop and resume. */
 class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = oneRun.withLock { scan() }
+
+    private suspend fun scan(): Result {
         val dao = Db.get(applicationContext).index()
         val testOnly = inputData.getBoolean("testOnly", false)
         if (!testOnly) AutoIndex.missed.set(false) // the list below sees every change made so far

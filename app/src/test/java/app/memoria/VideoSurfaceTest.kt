@@ -1,5 +1,7 @@
 package app.memoria
 
+import app.memoria.ui.viewer.VideoSurface
+import app.memoria.ui.viewer.ownsTexture
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

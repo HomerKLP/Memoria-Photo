@@ -15,6 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.common.MonthSlider
+import app.memoria.ui.common.MotionSpec
+import app.memoria.ui.common.monthAt
+import app.memoria.ui.common.trackY
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule

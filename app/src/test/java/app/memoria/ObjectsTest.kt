@@ -1,5 +1,11 @@
 package app.memoria
 
+import app.memoria.ml.CAT
+import app.memoria.ml.DOG
+import app.memoria.ml.PERSON
+import app.memoria.ml.averageLinkage
+import app.memoria.ml.inPerson
+import app.memoria.ml.yoloBoxes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

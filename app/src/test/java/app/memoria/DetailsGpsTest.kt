@@ -1,5 +1,6 @@
 package app.memoria
 
+import app.memoria.ui.viewer.iso6709
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -32,6 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.platform.app.InstrumentationRegistry
+import app.memoria.data.Tile
+import app.memoria.ui.common.MemoriaTheme
+import app.memoria.ui.photos.viewerTile
+import app.memoria.ui.viewer.Viewer
+import app.memoria.ui.viewer.landscapeSheetHeight
+import app.memoria.ui.viewer.landscapeSheetWidth
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
