@@ -59,7 +59,35 @@ class VaultViewerTest {
         resolver.openOutputStream(uri)!!.use { out -> repeat(mb) { out.write(block) } }
         val item = runBlocking { VaultStore.lock(context, listOf(Tile(ContentUris.parseId(uri), uri, 0L, 1_000))) }.items.single()
         resolver.delete(uri, null, null)
+        // The fresh file's scan is still running; a row it adds back would block Move out's write of the same path
+        val until = System.currentTimeMillis() + 3_000
+        var cleanSince = 0L
+        while (System.currentTimeMillis() < until && (cleanSince == 0L || System.currentTimeMillis() - cleanSince < 200)) {
+            if (galleryRows(item.name).isNotEmpty()) {
+                dropGalleryRows(item.name)
+                cleanSince = 0L
+            } else if (cleanSince == 0L) cleanSince = System.currentTimeMillis()
+            Thread.sleep(50)
+        }
+        assertTrue("a MediaStore row for ${item.name} is left", galleryRows(item.name).isEmpty())
         return item
+    }
+
+    /** Every row of the video with this name, pending and trashed ones too. */
+    private fun galleryRows(name: String) = resolver.query(
+        MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID),
+        nameBundle(name).apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }, null,
+    )!!.use { c -> List(c.count) { c.moveToNext(); ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0)) } }
+
+    private fun dropGalleryRows(name: String) {
+        val trashed = Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }
+        for (uri in galleryRows(name)) resolver.delete(uri, trashed)
+    }
+
+    private fun nameBundle(name: String) = Bundle().apply {
+        putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.DISPLAY_NAME} = ?")
+        putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(name))
+        putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
     }
 
     @After fun removeLockedFiles() {
