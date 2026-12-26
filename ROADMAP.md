@@ -10,14 +10,11 @@
 6. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
 7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 8. **Search: two people at once, and a results grid** instead of one list of hits.
-9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `bench/scenes.mjs`). 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
-   1. Pick the places: 80 cities and 20 resorts, by visitors. The user checks the list.
-   2. Tag them in `scenes.tsv`: GeoNames id, tags, seed. One line each, separate from `towns.tsv`, which a script rebuilds. The user checks the tags.
-   3. Draw the parts as vector shapes: shared (houses, towers, palms, boats) and unique (Taj Mahal, Statue of Liberty), in `scene_parts.txt`.
-   4. Write the drawing in Kotlin (`Scene.kt`), straight to the screen: no SVG or PNG in the app.
-   5. Draw all of them into picture sheets (local only) and check by eye, by day and by night. A bad one gets other tags or another seed.
-   6. Lock them: `scene_hashes.txt` keeps a fingerprint of each checked scene, and a test fails if one changes.
-   7. Build the Places and Place screens. The latest trip needs a rule for what a trip is.
+9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `bench/scenes.mjs`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
+   Done: 95 places (75 cities, 20 resorts) with their tags in `bench/scenes.tsv`, and every part drawn in `bench/scenes.mjs`.
+   1. Write the drawing in Kotlin (`Scene.kt`), straight to the screen: no SVG or PNG in the app.
+   2. Lock them: `scene_hashes.txt` keeps a fingerprint of each checked scene, and a test fails if one changes.
+   3. Build the Places and Place screens. The latest trip needs a rule for what a trip is.
    Also open: an icon in Details for a known kind of place (beach, mountains, city, …), and the spot and big-city questions below.
 
 ## Later
@@ -49,4 +46,4 @@
 - A slow-motion clip (120 or 240 fps with the camera's slow-motion flag): play it slowed like the phone's gallery, or at real speed as today?
 - Sound the phone cannot decode: where and how to say it (a line on the player, the card, a toast)?
 - Spots inside places: what to call them, where offline names come from (GeoNames lakes, parks, peaks; OpenStreetMap; or the user names a cluster of photos), and which town a spot outside town limits joins. Bench (`bench/places.py`): the nearest town of 1000+ is right; the nearest town of 15000+ sends resort and lake towns 13-22 km away.
-- Districts of very big cities: GeoNames lists some as their own towns (district seats), so a few photos get a district tile instead of the city's. Maybe a big city takes every place within a radius that grows with its population.
+- Too many places: big cities and islands are split into many towns (within 12 km: Paris 103, Hong Kong 257, Bangkok 38). The plan is to show only cities, if possible. This comes before step 3 of the Places redesign: a scene belongs to one town id, so a photo in a district misses it.
