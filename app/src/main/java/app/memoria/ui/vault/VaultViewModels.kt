@@ -48,6 +48,7 @@ class LockedViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var keyLost by mutableStateOf(false)
         private set
+    private var closes = 0
 
     /** The phone's sheet, then the list. False: the user said no, so the folder closes. */
     suspend fun open(activity: Activity?): Boolean {
@@ -66,8 +67,9 @@ class LockedViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun load() {
         if (vaultKeys == null) return
+        val before = closes
         val read = runCatching { VaultStore.items(context) }.getOrDefault(emptyList())
-        if (vaultKeys == null) return // the folder closed meanwhile
+        if (vaultKeys == null || closes != before) return // the folder closed meanwhile, and may be open again
         items = read
         loaded = true
     }
@@ -75,6 +77,7 @@ class LockedViewModel(app: Application) : AndroidViewModel(app) {
     /** The folder left the screen: nothing locked stays in memory. */
     fun close() {
         vaultOpen = false
+        closes++
         loaded = false // back here, blank until the list is read again
         lockVault()
         items = emptyList()

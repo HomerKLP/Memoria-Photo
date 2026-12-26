@@ -24,11 +24,6 @@ Style: one-line description, steps to reproduce, fix ideas. Code paths only when
 
 Seen on an emulator with no tagger model: the bar says "0 categories" and the page is empty, where Places shows its "No places yet" state. Fix idea: an empty state like Places (design first).
 
-## Locked folder can show the old list for a moment on the way back
-- Steps: open the Locked folder and leave the app within the first moment, while its second read runs; come back and unlock. It can say "Nothing locked yet" until the new read ends.
-- Why: the read finishes after the leave and sets `loaded = true` again (`LockedScreen`). `BehaviorTest` `locked_comingBack_waitsForTheList` fails now and then because of it.
-- Fix idea: a read that ends after the folder was left must not write.
-
 ## `BehaviorTest` `person_filterVideos_narrowsTheGridOnly` fails now and then on a busy Mac
 - Why: the test does not wait for the photos, which load on IO. Fix idea: `waitUntil` for `tile-1`, as the test at the end of the file does.
 
@@ -240,3 +235,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-25 Favorites: a load that read before a delete could write after it, so the photo came back for a moment. Favorites now drops such a load, like the timeline (`PhotosViewModelTest`, red first).
 - 2026-12-25 Viewer: each photo whose face sheet was opened kept its own people list until the viewer closed. Closing the sheet now drops it (no test).
 - 2026-12-26 Folders to skip (and the album's Don't index) did nothing to a scan that was already running, and the Scan row showed more done than the total. A change now restarts the scan (`AlbumsViewModelTest`, red first).
+- 2026-12-26 Locked folder: a list read that began before the folder closed could write after it was open again, so "Nothing locked yet" showed for a moment. Such a read is now dropped (`LockedViewModelTest`, red first); `locked_comingBack_waitsForTheList` failed now and then because of it.
