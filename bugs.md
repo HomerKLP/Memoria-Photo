@@ -2,6 +2,19 @@
 
 Style: one-line description, steps to reproduce, fix ideas. Code paths only when they help. Open bugs in full; a fixed bug becomes one line under Fixed at the bottom (the full write-up stays in git history).
 
+## Adaptive scan can stand still on a phone that calls itself hot early
+- Seen 2026-12-26 on an Exynos 2200 phone (debug build, on USB): "Cooling · 0 of N" right after the models loaded, 0 photos in over a minute. Skin 38.2 °C, battery 37.2 °C, status moderate, headroom 0.94.
+- Why: this phone's lines are 0.87 (light) and 0.93 (moderate), and a hot run waits until it is below the light line, about 36 °C skin by our estimate. A charging phone in use may stay above that.
+- The scan is also slow in Fast (~1.2 s a photo, 3.6 faces each), and that is the models on this GPU, not the CPU or decoding. All 6 run on the GPU. 20 runs back to back, median, on a hot phone (39-41 °C battery), against the test phone's GPU (`decisions.md`, 2026-12-15 and `docs/objects.md`):
+  - recognizer 158 ms + quality 6 a face (test phone: 34 for both), tagger 212 (18), YOLO26-M 162 (32), face detector 84 (25), DINOv2 84 (15).
+  - Decode ~28 ms a photo on the test set, and the index loop waits 0 ms for it. Copying data in takes ~1 ms.
+  - The tagger is the odd one: ~12x slower, the others 3-6x. Cause not known.
+- Fix idea: when hot, go on slowly (a longer pause between photos) and stop only at severe or a 42 °C battery.
+
+## Settings says "Done · 0 photos" before any scan ran
+- Steps: fresh install, open Settings while the models download. The Scan row reads "Done · 0 photos".
+- Why: `FaceSearchRow` shows Done whenever no run is going. Fix idea: a "Not started" text for 0 photos indexed (design first).
+
 ## A photo edited in another app keeps its old faces and boxes
 - Why: the index knows a photo only by its MediaStore id. An editor that overwrites the file keeps the id, so no run sees the change. The grid tile does update (`modified` in `Timeline.kt`).
 - Steps: crop a photo with faces in another gallery app with Save (not Save as copy), open Memoria. Its faces, boxes, tags and cluster stay those of the old picture.
