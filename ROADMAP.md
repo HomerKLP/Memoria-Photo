@@ -14,8 +14,7 @@
    Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png` and fails if one differs from its approved fingerprint (`scene_hashes.txt`).
    The Places list is built: the latest place, then the towns in 2 columns (`PlaceCard.kt`, its rule is `latestVisit` in `data/Places.kt`).
    The Place page is built: the scene, years and people on top (`PlaceHero.kt`), and a bar that turns solid.
-   Next: check the scrolling and a scene's build time on a release build (`scene built in` in the log; 3 to 10 ms on the debug build, 22 ms for the first one).
-   Also open: an icon in Details for a known kind of place (beach, mountains, city, …), and the spot and big-city questions below.
+   Also open: the spot question below.
 
 ## Later
 

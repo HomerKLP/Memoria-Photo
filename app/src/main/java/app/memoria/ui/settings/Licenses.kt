@@ -51,6 +51,7 @@ fun LicensesContent(onBack: () -> Unit = {}, onFullTexts: () -> Unit = {}) {
         LicenseRow("Memoria Photo", "GPL-3.0")
         SectionHead("Data")
         LicenseRow("GeoNames", "Town names, towns of 1,000+ only · CC BY 4.0")
+        LicenseRow("City Icons by Studio Partdirector", "City landmarks · CC BY 4.0")
         SectionHead("Fonts")
         LicenseRow("Onest", "All text · SIL OFL 1.1")
         LicenseRow("JetBrains Mono", "Logs in Dev tools · SIL OFL 1.1")

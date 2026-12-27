@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +64,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-/** What the details panel shows. [place] is the nearest town; coordinates are never shown. */
+/** What the details panel shows. [place] is the nearest town, [city] its landmark if it has one; coordinates are never shown. */
 class PhotoInfo(
     val name: String,
     val folder: String,
@@ -73,10 +76,11 @@ class PhotoInfo(
     val settings: String?,
     val mime: String = "",
     val orientation: Int = 0, // EXIF, 0 = none
+    val city: ImageVector? = null,
 )
 
-/** Reads MediaStore columns and the camera EXIF. [place] is the town the index saved. Blocking: call from IO. */
-fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
+/** Reads MediaStore columns and the camera EXIF. [place] and [townId] are the town the index saved. Blocking: call from IO. */
+fun loadInfo(context: Context, tile: Tile, place: String? = null, townId: Int? = null): PhotoInfo {
     // A locked photo is not in MediaStore: the vault's own record has everything the panel shows but EXIF
     if (tile.vault) {
         val item = VaultStore.item(context, tile.id) ?: error("no locked item for ${tile.id}")
@@ -172,6 +176,7 @@ fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
         ).joinToString(" · ").ifEmpty { null },
         if (tile.duration != null) video?.second else settings,
         mime, exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) ?: 0,
+        townId?.let { cityIcon(context, it) },
     )
 }
 
@@ -386,7 +391,7 @@ fun DetailsContent(
         info?.let { i ->
             i.place?.let {
                 Section("Place")
-                Line(R.drawable.ic_pin, it)
+                Line(R.drawable.ic_pin, it, city = i.city)
             }
             Section("Details")
             i.camera?.let { Line(R.drawable.ic_camera, it, i.settings) }
@@ -423,16 +428,19 @@ private fun Section(title: String, hint: String? = null) {
 }
 
 @Composable
-private fun Line(icon: Int, title: String, subtitle: String? = null) {
+private fun Line(icon: Int, title: String, subtitle: String? = null, city: ImageVector? = null) {
+    val two = !subtitle.isNullOrEmpty()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = if (two) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, Modifier.padding(top = 2.dp), tint = detailsMuted)
+        // 40 dp in the 24 dp icon column, centered, so the text stays in line with the other rows
+        if (city != null) Icon(city, null, Modifier.testTag("cityIcon").width(24.dp).requiredSize(40.dp))
+        else Icon(painterResource(icon), null, Modifier.padding(top = if (two) 2.dp else 0.dp), tint = detailsMuted)
         Column {
             Text(title)
-            subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, color = detailsMuted, style = MaterialTheme.typography.labelMedium) }
+            if (two) Text(subtitle!!, color = detailsMuted, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

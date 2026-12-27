@@ -399,6 +399,9 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .line div { min-width: 0; display: grid; }
 .line b { font-weight: 500; overflow-wrap: anywhere; }
 .line span { color: var(--muted); font-size: 13px; }
+.line:not(:has(span)) { align-items: center; } /* one line of text: the icon sits on its middle */
+.line:not(:has(span)) svg.i { margin-top: 0; }
+.line.city svg.i { width: 40px; height: 40px; margin: 0 -8px; color: var(--fg); } /* 40, centered in the 24 icon column */
 
 /* Viewer, video: the player line is the whole control set — play / pause, one seek bar, the time.
    The photo viewer's actions row stays under it, so the two bars look like one */
@@ -693,6 +696,8 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></symbol>
+  <!-- City Icons by Studio Partdirector (https://svgcities.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) -->
+  <symbol id="i-city-paris" viewBox="0 0 120 120"><path fill="currentColor" d="m61.53 12.57 1.67.13-.1 1.3h1.49v1.81l-.15-.01-.11 1.24.1 2.86.04.52.44-.03 1.59-.09V22H65l.09 1.38-.44.03.09 2.54v.12l-.16 2.87.39 2.85v.07l.26 2.99.26 2.93.4 2.6h2.61V42H67v1.38h-.88l.02.4.08.6h2.28V46H67v1.38h-.38l.28 2.25.6 2.82.8 2.86.01.06.01.05.58 2.9.49 2.18.47-.05 1.64-.15V62H70l.13 1.44h-.07l.15.68.09.3 1.2-.12V66h-.75l.28.97.03.09.01.09.45 2.84.96 2.65 1.17 2.73.06.12.03.13.66 2.8.8 1.9h.34l.36-.03.33.16.4.2L76 82l-.1.21.57 1.71 1.35 2.56.08.16.05.19.66 2.78 1.3 2.51.02.04 1.28 2.67 1.34 2.65 1.43 2.63 1.42 2.65.04.07.02.07 1.07 2.57 1.8 2.18.13.15.08.19.17.36.79-.05v1.7h-.05l.3.67 1.47 2.53.02.04.02.04.64 1.27h.25l3.47-.3h.17l.17.02 3.36.48 3.38-.18h.06l3.49-.01v-.01l3.5-.05v-.01l2.2-.07 1.55-.06V116H112l.05 1.4-2.21.09h-.03l-3.5.06h-3.48l.01.02-3.5.18h-.14l-.15-.02-3.34-.48-2.34.2.13.27-2.42.02-3 .02h-.13l-.13-.02-1.25-.22-1.28.06h-.2l-1.87-.17-1.01.1h-.24l-1.63-.12-2.03.17h-.04l-3.5.15-.13.01h-.1l-3.5-.37-3.34.06h-.05l-3.52-.06v-.01h-3.5l-3.41-.05-3.5.22-.02.01h-.03l-3.5.1h-.1l-3.5-.1v-.02l-3.48-.01h-.06l-1.48-.08h-.01l-3 .23h-.22l-2.93-.2-2.93.08h-.11l-1.86-.1-1.35.01.01.01-3.5.22-.12.02-.1-.02-3.38-.28H18.6l.02.02-3.52.17h-.01l-3.52.12h-.14l-3.4-.19H8v-3h.19l3.35.2 3.4-.12v-.01l3.51-.17h.07l3.52-.02h.13l3.4.3 3.07-.22L30 112.7l1.22-2.58.05-.1.06-.08 1.6-2.43 1.3-2.6.04-.06.04-.06 1.54-2.49 1.28-2.63.05-.1.07-.1 1.66-2.33 1.02-2.63 1.03-2.8.03-.09.05-.08 1.39-2.67 1.31-2.55.26-.8V84.5h.32l.3-.93.01-.04-.62-.03H44v-3h.19l1.7.1.75-2.64.76-2.87.02-.08.03-.08 1.05-2.7.68-2.82v-.03l.01-.03.8-2.88.01-.04V64.5h.19l.59.03.38-.93.01-.04-1.16-.06H50v-3h.19l1.69.1.47-2.63.46-2.97v-.07l.02-.06.72-2.92v-.02l.75-2.8.15-1.55L53 47.5v-3h.19l1.59.1.12-1-1.89-.1H53v-3h.19l2.17.13.05-.31.09-2.9v-.13l.02-.13.58-2.87.26-2.8-.23-2.89v-.18l.12-3v-.03l.13-1.82L55 23.5v-3h.19l1.35.08.05-1.03-.34-2.87-.04-.31.09-.3.68-2.3.3-1.01 1.07-.05 3-.14.09-.01zm-4.01 86.42-2.72.52-2.43 1.14-2.15 1.63-1.7 2.12-1.45 2.44-1.31 2.46-.71 2.72v.01l-.68 2.47 2.26.01h.03l3.46.1 3.4-.08 3.52-.24h.12l3.5.05h3.52l3.48.07 3.5-.06h.18l3.43.37.56-.03v-2.44l-.65-2.52-1.47-2.35-1.62-2.46-1.55-2.21-2.2-1.53-2.35-1.42-2.6-.73-2.66-.4zm27.6 12.57-.03.01h-.01l-3.52.12h-.14l-3.18-.18.04.17.05.19v2.11l1.03.33 1.04.08 1.2-.1.11-.01h.13l1.33.13 1.77-.16.2-.02.19.03 1.44.25 1.7-.07-1.35-2.33-.04-.07-.03-.07-.23-.51zm-51.23-.06-1.25 2.64-.06.14-.1.13h-.01.1l3.46.02 3.5-.12h.13l1.19.06.6-.6.63-2.27-.97.06-.02.01h-.01l-3.52.12h-.14l-3.4-.19H34v-.17zm38.25-24.07h-.06l-3.5-.01-3.44.01.01.01-3.5.22-.12.02-.1-.02-3.38-.28H54.6l.02.01-3.52.18h-.01l-3.52.12h-.14l-.98-.06-1.35 2.62v.01l-1.35 2.58-1 2.73-.01.01v.01l-1.1 2.81-.06.18-.11.15-1.7 2.37-1.25 2.59-.03.06-.04.07-1.55 2.5-1.14 2.27 1.79.1 3.39-.1v-.02l1.95-.11.02-.09.05-.17.08-.16 1.4-2.63.02-.02.02-.03 1.51-2.57.06-.1.06-.08 1.9-2.36.11-.14.15-.12 2.42-1.82.13-.1.14-.06 2.74-1.29.17-.08.18-.03 2.96-.57.04-.01.05-.01 2.96-.39.21-.03.21.03 2.96.45.1.01.09.03 2.88.8.2.06.17.1 2.56 1.56.03.02.04.03 2.47 1.7.22.16.15.22 1.73 2.45.01.02.02.02 1.62 2.48.01.02 1.61 2.57.13.2.05.22.48 1.84v-2.09h.19l3.35.2 3.39-.12v-.01l.26-.01-1.1-1.34-.15-.18-.09-.2-1.13-2.72-1.38-2.58-1.42-2.64-.02-.03-1.37-2.67v-.02l-.01-.02-1.29-2.69-1.36-2.65-.09-.16-.04-.17-.67-2.78-.2-.38zM54.6 83.39l-3.52.18h-.01l-3.24.1-.38.87-.05.15h.13l3.4-.1v-.02l3.51-.18h3.72l3.4.29 3.4-.24h.08l3.51-.02h.01l3.46.01 1.43-.05-.33-.99-1 .04h-.05l-3.5-.01-3.44.01.01.01-3.5.22-.12.02-.1-.02-1.01-.08-1.22.01h-.02l-3-.04h-1l-.06-.17h-.53zm6-16-3.52.18h-.01l-3.52.12h-.14l-.65-.04-.68 2.48-.7 2.9-.02.1-.03.09-1.06 2.71-.75 2.83v.02h-.01l-.53 1.87 1.96-.07v-.01l3-.15.01-.28.21-3v-.08l.03-.07.5-2.96.03-.24.12-.2L56 71.37l.45-.85.94.05 2.95.13 2.42-.12 1.96-1.38.12 2.74.03.86.58 2.79v.04l.5 2.89.44 1.91 2.17-.01H72l-.4-.94-.05-.12-.03-.12-.67-2.81-1.13-2.64-.02-.04-.01-.04-1.03-2.83-.05-.14-.02-.14-.46-2.9-.02-.07-.55.05-.12-.02-3.38-.28H60.6zm-3 7.36-.46 2.75-.17 2.5.17.39h1.02l2.2.18h1.8l1.15-.12-.29-1.27-.01-.03-.01-.05-.52-2.95.01-.01-.51-2.52-1.58.07h-.14l-2.04-.08zm3-11.36-3.52.18h-.01l-2.84.1-.19.76-.03.1-.04.11-.02.04 2.99-.1v-.01l3.5-.18h3.72l3.09.26-.24-1.02-2.97-.25zm-.52-15.82-2.63.09-.18 1.88v.13l-.04.12-.77 2.9-.7 2.83-.44 2.9v.02l-.01.02-.4 2.2 2.04-.08v-.01l3.5-.18h3.72l2.16.18-.36-1.59v-.04l-.58-2.89-.79-2.83-.01-.05-.01-.04-.63-2.94-.01-.06v-.07l-.34-2.67zm0-4-2.16.07-.13 1.02 2.16-.08v-.01l3.25-.16-.04-.28v-.1l-.05-.61zm-.71-19.91-.13 1.93-.12 2.87.23 2.93v.25l-.28 3v.07l-.02.08-.57 2.84-.08 2.88v.1l-.01.02 1.55-.05v-.01l2.9-.15-.33-2.23-.01-.05v-.05l-.27-2.98-.25-2.97-.4-2.93-.02-.14v-.15l.16-2.94-.07-2.4zm.17-8-.29.97.33 2.68.01.13v.13l-.06 1.1 1.93-.07-.03-.5v-.05l-.11-3v-.19l.12-1.29h-.06z"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></symbol>
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
@@ -728,7 +733,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Immersive: the <a href="#photos-immersive">month cover</a> is grey after a cold start until the scores load, so it never swaps.</p>
+  <p class="latest">Details: a known city shows <a href="#viewer-details-city">its own landmark</a> instead of the pin.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1220,6 +1225,35 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="gesture"><div class="handle"></div></div>
       </div>
       <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them.</figcaption>
+    </figure>
+    <figure id="viewer-details-city">
+      <div class="phone dark">
+        <div class="photo-top" data-shot>
+          <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+          <div class="vbar">
+            <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+            <div class="when">Sat, 11 Oct<span>14:32</span></div>
+            <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="info">
+          <div class="grab"></div>
+          <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
+
+          <div class="head"><h3>People &amp; pets</h3><span class="hint">Tap one to fix it</span></div>
+          <div class="row" id="viewer-people-city"></div>
+
+          <div class="head"><h3>Place</h3></div>
+          <div class="line city"><svg class="i"><use href="#i-city-paris"/></svg><div><b>Paris</b></div></div>
+
+          <div class="head"><h3>Details</h3></div>
+          <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
+          <div class="line"><svg class="i"><use href="#i-photo"/></svg><div><b>IMG_20261011_143212.jpg</b><span>12.6 MP · 4096 × 3072 · 3.8 MB</span></div></div>
+          <div class="line"><svg class="i"><use href="#i-folder"/></svg><div><b>Camera</b><span>DCIM/Camera</span></div></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Viewer, swiped up, a known city: its own landmark instead of the pin, 40 px, from <a href="https://svgcities.com">City Icons</a> (Studio Partdirector, CC BY 4.0). About 300 towns have one, the others keep the pin.</figcaption>
     </figure>
     <figure id="viewer-video-details">
       <div class="phone dark">
@@ -2700,6 +2734,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set"><div><b>Memoria Photo</b><span>GPL-3.0</span></div></div>
           <div class="head"><h3>Data</h3></div>
           <div class="set"><div><b>GeoNames</b><span>Town names, towns of 1,000+ only · CC BY 4.0</span></div></div>
+          <div class="set"><div><b>City Icons by Studio Partdirector</b><span>City landmarks · CC BY 4.0</span></div></div>
           <div class="head"><h3>Fonts</h3></div>
           <div class="set"><div><b>Onest</b><span>All text · SIL OFL 1.1</span></div></div>
           <div class="set"><div><b>JetBrains Mono</b><span>Logs in Dev tools · SIL OFL 1.1</span></div></div>
@@ -3350,7 +3385,7 @@ keepSeed(() => {
     .map(([y, c]) => tile(y, c, y, true)).join("")}</div>`);
 });
 
-fill("viewer-people", [[0, "Me"], [4, null]]
+for (const id of ["viewer-people", "viewer-people-city"]) fill(id, [[0, "Me"], [4, null]]
   .map(([i, n]) => `<div class="person">${face(i, 72)}${n ?? '<span class="unnamed">Add name</span>'}</div>`).join("")
   + `<div class="person">${pet(0, 72)}Murka</div><div class="person">${pet(3, 72)}<span class="unnamed">Add name</span></div>`);
 
