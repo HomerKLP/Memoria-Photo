@@ -48,12 +48,6 @@ Once on 2026-12-27, after `LibraryDataTest` in the same run: the Categories page
 - Fix idea: wait for the SurfaceView swap (HDR step 2) and see if the drain still matters; or set the speed on the AudioTrack only while a finger is down, if media3 ever offers it per speed.
 - Tried 2026-11-17: `1.12.0-beta01` (the newest, one step past the stable 1.11.1) still freezes with `setEnableAudioTrackPlaybackParams(true)` (+63, +29, +27 ms per 0.5 s of play after the second pause). So a media3 bump is not the way; the comment in `Viewer.kt` says so.
 
-## Immersive: a month opener swaps its photo just after a cold start
-- Seen 2026-12-17 on the debug build: the opener shows the first cover, then the real one ~0.5 s later.
-- Steps: Immersive layout on, close the app, open it. Watch the top month's opener.
-- Why: `pickCovers` runs before the tag scores load, then again with them.
-- Fix ideas (later, not this release): save the latest month's pick (or the scores) locally and refresh it after every index run, so the opener has the real cover on the first frame; or wait for the scores and show a blank opener until then.
-
 ## Each zoom pick in Photos drops one frame
 - Seen 2026-12-25 on the release build (`make perf S=zoom`): 1 late frame of ~55 per pick, p99 17 to 38 ms, the worst just after a cold start. Scrolling is clean.
 - Steps: Photos > view menu, pick Months, Years or Days.
@@ -243,3 +237,4 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-27 Places showed a city's districts as places of their own (Brooklyn next to New York City). A big city now takes the smaller towns around it, up to 30 km, and saved photos move by themselves (`TownsTest`, red first; `DaoTest`).
 - 2026-12-27 Who is this?: with many people, New person was under the whole list, off the screen. It is now right under the search field (`BehaviorTest`, red first).
 - 2026-12-27 A fast scroll in a sheet closed it, right after it opened or when swiping again at the end of the list. Material 1.4.0 moves its sheet a little past the top both times, and takes "hidden" as the nearest stop from there. The shared `Sheet` (`Ui.kt`) holds the end of a swipe until the sheet is still (`BehaviorTest.whoIsThis_fast*`, red first).
+- 2026-12-27 Immersive: a month cover showed the newest photo after a cold start, then swapped to the best one. It is grey until the saved tag scores are read, and they load alongside the photo list now (`MonthCoverTest`, red first).

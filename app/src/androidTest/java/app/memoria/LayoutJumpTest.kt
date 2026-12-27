@@ -1083,6 +1083,24 @@ class LayoutJumpTest {
         assertSame("tile height", heightBefore, rule.onNodeWithTag("period-m1").height())
     }
 
+    /** A month cover is grey until the tag scores load: the cover, its text and the tiles under it stay where they are. */
+    @Test fun photosImmersive_scoresArriving_keepsTilesPut() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var scores by mutableStateOf<Map<Long, Map<String, Float>>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, immersive = true, scores = scores) } } }
+
+        val cover = rule.onNodeWithTag("monthOpener").top()
+        val height = rule.onNodeWithTag("monthOpener").height()
+        val name = rule.onNodeWithText("October").top()
+        val tile = rule.onNodeWithTag("tile-1").top()
+        rule.runOnIdle { scores = mapOf(9L to mapOf("nice" to 0.9f)) }
+        rule.waitForIdle()
+        assertSame("cover", cover, rule.onNodeWithTag("monthOpener").top())
+        assertSame("cover height", height, rule.onNodeWithTag("monthOpener").height())
+        assertSame("month name", name, rule.onNodeWithText("October").top())
+        assertSame("first tile", tile, rule.onNodeWithTag("tile-1").top())
+    }
+
     /** The wordmark, the month heading and the day heading start on one left edge. */
     @Test fun photos_wordmarkMonthAndDay_shareTheLeftEdge() {
         val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }

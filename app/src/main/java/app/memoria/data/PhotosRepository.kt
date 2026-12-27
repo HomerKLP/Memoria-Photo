@@ -16,7 +16,9 @@ class Covers(val scores: Map<Long, Map<String, Float>> = emptyMap(), val vectors
 object PhotosRepository {
     val timeline = MutableStateFlow<List<TimelineItem>?>(null)
     val clusters = MutableStateFlow<List<PhotoClusterRow>?>(null)
-    val covers = MutableStateFlow(Covers())
+
+    /** Null until the saved scores are read (see [loadScores]). */
+    val covers = MutableStateFlow<Covers?>(null)
     val favorites = MutableStateFlow<List<TimelineItem>?>(null)
 
     /** Goes up on every photo edit (the viewer, select mode, the Locked folder), so the screens showing photos reload. */
@@ -47,11 +49,17 @@ object PhotosRepository {
         clusters.value = withContext(Dispatchers.IO) { Db.get(context).index().clusters() }
     }
 
+    /** The first read of the saved scores: all a month cover needs, so it does not wait for the photo list or the vectors. */
+    suspend fun loadScores(context: Context) {
+        if (covers.value == null) covers.value = withContext(Dispatchers.Default) { Covers(savedScores(context)) }
+    }
+
+    private suspend fun savedScores(context: Context) = scoredTags(context).second.let { rows -> traced("tagScores") { tagScores(rows) } }
+
     suspend fun loadCovers(context: Context, items: List<TimelineItem>) {
         // off the main thread: tagScores and coverPoolIds took 9 and 20 ms of it at start-up
         covers.value = withContext(Dispatchers.Default) {
-            val rows = scoredTags(context).second
-            val scores = traced("tagScores") { tagScores(rows) }
+            val scores = savedScores(context)
             val pool = traced("coverPoolIds") { coverPoolIds(items, scores) }
             Covers(scores, coverVectors(context, pool))
         }

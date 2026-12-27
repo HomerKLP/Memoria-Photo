@@ -77,8 +77,11 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
     /** Reads the clusters now and after each index run that saved new ones. */
     suspend fun watchClusters() = clustersSaved.collectLatest { PhotosRepository.loadClusters(getApplication()) }
 
-    /** Loaded at any zoom, so the first zoom to months already has the vectors and its covers do not swap. */
-    suspend fun watchCovers() = PhotosRepository.timeline.filterNotNull().collectLatest { PhotosRepository.loadCovers(getApplication(), it) }
+    /** The scores load alongside the photo list, for the month covers. The vectors load at any zoom, so the first zoom to months has them and its covers do not swap. */
+    suspend fun watchCovers() {
+        PhotosRepository.loadScores(getApplication())
+        PhotosRepository.timeline.filterNotNull().collectLatest { PhotosRepository.loadCovers(getApplication(), it) }
+    }
 
     fun changeGroupSimilar(on: Boolean) {
         groupSimilar.value = on
