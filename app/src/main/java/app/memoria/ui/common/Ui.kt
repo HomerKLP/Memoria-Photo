@@ -43,11 +43,14 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -65,7 +68,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -88,6 +94,7 @@ import app.memoria.data.Tile
 import app.memoria.data.Videos
 import app.memoria.ui.library.PillButton
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
@@ -143,6 +150,28 @@ fun TopBar(
             if (subtitle != "") Text(subtitle ?: "\u00A0", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = if (tabularSubtitle) "tnum" else null), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
+    }
+}
+
+/**
+ * Every bottom sheet of the app. Material's sheet moves a little past its top, both while it opens and after a fast
+ * scroll into the end of a list, and a swipe that ends then closes it. So a swipe's end waits until the sheet is still,
+ * and what is left of an upward one never pushes the sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val swipes = remember(state) {
+        object : NestedScrollConnection {
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                snapshotFlow { state.isAnimationRunning }.first { !it }
+                return if (available.y < 0) available else Velocity.Zero
+            }
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.background) {
+        Column(Modifier.nestedScroll(swipes), content = content)
     }
 }
 

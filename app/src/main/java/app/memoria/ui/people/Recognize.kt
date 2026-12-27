@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,14 +30,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +71,7 @@ import app.memoria.ml.plainSource
 import app.memoria.ml.turnedBy
 import app.memoria.ui.common.ActionBar
 import app.memoria.ui.common.EmptyState
+import app.memoria.ui.common.Sheet
 import app.memoria.ui.common.TopBar
 import kotlin.math.max
 import kotlin.math.min
@@ -186,7 +186,6 @@ fun HelpRecognizeContent(
  * A pet picture lists pets only and makes a New pet (docs/design.html, Who is this? for a pet).
  * [onRemove] adds Remove tag (the viewer, not Help recognize).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhoIsThisSheet(
     face: FaceVec,
@@ -197,9 +196,8 @@ fun WhoIsThisSheet(
     onRemove: (() -> Unit)? = null,
     onNew: (String) -> Unit,
 ) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         // body split out: a ModalBottomSheet renders blank in the screenshot tests (see NamePersonContent)
         WhoIsThisContent(face, now, people, text, { text = it }, onPick, onRemove, onNew)
     }
@@ -221,41 +219,43 @@ fun WhoIsThisContent(
     val named = people.filter { it.id != now?.id && !it.name.isNullOrBlank() && !it.hidden && it.pet == face.pet }
     val shown = named.filter { it.name.orEmpty().contains(typed, ignoreCase = true) }
     val canAdd = typed.isNotEmpty() && people.none { it.name.equals(typed, ignoreCase = true) }
-    Column(Modifier.padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            FaceImage(face, Modifier.size(48.dp).clip(CircleShape))
-            Column(Modifier.padding(start = 16.dp)) {
-                Text("Who is this?", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    when {
-                        now == null -> "Not tagged yet"
-                        now.name.isNullOrBlank() -> if (face.pet) "Now with an unnamed pet" else "Now with an unnamed person"
-                        else -> "Now tagged as ${now.name}"
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+    LazyColumn(Modifier.padding(bottom = 28.dp)) {
+        item {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                FaceImage(face, Modifier.size(48.dp).clip(CircleShape))
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text("Who is this?", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        when {
+                            now == null -> "Not tagged yet"
+                            now.name.isNullOrBlank() -> if (face.pet) "Now with an unnamed pet" else "Now with an unnamed person"
+                            else -> "Now tagged as ${now.name}"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp)
-                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_search), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(Modifier.padding(start = 12.dp).weight(1f)) {
-                if (text.isEmpty()) Text("Search or type a new name", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                BasicTextField(
-                    text, { if (it.length <= 40) onText(it) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                )
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp)
+                    .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_search), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(Modifier.padding(start = 12.dp).weight(1f)) {
+                    if (text.isEmpty()) Text("Search or type a new name", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BasicTextField(
+                        text, { if (it.length <= 40) onText(it) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    )
+                }
             }
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.height(6.dp))
-        shown.forEach { p ->
+        items(shown, key = { it.id }) { p ->
             Row(
                 Modifier.fillMaxWidth().height(52.dp).clickable { onPick(p) }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -265,34 +265,36 @@ fun WhoIsThisContent(
                 Text("${p.photos} photo${if (p.photos == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        // rows hidden by the search keep their space here, where they were: a shorter list would
-        // slide the New person row and Remove tag up under the field you are typing in
-        Box(Modifier.fillMaxWidth().height(52.dp * (named.size - shown.size)).padding(horizontal = 16.dp)) {
-            if (shown.isEmpty() && named.isNotEmpty()) Text(
-                "Nothing for \"$typed\"", Modifier.height(52.dp).wrapContentHeight(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().height(52.dp).alpha(if (canAdd) 1f else 0.4f).clickable(enabled = canAdd) { onNew(typed) }.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
+        item {
+            // rows hidden by the search keep their space here, where they were: a shorter list would
+            // slide the New person row and Remove tag up under the field you are typing in
+            Box(Modifier.fillMaxWidth().height(52.dp * (named.size - shown.size)).padding(horizontal = 16.dp)) {
+                if (shown.isEmpty() && named.isNotEmpty()) Text(
+                    "Nothing for \"$typed\"", Modifier.height(52.dp).wrapContentHeight(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
-            Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (onRemove != null) {
-            HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onRemove).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().height(52.dp).alpha(if (canAdd) 1f else 0.4f).clickable(enabled = canAdd) { onNew(typed) }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_close), null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
                 }
-                Text("Remove tag", Modifier.padding(start = 16.dp), fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.error)
+                Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
+                Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onRemove != null) {
+                HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onRemove).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_close), null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Text("Remove tag", Modifier.padding(start = 16.dp), fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

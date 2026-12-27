@@ -24,12 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.PhotosRepository
 import app.memoria.ui.common.ActionBar
+import app.memoria.ui.common.Sheet
 import app.memoria.ui.photos.PhotosContent
 import kotlinx.coroutines.launch
 
@@ -95,17 +93,15 @@ fun NewAlbumContent(name: String, onName: (String) -> Unit, taken: Boolean, onCa
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewAlbumSheet(initial: String, onDismiss: () -> Unit, onNext: (String) -> Unit) {
     val context = LocalContext.current
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(initial) }
     // Next is off while an album with that name already exists (mockup)
     val model = viewModel { AlbumsViewModel(context.applicationContext as Application) }
     val names by produceState<Set<String>?>(null) { value = model.names() }
     val taken = names?.any { it.equals(name.trim(), ignoreCase = true) } == true
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         NewAlbumContent(name, { name = it }, taken, onDismiss) { onNext(name.trim()) }
     }
 }

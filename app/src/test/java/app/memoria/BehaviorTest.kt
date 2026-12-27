@@ -2,9 +2,11 @@ package app.memoria
 
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.swipe
 import app.memoria.data.Album
 import app.memoria.data.Category
 import app.memoria.data.FaceVec
@@ -54,6 +56,7 @@ import app.memoria.ui.people.PeopleContent
 import app.memoria.ui.people.PersonDetail
 import app.memoria.ui.people.UnmergeContent
 import app.memoria.ui.people.WhoIsThisContent
+import app.memoria.ui.people.WhoIsThisSheet
 import app.memoria.ui.photos.ClusterContent
 import app.memoria.data.ClusterView
 import app.memoria.ui.photos.Favorites
@@ -1139,6 +1142,47 @@ class BehaviorTest {
         rule.onNodeWithText("Nothing for \"Bota\"").assertIsDisplayed()
         rule.onNodeWithText("New person").assertIsEnabled().performClick()
         assertEquals("Bota", created)
+    }
+
+    /** A fast scroll into the end threw the sheet past its top, and a swipe before it was back closed it. */
+    @Test fun whoIsThis_fastScrollsAtTheEnd_keepTheSheetOpen() {
+        var closed = false
+        rule.setContent {
+            MemoriaTheme { WhoIsThisSheet(face(9), null, (1L..14L).map { person(it, "Name $it") }, { closed = true }, {}, {}) {} }
+        }
+        repeat(4) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }; rule.waitForIdle() }
+        rule.onNodeWithText("Remove tag").assertIsDisplayed()
+
+        rule.mainClock.autoAdvance = false
+        repeat(6) {
+            if (!closed) rule.onNode(hasScrollAction()).performTouchInput { swipe(center, center - Offset(0f, 300f), 32) }
+            rule.mainClock.advanceTimeBy(32) // the sheet is still past its top
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertFalse(closed)
+    }
+
+    /** The opening spring ends a little past the top too: one swipe before it was still closed the sheet. */
+    @Test fun whoIsThis_fastScrollWhileItOpens_keepsTheSheetOpen() {
+        var open by mutableStateOf(false)
+        val closed = mutableListOf<Long>()
+        rule.setContent {
+            MemoriaTheme { if (open) WhoIsThisSheet(face(9), null, (1L..14L).map { person(it, "Name $it") }, { open = false }, {}, {}) {} }
+        }
+        for (wait in 100L..900L step 50) {
+            rule.mainClock.autoAdvance = false
+            rule.runOnUiThread { open = true }
+            rule.mainClock.advanceTimeUntil { rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
+            rule.mainClock.advanceTimeBy(wait)
+            rule.onNode(hasScrollAction()).performTouchInput { swipe(center, center - Offset(0f, 300f), 60) }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            if (!open) closed += wait
+            rule.runOnIdle { open = false }
+            rule.waitForIdle()
+        }
+        assertEquals(emptyList<Long>(), closed)
     }
 
     @Test fun whoIsThis_pet_listsPetsOnly_andMakesANewPet() {
