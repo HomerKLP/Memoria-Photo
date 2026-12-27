@@ -16,7 +16,9 @@ import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoTagRow
 import app.memoria.data.PhotoVectorRow
+import app.memoria.data.Towns
 import app.memoria.data.peopleStamp
+import app.memoria.data.retown
 import app.memoria.ml.CAT
 import app.memoria.ml.DOG
 import app.memoria.ml.PERSON
@@ -175,6 +177,17 @@ class DaoTest {
         dao.setPlace(1, 3.0, 4.0, 6, "Other")
         assertTrue(dao.unplaced().isEmpty())
         assertEquals(setOf(1L, 3L), dao.placed().map { it.id }.toSet())
+    }
+
+    @Test fun retown_movesPlacedPhotosToTheNewTown_fromSavedGps() = runBlocking {
+        dao.insert(PhotoRow(1, "DCIM/Camera/a.jpg", PhotoKind.camera, lat = 40.65, lon = -73.95, townId = 5, town = "Brooklyn"), emptyList())
+        dao.insert(PhotoRow(2, "DCIM/Camera/b.mp4", PhotoKind.video, lat = 40.65, lon = -73.95, townId = 5, town = "Brooklyn"), emptyList())
+        dao.insert(PhotoRow(3, "DCIM/Camera/c.jpg", PhotoKind.camera, lat = 60.0, lon = 10.0, townId = 7, town = "North"), emptyList())
+        dao.insert(PhotoRow(4, "DCIM/Camera/d.jpg", PhotoKind.camera, townId = 0), emptyList()) // no GPS
+        dao.insert(PhotoRow(5, "DCIM/Camera/e.jpg", PhotoKind.camera), emptyList()) // GPS not read yet
+        assertEquals(2, retown(db, Towns.parse(listOf("6\tNew York City\t40.65\t-73.95", "7\tNorth\t60.0\t10.0"))))
+        assertEquals(listOf(6, 6, 7, 0, null), (1L..5L).map { dao.photoRow(it)!!.townId })
+        assertEquals("New York City", dao.photoRow(1)!!.town)
     }
 
     @Test fun tagsInTown_onlyThatTown_thisStamp() = runBlocking {

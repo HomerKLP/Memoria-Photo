@@ -46,4 +46,3 @@
 - A slow-motion clip (120 or 240 fps with the camera's slow-motion flag): play it slowed like the phone's gallery, or at real speed as today?
 - Sound the phone cannot decode: where and how to say it (a line on the player, the card, a toast)?
 - Spots inside places: what to call them, where offline names come from (GeoNames lakes, parks, peaks; OpenStreetMap; or the user names a cluster of photos), and which town a spot outside town limits joins. Bench (`bench/places.py`): the nearest town of 1000+ is right; the nearest town of 15000+ sends resort and lake towns 13-22 km away.
-- Too many places: big cities and islands are split into many towns (within 12 km: Paris 103, Hong Kong 257, Bangkok 38). The plan is to show only cities, if possible. This comes before step 3 of the Places redesign: a scene belongs to one town id, so a photo in a district misses it.

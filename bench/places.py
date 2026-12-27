@@ -1,7 +1,7 @@
 """Town names for photo GPS: which GeoNames cut gives sane Places tiles.
 
 uv run bench/places.py  -> testdata/out/places.html
-uv run bench/places.py towns  -> app/src/main/assets/towns.tsv, the app's town list (id, name, lat, lon; 1000+ people)
+uv run bench/places.py towns  -> app/src/main/assets/towns.tsv, the app's town list (id, name, lat, lon; 1000+ people; a town near a big city has the city's id and name). Then bump TOWNS_VERSION (Places.kt)
 uv run bench/places.py picks  -> testdata/out/picks_<prompt>.jpg, top cover picks per town (run tags.py cover first)
 Reads GPS from the phone's JPEGs (first 64 KB only, nothing saved but coordinates) into testdata/out/gps.tsv,
 downloads GeoNames cities500 into testdata/geonames/. Delete gps.tsv to read the phone again.
@@ -29,6 +29,7 @@ OUT = Path("testdata/out")
 GEO = Path("testdata/geonames")
 DUMP = "https://download.geonames.org/export/dump/"
 TIERS = [500, 1000, 5000, 15000]  # min population; cities500 holds all of them
+CAP_KM = 30  # the farthest a city takes a town; 45 took Suwon into Seoul and Slough into London (decisions.md)
 NEAR_KM = 5  # hybrid rule: a town of 1000+ this close wins, else the nearest town of 15000+
 
 
@@ -114,6 +115,7 @@ def load_towns():
         t["code"].append(c[7])
         t["where"].append(", ".join(x for x in (regions.get(f"{c[8]}.{c[10]}"), c[8]) if x))
         t["pop"].append(int(c[14] or 0))
+        t["cc"].append(c[8])
     return {k: np.array(v) for k, v in t.items()}
 
 
@@ -123,14 +125,30 @@ def km(lat, lon, lats, lons):
     return 6371 * 2 * np.arcsin(np.sqrt(a))
 
 
+def city_of(t):
+    """Index of the city each town belongs to (itself if none): a big city takes the smaller towns around it, biggest city first."""
+    city = np.arange(len(t["pop"]))
+    for i in np.argsort(-t["pop"], kind="stable"):
+        if t["pop"][i] < 100_000:
+            break
+        if city[i] != i:
+            continue
+        near = np.where((city == np.arange(len(city))) & (t["cc"] == t["cc"][i]) & (t["pop"] * 3 <= t["pop"][i])
+                        & (abs(t["lat"] - t["lat"][i]) < 0.5))[0]
+        d = km(t["lat"][i], t["lon"][i], t["lat"][near], t["lon"][near])
+        city[near[d <= min(CAP_KM, 12 * (t["pop"][i] / 1e6) ** 0.5)]] = i
+    return city
+
+
 def write_towns():
     towns = load_towns()
-    keep = towns["pop"] >= 1000
+    towns = {k: v[towns["pop"] >= 1000] for k, v in towns.items()}
+    city = city_of(towns)
     out = Path("app/src/main/assets/towns.tsv")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(f"{i}\t{n}\t{a:.4f}\t{b:.4f}\n" for i, n, a, b in
-                           zip(towns["id"][keep], towns["name"][keep], towns["lat"][keep], towns["lon"][keep])))
-    print(f"wrote {keep.sum()} towns to {out}", file=sys.stderr)
+                           zip(towns["id"][city], towns["name"][city], towns["lat"], towns["lon"])))
+    print(f"wrote {len(city)} towns, {(city != np.arange(len(city))).sum()} of them under a city's name, to {out}", file=sys.stderr)
 
 
 def takeout_gps():

@@ -4,10 +4,15 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
+import androidx.room.withTransaction
+import app.memoria.AppLog
 import kotlin.math.abs
 import kotlin.math.cos
 
-/** GeoNames towns of 1000+ people, city districts left out (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
+/** Bump when `towns.tsv` changes: the next run gives saved photos their new town once. */
+const val TOWNS_VERSION = 1
+
+/** GeoNames towns of 1000+ people; a town near a big city has the city's id and name (decisions.md). `assets/towns.tsv` comes from `bench/places.py towns`. */
 class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val lon: FloatArray) {
     /** Index of the nearest town. */
     fun nearest(la: Double, lo: Double): Int {
@@ -16,6 +21,7 @@ class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val 
         var bestD = Double.MAX_VALUE
         for (i in id.indices) {
             val dy = lat[i] - la
+            if (dy * dy >= bestD) continue // too far north or south already: skips most of the list
             val dx = abs(lon[i] - lo).let { if (it > 180) 360 - it else it } * k
             val d = dy * dy + dx * dx
             if (d < bestD) { bestD = d; best = i }
@@ -34,11 +40,28 @@ class Towns(val id: IntArray, val name: Array<String>, val lat: FloatArray, val 
 
         @Volatile private var loaded: Towns? = null
 
-        /** Parsed once per process (~140k towns), shared by the index worker and the viewer. */
+        /** Parsed once per process (~140k towns), kept for the next index run. Slow: never call it for a screen. */
         fun load(context: Context) = loaded ?: synchronized(this) {
-            loaded ?: parse(context.assets.open("towns.tsv").bufferedReader().readLines()).also { loaded = it }
+            loaded ?: run {
+                val start = System.nanoTime()
+                parse(context.assets.open("towns.tsv").bufferedReader().readLines()).also {
+                    loaded = it
+                    AppLog.i("town list loaded in ${(System.nanoTime() - start) / 1_000_000} ms")
+                }
+            }
         }
     }
+}
+
+/** Gives placed photos and videos their town from [towns] again, from the saved GPS. Returns how many changed. */
+suspend fun retown(db: Db, towns: Towns): Int {
+    val dao = db.index()
+    val moved = dao.placed().mapNotNull { p ->
+        val t = towns.nearest(p.lat ?: return@mapNotNull null, p.lon ?: return@mapNotNull null)
+        if (towns.id[t] == p.townId && towns.name[t] == p.town) null else p to t
+    }
+    db.withTransaction { for ((p, t) in moved) dao.setPlace(p.id, p.lat, p.lon, towns.id[t], towns.name[t]) }
+    return moved.size
 }
 
 /** Photo GPS from the original file (MediaStore hides it since Android 10), null if it has none. Blocking. */

@@ -19,8 +19,12 @@ class TownsTest {
         assertEquals("West", towns.name[towns.nearest(0.0, -179.9)]) // 0.2° away across the line, 0.9° to East
     }
 
-    @Test fun realFileFindsVersailles() {
+    @Test fun realFile_bigCityTakesTownsAroundIt() {
         val real = Towns.parse(File("src/main/assets/towns.tsv").readLines())
-        assertEquals("Versailles", real.name[real.nearest(48.8049, 2.1204)]) // the palace
+        val brooklyn = real.nearest(40.6501, -73.9496)
+        assertEquals("New York City", real.name[brooklyn])
+        assertEquals(5128581, real.id[brooklyn])
+        assertEquals("Paris", real.name[real.nearest(48.8049, 2.1204)]) // Versailles, 17 km out
+        assertEquals("Fontainebleau", real.name[real.nearest(48.4021, 2.7002)]) // 56 km out: stays its own place
     }
 }
