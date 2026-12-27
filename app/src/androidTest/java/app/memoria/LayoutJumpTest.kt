@@ -28,6 +28,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Trip
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -1309,14 +1310,27 @@ class LayoutJumpTest {
         assertSame("On this device", headerBefore, rule.onNodeWithText("On this device").top())
     }
 
-    /** Places: the cover grid loads after the bar; the "Towns" heading must not move. */
-    @Test fun places_loadingToLoaded_headerStaysPut() {
-        var places by mutableStateOf<List<Place>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+    /** Places: the trip and the towns load after the bar and come in together; the bar must not move. */
+    @Test fun places_loadingToLoaded_barStaysPut() {
+        val places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 10)))
+        var loaded by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places.takeIf { loaded }, trip = Trip(places[1], places[1].tiles).takeIf { loaded }) } } }
 
-        val headerBefore = rule.onNodeWithText("Towns").top()
-        rule.runOnIdle { places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 3))) }
-        assertSame("Towns", headerBefore, rule.onNodeWithText("Towns").top())
+        val barBefore = rule.onNodeWithTag("topBar").height()
+        val titleBefore = rule.onNodeWithText("Places").top()
+        rule.onNodeWithText("All places").assertDoesNotExist() // shown now, the trip would push it down
+        rule.runOnIdle { loaded = true }
+        rule.onNodeWithText("Latest trip").assertExists()
+        assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
+        assertSame("title", titleBefore, rule.onNodeWithText("Places").top())
+    }
+
+    /** Places: a scene and a photo card have one size, and so do a short and a long name. */
+    @Test fun placeCards_sameHeight() {
+        val places = listOf(Place(1609350, "Bangkok", albumTiles(1, 5)), Place(2, "A town with a very long name indeed", albumTiles(2, 3)))
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+        val cards = rule.onAllNodesWithTag("placeTile")
+        assertSame("card height", cards[0].height(), cards[1].height())
     }
 
     /** Places: loaded and empty, the empty state takes the grid's place; the bar and its subtitle must not move. */

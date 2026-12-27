@@ -35,6 +35,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Trip
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -409,7 +410,21 @@ private val fakePlaces = listOf("Riverton" to 642, "Northport" to 118, "Harborvi
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
-fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(fakePlaces) } }
+fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(scenePlaces, trip = Trip(scenePlaces[1], scenePlaces[1].tiles)) } }
+
+/** Places at night: a scene shows its night, a photo stays as it is. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PlacesNight() = PlacesGrid()
+
+// as in the mockup: Bangkok and Paris have a scene
+private val scenePlaces = fakePlaces.toMutableList().apply {
+    val day = 86_400_000L
+    val tiles = List(246) { Tile(9000L + it, android.net.Uri.parse("content://media/external/images/media/$it"), 1_700_600_000_000L - it * 8 * day / 246, null) }
+    add(1, Place(1609350, "Bangkok", tiles, tiles.first()))
+    add(2, Place(2988507, "Paris", tiles.take(212), tiles.first()))
+}
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)

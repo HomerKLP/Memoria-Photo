@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -39,6 +41,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.memoria.R
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Trip
+import app.memoria.data.count
+import app.memoria.data.dates
 import app.memoria.data.peopleSaved
 import app.memoria.data.photosAndVideos
 import app.memoria.ui.common.EmptyState
@@ -60,6 +65,7 @@ import app.memoria.ui.library.CoverTile
 import app.memoria.ui.library.RowEnd
 import app.memoria.ui.library.SectionHead
 import app.memoria.ui.library.keepDrag
+import app.memoria.ui.people.overSides
 import app.memoria.ui.photos.FollowViewer
 import app.memoria.ui.photos.Pick
 import app.memoria.ui.photos.formatBytes
@@ -92,7 +98,7 @@ fun PlaceRow(places: List<Place>?, onOpen: (Int) -> Unit, onSeeAll: () -> Unit) 
     }
 }
 
-/** Every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". */
+/** The latest trip, then every town in the user's order (a drag), then most photos first. Layout per docs/design.html "Places". */
 @Composable
 fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0) {
     val context = LocalContext.current
@@ -100,11 +106,11 @@ fun PlacesScreen(onBack: () -> Unit, onOpenPlace: (Int) -> Unit, reload: Int = 0
     val saved by peopleSaved.collectAsState()
     LaunchedEffect(saved, reload) { model.load(saved, reload) }
     val data by model.data.collectAsState()
-    PlacesContent(data?.places, onBack, onOpenPlace, onReorder = model::reorder)
+    PlacesContent(data?.places, onBack, onOpenPlace, onReorder = model::reorder, trip = data?.trip)
 }
 
 @Composable
-fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (Int) -> Unit = {}, onReorder: (List<Place>) -> Unit = {}) {
+fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (Int) -> Unit = {}, onReorder: (List<Place>) -> Unit = {}, trip: Trip? = null) {
     // the order while dragging; the next load starts it over from the saved one. [saved]: the last order given to onReorder
     var order by remember(places) { mutableStateOf(places.orEmpty()) }
     var saved by remember(places) { mutableStateOf(places.orEmpty()) }
@@ -126,22 +132,27 @@ fun PlacesContent(places: List<Place>?, onBack: () -> Unit = {}, onOpenPlace: (I
             R.drawable.ic_pin, "No places yet",
             "Photos with a location show up here, by town. For new ones, turn on location in your camera app",
         )
-        else {
-            // shown while loading too, so the grid never moves down under it
-            SectionHead("Towns", hint = "Hold and drag to reorder")
-            LazyVerticalGrid(
-                GridCells.Fixed(3), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(order, key = { it.id }) { p ->
-                    ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
-                        CoverTile(
-                            p.cover, p.name, "${p.tiles.size}",
-                            Modifier.longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
-                                .lift(lifted, RoundedCornerShape(12.dp))
-                                .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
-                        )
-                    }
+        // nothing under the bar while loading: a trip card that comes later would move the rest
+        else if (places != null) LazyVerticalGrid(
+            GridCells.Fixed(2), Modifier.testTag("placesGrid"), state = gridState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp), // + 12 under the last card
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (trip != null) item("trip", { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Box(Modifier.overSides()) { SectionHead("Latest trip", hint = trip.dates()) }
+                    PlaceCard(trip.place, count(trip.place.tiles.size, "photo"), Modifier.testTag("tripCard").clickable { onOpenPlace(trip.place.id) }, big = true)
+                }
+            }
+            item("head", { GridItemSpan(maxLineSpan) }) { Box(Modifier.overSides()) { SectionHead("All places", hint = "Hold and drag to reorder") } }
+            items(order, key = { it.id }) { p ->
+                ReorderableItem(reorder, p.id, animateItemModifier = Modifier.animateItem(fadeInSpec = null)) { lifted ->
+                    PlaceCard(
+                        p, "${p.tiles.size}",
+                        Modifier.padding(bottom = 12.dp).longPressDraggableHandle(onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) })
+                            .lift(lifted, RoundedCornerShape(16.dp))
+                            .testTag("placeTile").clickable { if (!reorder.isAnyItemDragging) onOpenPlace(p.id) }, // a lift dropped in place is not a tap
+                    )
                 }
             }
         }

@@ -21,7 +21,10 @@ data class LibraryData(
     val trash: Int,
     val places: List<Place> = emptyList(), // towns, in the user's order, then most photos first
     val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
-)
+) {
+    /** Places' top card, null when there is none. */
+    val trip: Trip? by lazy { latestTrip(places) }
+}
 
 /** The tiles Library's rows and the Albums, Places and Categories lists draw as covers: the first ones the warm-up makes. */
 fun LibraryData.covers(): List<Tile> =
@@ -48,6 +51,7 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
         places = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } },
         categories = timed("categories") { loadCategories(context, all, scored).byItemOrder(dao.itemOrder("categories")) { it.id } },
     )
+    timed("trip") { result.trip } // here, not on the first look: it goes through every placed photo
     AppLog.i("library load: ${steps.joinToString(", ")}, total ${(System.nanoTime() - start) / 1_000_000}")
     result
 }

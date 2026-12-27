@@ -6,6 +6,10 @@ import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import androidx.room.withTransaction
 import app.memoria.AppLog
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.cos
 
@@ -87,4 +91,40 @@ fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = e
             Place(id, r[0].town!!, sorted, sorted.maxByOrNull { scores[it.id] ?: Float.NEGATIVE_INFINITY })
         } }
         .sortedByDescending { it.tiles.size }
+}
+
+/** A visit to a town: [tiles] are its photos, newest first. */
+class Trip(val place: Place, val tiles: List<Tile>)
+
+private fun Tile.day(zone: ZoneId) = Instant.ofEpochMilli(date).atZone(zone).toLocalDate()
+
+/** The newest run of at least 10 photos in one town with no gap over 3 days. Home is no trip: the town with photos on the most days. */
+fun latestTrip(places: List<Place>, zone: ZoneId = ZoneId.systemDefault()): Trip? {
+    val days = places.associateWith { p -> p.tiles.map { it.day(zone).toEpochDay() } }
+    val home = places.maxWithOrNull(compareBy({ days.getValue(it).distinct().size }, { it.tiles.size }, { it.id }))
+    fun last(p: Place): Trip? {
+        val d = days.getValue(p)
+        var from = 0
+        for (i in 1..d.size) {
+            if (i < d.size && d[i - 1] - d[i] <= 3) continue
+            if (i - from >= 10) return Trip(p, p.tiles.subList(from, i))
+            from = i
+        }
+        return null
+    }
+    return places.filter { it !== home }.mapNotNull { last(it) }.maxByOrNull { it.tiles.first().date }
+}
+
+/** "14 to 22 November"; the year only when it is not this one. */
+fun Trip.dates(zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
+    val from = tiles.last().day(zone)
+    val to = tiles.first().day(zone)
+    fun text(d: LocalDate, pattern: String) = DateTimeFormatter.ofPattern(pattern).format(d)
+    val end = text(to, if (to.year == today.year && from.year == to.year) "d MMMM" else "d MMMM yyyy")
+    return when {
+        from == to -> end
+        from.year != to.year -> "${text(from, "d MMMM yyyy")} to $end"
+        from.month != to.month -> "${text(from, "d MMMM")} to $end"
+        else -> "${from.dayOfMonth} to $end"
+    }
 }

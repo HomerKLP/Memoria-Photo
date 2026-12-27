@@ -12,7 +12,8 @@
 8. **Search: two people at once, and a results grid** instead of one list of hits.
 9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `ui/places/Scene.kt`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
    Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png` and fails if one differs from its approved fingerprint (`scene_hashes.txt`).
-   Next: build the Places and Place screens (measure a scene's build time on the phone; the Bali scene needs Denpasar's town id). The latest trip needs a rule for what a trip is.
+   The Places list is built: the latest trip, then the towns in 2 columns (`PlaceCard.kt`, the trip rule is `latestTrip` in `data/Places.kt`).
+   Next: the Place page with the scene on top. Also measure a scene's build time on the phone (`scene built in` in the log).
    Also open: an icon in Details for a known kind of place (beach, mountains, city, …), and the spot and big-city questions below.
 
 ## Later

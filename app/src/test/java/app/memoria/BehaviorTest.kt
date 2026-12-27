@@ -18,6 +18,7 @@ import app.memoria.data.PhotoClusterRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Trip
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -1903,6 +1904,14 @@ class BehaviorTest {
             up()
         }
         rule.runOnIdle { assertEquals(listOf(2, 1, 3), order) }
+    }
+
+    @Test fun places_tripCard_opensItsTown() {
+        var opened = 0
+        val places = (1..3).map { Place(it, "P$it", listOf(tile(it.toLong())), tile(it.toLong())) }
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places, onOpenPlace = { opened = it }, trip = Trip(places[1], places[1].tiles)) } } }
+        rule.onNodeWithTag("tripCard").performClick()
+        rule.runOnIdle { assertEquals(2, opened) }
     }
 
     @Test fun categories_dragTile_savesTheNewOrder() {
