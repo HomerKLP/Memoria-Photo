@@ -94,29 +94,50 @@ fun places(rows: List<PhotoRow>, tiles: List<Tile>, scores: Map<Long, Float> = e
 }
 
 /** A visit to a town: [tiles] are its photos, newest first. */
-class Trip(val place: Place, val tiles: List<Tile>)
+class Visit(val place: Place, val tiles: List<Tile>)
 
 private fun Tile.day(zone: ZoneId) = Instant.ofEpochMilli(date).atZone(zone).toLocalDate()
 
-/** The newest run of at least 10 photos in one town with no gap over 3 days. Home is no trip: the town with photos on the most days. */
-fun latestTrip(places: List<Place>, zone: ZoneId = ZoneId.systemDefault()): Trip? {
-    val days = places.associateWith { p -> p.tiles.map { it.day(zone).toEpochDay() } }
-    val home = places.maxWithOrNull(compareBy({ days.getValue(it).distinct().size }, { it.tiles.size }, { it.id }))
-    fun last(p: Place): Trip? {
-        val d = days.getValue(p)
+/** The town with photos on the most days: the latest visit is never there. */
+fun homeOf(places: List<Place>, zone: ZoneId = ZoneId.systemDefault()): Int? =
+    places.maxWithOrNull(compareBy({ p -> p.tiles.distinctBy { it.day(zone) }.size }, { it.tiles.size }, { it.id }))?.id
+
+/** The newest run of at least 10 photos in one town but [home], with no gap over 3 days. Never called a trip: photos can't tell one from a new home. */
+fun latestVisit(places: List<Place>, home: Int?, zone: ZoneId = ZoneId.systemDefault()): Visit? {
+    fun last(p: Place): Visit? {
         var from = 0
-        for (i in 1..d.size) {
-            if (i < d.size && d[i - 1] - d[i] <= 3) continue
-            if (i - from >= 10) return Trip(p, p.tiles.subList(from, i))
+        for (i in 1..p.tiles.size) {
+            if (i < p.tiles.size && p.tiles[i].day(zone) >= p.tiles[i - 1].day(zone).minusDays(3)) continue
+            if (i - from >= 10) return Visit(p, p.tiles.subList(from, i))
             from = i
         }
         return null
     }
-    return places.filter { it !== home }.mapNotNull { last(it) }.maxByOrNull { it.tiles.first().date }
+    return places.filter { it.id != home }.mapNotNull { last(it) }.maxByOrNull { it.tiles.first().date }
+}
+
+/** The line under a town's name on its scene: "240 photos · 6 videos · 2023 to 2026". */
+fun placeNote(p: Place, zone: ZoneId = ZoneId.systemDefault()): String {
+    val years = p.tiles.filter { it.date > 0 }.map { it.day(zone).year } // 0: no date
+    val span = if (years.isEmpty()) "" else if (years.last() == years.first()) " · ${years.first()}" else " · ${years.last()} to ${years.first()}"
+    return placeCounts(p) + span
+}
+
+fun placeCounts(p: Place): String {
+    val videos = p.tiles.count { it.duration != null }
+    return photosAndVideos(p.tiles.size - videos, videos)
+}
+
+/** Named people in at least 3 photos of [p], most photos first. No pets, nobody hidden, and not "Me": the row reads "With …". */
+fun peopleIn(p: Place, people: List<Person>): List<Person> {
+    val ids = p.tiles.mapTo(HashSet()) { it.id }
+    return people.filter { !it.name.isNullOrBlank() && !it.name.equals("me", ignoreCase = true) && !it.hidden && !it.pet }
+        .map { who -> who to who.faces.filter { it.sure && it.photoId in ids }.distinctBy { it.photoId }.size }
+        .filter { it.second >= 3 }.sortedByDescending { it.second }.map { it.first }
 }
 
 /** "14 to 22 November"; the year only when it is not this one. */
-fun Trip.dates(zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
+fun Visit.dates(zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
     val from = tiles.last().day(zone)
     val to = tiles.first().day(zone)
     fun text(d: LocalDate, pattern: String) = DateTimeFormatter.ofPattern(pattern).format(d)

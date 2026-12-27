@@ -21,9 +21,10 @@ data class LibraryData(
     val trash: Int,
     val places: List<Place> = emptyList(), // towns, in the user's order, then most photos first
     val categories: List<Category> = emptyList(), // tags, in the user's order, then most photos first
+    val home: Int? = null, // the town of [homeOf], found on a full load only: it reads every placed photo
 ) {
     /** Places' top card, null when there is none. */
-    val trip: Trip? by lazy { latestTrip(places) }
+    val latest: Visit? by lazy { latestVisit(places, home) }
 }
 
 /** The tiles Library's rows and the Albums, Places and Categories lists draw as covers: the first ones the warm-up makes. */
@@ -43,15 +44,16 @@ suspend fun libraryData(context: Context): LibraryData = withContext(Dispatchers
     val all = albums.flatMap { it.tiles }
     // one tag pass for both rows below: each scored the same vectors again before
     val scored = timed("tags") { scoredTags(context) }
+    val towns = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } }
     val result = LibraryData(
         albums = albums,
         favorites = all.count { it.favorite },
         videos = all.count { it.duration != null },
         trash = timed("trash") { runCatching { trash(context).size }.getOrDefault(0) },
-        places = timed("places") { places(dao.placed(), all, niceScores(scored.second)).byItemOrder(dao.itemOrder("places")) { "${it.id}" } },
+        places = towns,
         categories = timed("categories") { loadCategories(context, all, scored).byItemOrder(dao.itemOrder("categories")) { it.id } },
+        home = timed("home") { homeOf(towns) },
     )
-    timed("trip") { result.trip } // here, not on the first look: it goes through every placed photo
     AppLog.i("library load: ${steps.joinToString(", ")}, total ${(System.nanoTime() - start) / 1_000_000}")
     result
 }

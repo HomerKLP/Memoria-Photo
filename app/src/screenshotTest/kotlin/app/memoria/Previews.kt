@@ -35,7 +35,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
-import app.memoria.data.Trip
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -410,7 +410,7 @@ private val fakePlaces = listOf("Riverton" to 642, "Northport" to 118, "Harborvi
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
-fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(scenePlaces, trip = Trip(scenePlaces[1], scenePlaces[1].tiles)) } }
+fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(scenePlaces, latest = Visit(scenePlaces[1], scenePlaces[1].tiles)) } }
 
 /** Places at night: a scene shows its night, a photo stays as it is. */
 @PreviewTest
@@ -436,6 +436,19 @@ fun PlacesLoading() = MemoriaTheme { Surface { PlacesContent(null) } }
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
 fun PlacesEmpty() = MemoriaTheme { Surface { PlacesContent(emptyList()) } }
+
+/** Place with a scene (mockup). Pairs with placeScene_selecting_keepsSceneAndPhotos. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760)
+@Composable
+fun PlaceWithScene() = MemoriaTheme { Surface {
+    PlaceContent(scenePlaces[1], people = listOf(fakePerson(1, "Dana"), fakePerson(2, "Arman")))
+} }
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PlaceWithSceneNight() = PlaceWithScene()
 
 /** Place, selecting (mockup). Pairs with place_selecting_keepsTopBarAndGridTop. */
 @PreviewTest

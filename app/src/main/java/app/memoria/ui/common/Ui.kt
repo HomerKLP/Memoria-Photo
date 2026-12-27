@@ -153,6 +153,11 @@ fun TopBar(
     }
 }
 
+/** Height of a [TopBar] with a subtitle line, for a grid that scrolls under a floating bar. */
+@Composable
+fun topBarHeight(): Dp =
+    with(LocalDensity.current) { (MaterialTheme.typography.titleLarge.lineHeight.toPx() + MaterialTheme.typography.bodySmall.lineHeight.toPx()).toDp() }.coerceAtLeast(48.dp) + 4.dp
+
 /**
  * Every bottom sheet of the app. Material's sheet moves a little past its top, both while it opens and after a fast
  * scroll into the end of a list, and a swipe that ends then closes it. So a swipe's end waits until the sheet is still,

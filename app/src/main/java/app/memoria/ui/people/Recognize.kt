@@ -254,6 +254,17 @@ fun WhoIsThisContent(
                 }
             }
             Spacer(Modifier.height(6.dp))
+            // above the names: under them a long list pushed it off the screen
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).alpha(if (canAdd) 1f else 0.4f).clickable(enabled = canAdd) { onNew(typed) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
+                Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         items(shown, key = { it.id }) { p ->
             Row(
@@ -267,22 +278,12 @@ fun WhoIsThisContent(
         }
         item {
             // rows hidden by the search keep their space here, where they were: a shorter list would
-            // slide the New person row and Remove tag up under the field you are typing in
+            // slide Remove tag up under the field you are typing in
             Box(Modifier.fillMaxWidth().height(52.dp * (named.size - shown.size)).padding(horizontal = 16.dp)) {
                 if (shown.isEmpty() && named.isNotEmpty()) Text(
                     "Nothing for \"$typed\"", Modifier.height(52.dp).wrapContentHeight(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Row(
-                Modifier.fillMaxWidth().height(52.dp).alpha(if (canAdd) 1f else 0.4f).clickable(enabled = canAdd) { onNew(typed) }.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(if (face.pet) R.drawable.ic_paw else R.drawable.ic_person_add), null, tint = MaterialTheme.colorScheme.primary)
-                }
-                Text(if (face.pet) "New pet" else "New person", Modifier.padding(start = 16.dp).weight(1f), fontWeight = FontWeight.Medium)
-                Text(typed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (onRemove != null) {
                 HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)

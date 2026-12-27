@@ -728,7 +728,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Places: famous cities get a drawn <a href="#place-paris">scene</a>, with a moon and stars at night; other towns keep their photos.</p>
+  <p class="latest"><a href="#who-pet">Who is this?</a>: New person and New pet moved up, right under the search field. <a href="#places-all">Places</a>: "Latest place" and years, no more trips.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -2031,7 +2031,7 @@ figure.land { width: calc(760px * var(--z)); }
   <div class="phones">
     <figure id="places-all">
       <div class="phone" id="places-all-phone"></div>
-      <figcaption>Places: the latest trip on top, then every town, most photos first until you move one. About 100 cities and resorts have a scene; other towns show their cover photo.</figcaption>
+      <figcaption>Places: the latest place on top (the newest visit of at least 10 photos away from home), then every town, most photos first until you move one. About 100 cities and resorts have a scene; other towns show their cover photo.</figcaption>
     </figure>
     <figure id="place-paris">
       <div class="phone" id="place-paris-phone"></div>
@@ -2427,13 +2427,13 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="pick-face"></span><div><b>Who is this?</b><span>Now tagged as Dana</span></div></div>
           <div class="field"><svg class="i"><use href="#i-search"/></svg>Search or type a new name</div>
-          <div id="pick-list"></div>
           <div class="pick"><span class="round"><svg class="i"><use href="#i-person-add"/></svg></span><b>New person</b></div>
+          <div id="pick-list"></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this?: from a face in the viewer, or Someone else in Help recognize. Hidden rows keep their space while typing.</figcaption>
+      <figcaption>Who is this?: from a face in the viewer, or Someone else in Help recognize. New person sits right under the field, so a long list never hides it. Hidden rows keep their space while typing.</figcaption>
     </figure>
     <figure id="who-pet">
       <div class="phone dark">
@@ -2443,8 +2443,8 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="pet-pick-face"></span><div><b>Who is this?</b><span>Now tagged as Murka</span></div></div>
           <div class="field"><svg class="i"><use href="#i-search"/></svg>Search or type a new name</div>
-          <div id="pet-pick-list"></div>
           <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b></div>
+          <div id="pet-pick-list"></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
@@ -2459,14 +2459,14 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="none-pick-face"></span><div><b>Who is this?</b><span>Now tagged as Murka</span></div></div>
           <div class="field filled"><svg class="i" style="margin-right:12px"><use href="#i-search"/></svg>Tom<span class="caret"></span></div>
+          <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b><span>Tom</span></div>
           <div class="pick none">Nothing for "Tom"</div>
           <div class="pick"></div>
-          <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b><span>Tom</span></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this?, nothing matches: one muted row, like Search. The buttons below never move while typing.</figcaption>
+      <figcaption>Who is this?, nothing matches: one muted row, like Search. New pet and Remove tag never move while typing.</figcaption>
     </figure>
     <figure id="name-person">
       <div class="phone dark">
@@ -3553,9 +3553,9 @@ const headRow = (t, hint) => `<div class="head"><h3>${t}</h3><span class="hint">
 const placeCard = (p, name, meta, big) => placeScenes[p] ? `<div class="scene card w w-${p}${big ? " big" : ""}">${placeScenes[p]}<div class="txt"><b>${name}</b><span>${meta}</span></div></div>`
   : `<div class="scene card photo" style="background:linear-gradient(rgba(0,0,0,.55), transparent 60%), ${photo()}"><div class="txt"><b>${name}</b><span>${meta}</span></div></div>`;
 const bottomBar = `<div class="gesture"><div class="handle"></div></div>`;
-fill("places-all-phone", `${bar9}${subbar("Places", "12 places · 1,376 photos")}<div class="scroll">${headRow("Latest trip", "14 to 22 November")}<div style="padding:0 16px">${placeCard("bangkok", "Bangkok", "246 photos", 1)}</div>${headRow("All places", "Hold and drag to reorder")}
+fill("places-all-phone", `${bar9}${subbar("Places", "12 places · 1,376 photos")}<div class="scroll">${headRow("Latest place", "14 to 22 November")}<div style="padding:0 16px">${placeCard("bangkok", "Bangkok", "246 photos", 1)}</div>${headRow("All places", "Hold and drag to reorder")}
   <div class="wcards">${[["", "Riverton", "642"], ["bangkok", "Bangkok", "246"], ["paris", "Paris", "212"], ["", "Northport", "118"], ["", "Harborview", "87"], ["", "Eastfield", "31"], ["", "Pinecrest", "12"]].map(a => placeCard(...a)).join("")}</div></div>${bottomBar}`);
-for (const [p, name, meta, who, names, ms] of [["paris", "Paris", "212 photos · 2 trips since 2022", [2], "Dana", [["April 2026", 6], ["April 2022", 9]]], ["bangkok", "Bangkok", "246 photos · 2 trips since 2023", [2, 3], "Dana and Arman", [["November 2026", 6], ["November 2023", 9]]]])
+for (const [p, name, meta, who, names, ms] of [["paris", "Paris", "212 photos · 2022 to 2026", [2], "Dana", [["April 2026", 6], ["April 2022", 9]]], ["bangkok", "Bangkok", "246 photos · 2023 to 2026", [2, 3], "Dana and Arman", [["November 2026", 6], ["November 2023", 9]]]])
   fill(`place-${p}-phone`, `<div class="scroll vids"><div class="scene full w w-${p}">${placeScenes[p]}${bar9}<div class="subbar">${backBtn}${filterBtn}</div><div class="txt"><b>${name}</b><span>${meta}</span></div></div>
     <div class="withs">${faces3(who, 36)}<span>With ${names}</span></div>${localMonths(p, ms)}</div>${bottomBar}`);
 

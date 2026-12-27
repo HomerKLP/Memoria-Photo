@@ -28,7 +28,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
-import app.memoria.data.Trip
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -1310,17 +1310,17 @@ class LayoutJumpTest {
         assertSame("On this device", headerBefore, rule.onNodeWithText("On this device").top())
     }
 
-    /** Places: the trip and the towns load after the bar and come in together; the bar must not move. */
+    /** Places: the latest place and the towns load after the bar and come in together; the bar must not move. */
     @Test fun places_loadingToLoaded_barStaysPut() {
         val places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 10)))
         var loaded by mutableStateOf(false)
-        rule.setContent { MemoriaTheme { Surface { PlacesContent(places.takeIf { loaded }, trip = Trip(places[1], places[1].tiles).takeIf { loaded }) } } }
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places.takeIf { loaded }, latest = Visit(places[1], places[1].tiles).takeIf { loaded }) } } }
 
         val barBefore = rule.onNodeWithTag("topBar").height()
         val titleBefore = rule.onNodeWithText("Places").top()
-        rule.onNodeWithText("All places").assertDoesNotExist() // shown now, the trip would push it down
+        rule.onNodeWithText("All places").assertDoesNotExist() // shown now, the latest place would push it down
         rule.runOnIdle { loaded = true }
-        rule.onNodeWithText("Latest trip").assertExists()
+        rule.onNodeWithText("Latest place").assertExists()
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
         assertSame("title", titleBefore, rule.onNodeWithText("Places").top())
     }
@@ -1489,6 +1489,20 @@ class LayoutJumpTest {
         rule.runOnIdle { ids = setOf(1001L) }
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
         assertSame("grid top", gridBefore, rule.onNodeWithTag("placeGrid").top())
+    }
+
+    /** Place with a scene: selecting makes the bar solid, the scene and the photos stay; the bar is as high as the grid thinks. */
+    @Test fun placeScene_selecting_keepsSceneAndPhotos() {
+        var ids by mutableStateOf<Set<Long>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", albumTiles(1, 9)), pick = Pick(ids), people = listOf(person(1, "Dana"))) } } }
+
+        val barBefore = rule.onNodeWithTag("placeBar").height()
+        val rowBefore = rule.onNodeWithTag("withRow").top()
+        val tileBefore = rule.onNodeWithTag("tile-1001").top()
+        rule.runOnIdle { ids = setOf(1001L) }
+        assertSame("bar height", barBefore, rule.onNodeWithTag("placeBar").height())
+        assertSame("With row", rowBefore, rule.onNodeWithTag("withRow").top())
+        assertSame("first photo", tileBefore, rule.onNodeWithTag("tile-1001").top())
     }
 
     /** Selecting: the top bar fades between the two modes, so for a moment both are there. Same for the five tests below. */

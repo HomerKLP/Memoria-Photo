@@ -20,7 +20,7 @@ import app.memoria.data.PhotoClusterRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
-import app.memoria.data.Trip
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -129,6 +129,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
@@ -1144,6 +1145,14 @@ class BehaviorTest {
         assertEquals("Bota", created)
     }
 
+    /** With many people the row was under all of them, off the screen. */
+    @Test fun whoIsThis_manyPeople_newPersonShowsWithoutAScroll() {
+        rule.setContent {
+            MemoriaTheme { Surface { WhoIsThisContent(face(9), null, (1L..30L).map { person(it, "Name $it") }, "Bota", {}, {}, null, {}) } }
+        }
+        rule.onNodeWithText("New person").assertIsDisplayed()
+    }
+
     /** A fast scroll into the end threw the sheet past its top, and a swipe before it was back closed it. */
     @Test fun whoIsThis_fastScrollsAtTheEnd_keepTheSheetOpen() {
         var closed = false
@@ -1563,6 +1572,23 @@ class BehaviorTest {
         rule.onNodeWithText("This place has only photos").assertIsDisplayed()
     }
 
+    /** The name is on the scene first; once the scene is gone, the bar has it. */
+    @Test fun place_scene_barTakesTheNameAfterAScroll() {
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", (1L..60L).map { tile(it) })) } } }
+        rule.onNodeWithTag("placeScene").assertIsDisplayed()
+        rule.onNode(hasText("Paris") and hasAnyAncestor(hasTestTag("placeBar"))).assertDoesNotExist()
+
+        rule.onNodeWithTag("placeGrid").performScrollToIndex(40)
+        rule.onNode(hasText("Paris") and hasAnyAncestor(hasTestTag("placeBar"))).assertIsDisplayed()
+    }
+
+    /** With a scene, nothing matching the filter replaces the photos only. */
+    @Test fun place_scene_filterNoMatch_keepsTheScene() {
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", listOf(tile(1))), filter = Filter.Videos) } } }
+        rule.onNodeWithTag("placeScene").assertIsDisplayed()
+        rule.onNodeWithText("This place has only photos").assertExists()
+    }
+
     /** A category page has no filter icon: Videos would always be empty, Photos is the whole list. */
     @Test fun category_hasNoFilterIcon() {
         rule.setContent {
@@ -1950,11 +1976,11 @@ class BehaviorTest {
         rule.runOnIdle { assertEquals(listOf(2, 1, 3), order) }
     }
 
-    @Test fun places_tripCard_opensItsTown() {
+    @Test fun places_latestCard_opensItsTown() {
         var opened = 0
         val places = (1..3).map { Place(it, "P$it", listOf(tile(it.toLong())), tile(it.toLong())) }
-        rule.setContent { MemoriaTheme { Surface { PlacesContent(places, onOpenPlace = { opened = it }, trip = Trip(places[1], places[1].tiles)) } } }
-        rule.onNodeWithTag("tripCard").performClick()
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places, onOpenPlace = { opened = it }, latest = Visit(places[1], places[1].tiles)) } } }
+        rule.onNodeWithTag("latestCard").performClick()
         rule.runOnIdle { assertEquals(2, opened) }
     }
 

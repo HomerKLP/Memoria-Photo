@@ -65,7 +65,7 @@ fun rememberScene(id: Int): Scene? {
     return remember(id, night) { Scenes.get(context, id, night) }
 }
 
-/** A town in Places (mockup `.scene.card`): its scene, or its cover photo, with the name at the top left. [big] is the latest trip. */
+/** A town in Places (mockup `.scene.card`): its scene, or its cover photo, with the name at the top left. [big] is the latest place. */
 @Composable
 fun PlaceCard(place: Place, note: String, modifier: Modifier = Modifier, big: Boolean = false) {
     val scene = rememberScene(place.id)

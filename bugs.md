@@ -27,6 +27,10 @@ Seen on an emulator with no tagger model: the bar says "0 categories" and the pa
 ## `BehaviorTest` `person_filterVideos_narrowsTheGridOnly` fails now and then on a busy Mac
 - Why: the test does not wait for the photos, which load on IO. Fix idea: `waitUntil` for `tile-1`, as the test at the end of the file does.
 
+## `NavigationTest` `category_fromLibrary_backGoesUpOneScreenAtATime` fails now and then
+
+Once on 2026-12-27, after `LibraryDataTest` in the same run: the Categories page opened without the test's own "Pets". Alone it passed twice. Likely an old library snapshot; not looked into.
+
 ## HDR video lights up slower and looks dimmer than in the phone's player
 - Seen 2026-11-15, same HLG clip: both reach the same panel peak (654 nits, SurfaceFlinger `displayBrightnessNits`), but the phone's player gets there in ~0.5 s, ours in ~4.5 s, and the user sees the phone's player brighter.
 - Why: its video goes to the screen as its own HLG layer (`SurfaceView`), so the phone's HDR / Dolby Vision path maps it. Ours is drawn by the app into its window (8-bit, at most 5x), and the phone ramps that kind of HDR slowly.
@@ -237,4 +241,5 @@ Found while reading the code, not seen on the phone yet. No steps, just the risk
 - 2026-12-26 Folders to skip (and the album's Don't index) did nothing to a scan that was already running, and the Scan row showed more done than the total. A change now restarts the scan (`AlbumsViewModelTest`, red first).
 - 2026-12-26 Locked folder: a list read that began before the folder closed could write after it was open again, so "Nothing locked yet" showed for a moment. Such a read is now dropped (`LockedViewModelTest`, red first); `locked_comingBack_waitsForTheList` failed now and then because of it.
 - 2026-12-27 Places showed a city's districts as places of their own (Brooklyn next to New York City). A big city now takes the smaller towns around it, up to 30 km, and saved photos move by themselves (`TownsTest`, red first; `DaoTest`).
+- 2026-12-27 Who is this?: with many people, New person was under the whole list, off the screen. It is now right under the search field (`BehaviorTest`, red first).
 - 2026-12-27 A fast scroll in a sheet closed it, right after it opened or when swiping again at the end of the list. Material 1.4.0 moves its sheet a little past the top both times, and takes "hidden" as the nearest stop from there. The shared `Sheet` (`Ui.kt`) holds the end of a swipe until the sheet is still (`BehaviorTest.whoIsThis_fast*`, red first).

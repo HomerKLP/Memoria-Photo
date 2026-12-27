@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.memoria.data.LibraryData
 import app.memoria.data.LibraryRepository
+import app.memoria.data.PeopleData
+import app.memoria.data.PeopleRepository
 import app.memoria.data.Place
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,8 @@ class PlacesViewModel(app: Application) : AndroidViewModel(app) {
 
 /** One town's page. It opens on Library's copy, so the grid is there on the first frame. */
 class PlaceViewModel(app: Application, private val id: Int) : AndroidViewModel(app) {
+    val people: StateFlow<PeopleData?> get() = PeopleRepository.data
+
     /** Null while loading, and when it is [gone]. */
     var place by mutableStateOf(LibraryRepository.data.value?.places?.firstOrNull { it.id == id })
         private set
