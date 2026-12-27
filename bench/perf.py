@@ -4,7 +4,7 @@ Only taps, swipes and dumpsys, nothing is installed or removed, so the app's dat
 Install the build first (`make release`). Usage: uv run bench/perf.py [--runs 3] [--serial ID] [--trace] [--zoom] [--people] [--screen NAME]
 --trace also records a Perfetto trace of the first run's zoom-pick part into testdata/out/ (it stays local: it names the app's threads and files).
 --people only runs the cold start and the People & pets open from cold start (~15 s a run).
---screen runs one screen from its own cold start: photos, zoom, library, people, favorites, settings or viewer.
+--screen runs one screen from its own cold start: photos, zoom, library, people, places, favorites, settings or viewer.
 """
 import argparse
 import html
@@ -345,6 +345,25 @@ def people(rows):
     open_scroll(rows, "People", *see_all_xy("People & pets"))
 
 
+def places(rows):
+    """The first open builds the scenes, the second has them. Then the page of the visible town with the most photos. No drag: it would save a new order."""
+    x, y = see_all_xy("Places")
+    sh("logcat -c")
+    for name in ("Places, first open", "Places, second open"):
+        measure(rows, name, lambda: (sh(f"input tap {x} {y}"), time.sleep(1.5)))
+        if name == "Places, first open":
+            measure(rows, "Places, first scroll", lambda: fling(3))
+            measure(rows, "Places, scroll", lambda: (fling(3, up=False), fling(3)))
+            built = [int(us) / 1000 for us in re.findall(r"scene built in (\d+) us", sh("logcat -d -s Memoria"))]
+            rows.setdefault("Places, scenes built", []).append({"count": len(built), "sum ms": round(sum(built), 1), "worst ms": round(max(built, default=0), 1)})
+            sh("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+    # a card's note in the grid is its photo count alone
+    _, tx, ty = max((int(n), int(x), int(y)) for n, x, y in re.findall(r'text="(\d+)"[^>]*?bounds="\[(\d+),(\d+)\]', screen()))
+    measure(rows, "Place page, open", lambda: (sh(f"input tap {tx} {ty}"), time.sleep(1.5)))
+    measure(rows, "Place page, scroll", lambda: (fling(3), fling(3, up=False)))
+
+
 def favorites(rows):
     fling(3)  # the shortcuts are at the bottom
     open_scroll(rows, "Favorites", *text_xy("Favorites"))
@@ -370,7 +389,7 @@ def viewer(rows):
         measure(rows, "Details, open", lambda: sh(f"input swipe {W // 2} {H * 7 // 10} {W // 2} {H * 3 // 10} 250"))
 
 
-SCREENS = {"photos": (photos, blank), "zoom": (zoom,), "library": (library, covers), "people": (people,), "favorites": (favorites,), "settings": (settings,), "viewer": (viewer,)}
+SCREENS = {"photos": (photos, blank), "zoom": (zoom,), "library": (library, covers), "people": (people,), "places": (places,), "favorites": (favorites,), "settings": (settings,), "viewer": (viewer,)}
 
 
 def run(rows, trace=False, zoom_only=False):
@@ -430,7 +449,7 @@ def main():
             if a.screen != "photos":  # it does its own cold start
                 cold_start()
                 time.sleep(2)
-            if a.screen in ("people", "favorites", "settings"):
+            if a.screen in ("people", "places", "favorites", "settings"):
                 tap_text("Library")
             for part in SCREENS[a.screen]:
                 part(rows)

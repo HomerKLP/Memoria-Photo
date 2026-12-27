@@ -16,7 +16,7 @@ about 2x slower). `make release` installs and compiles it and keeps the app's da
 1. Run `make release`.
 2. Pause any index run.
 3. Run `make perf`. It uses only taps and `dumpsys`, so the data stays. `bench/perf.py` lists what it measures and its
-   options. For one screen, run `make perf S=viewer` (or photos, zoom, library, people, favorites, settings).
+   options. For one screen, run `make perf S=viewer` (or photos, zoom, library, people, places, favorites, settings).
 4. Add the numbers here; if they show a problem, add it to `bugs.md`.
 
 Each number is the median of 3 runs on a real library, so an emulator says little. There is no pass or fail. Frame times
@@ -27,6 +27,26 @@ About 150 ms is the lowest time the screen capture method can read.
 
 Once per release, before `make apk`: run `make emulator`, then `make profile`. It runs on the emulator only, because it
 uninstalls the app, and updates `app/src/main/baseline-prof.txt`.
+
+## 2026-12-27: Places and a town's page (0.24.0)
+
+Smooth: one late frame per open, none that show in a scroll. Release build, dark theme, `make perf S=places` (new screen in
+`bench/perf.py`), median of 3 runs. The town rows are one cold start with 4 opens, for a town of ~390 photos with a scene:
+the first open, then the median of the 3 more.
+
+| Step | Janky | p90 | p99 |
+|---|---|---|---|
+| Places, first open | 1.85% (1 frame of 54) | 9 ms | 17 ms |
+| Places, first scroll | 0.46% | 6 ms | 9 ms |
+| Places, scroll | 0.46% | 6 ms | 9 ms |
+| Places, second open | 1.85% (1 of 54) | 7 ms | 16 ms |
+| Town page, open, first / later | 3.03 / 3.03% (1 of 33) | 8 / 8 ms | 15 / 14 ms |
+| Town page, scroll, first / later | 0 / 0% | 7 / 7 ms | 9 / 9 ms |
+
+- Scenes: 7 built per cold start (open + scroll), 29 ms in total, the slowest 7 ms. They are kept after that.
+- Trace of one first open: the late frame is 22 ms on the main thread (31 ms to the screen), ~10 ms of it 4 scene builds.
+- "Latest place" (`latestVisit`) runs in the first open too. No frame there stands out but the one above.
+- Not measured: a drop after a drag, since it saves a new order.
 
 ## 2026-12-25: every screen, before and after the architecture move (0.23.1)
 
