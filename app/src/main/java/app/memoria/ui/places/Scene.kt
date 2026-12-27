@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 /**
  * A place's drawing, made from its line in `assets/scenes.tsv`: GeoNames id, place, tags. Mockup: "Places".
  * To add a place, add a line. A new kind of tag needs a drawing in `Landmarks.kt` (or a name in the sets below).
- * Then run `make test T='*SceneTest'` and look at `testdata/out/scenes.png`: every place by day and by night.
+ * Then run `make test T='*SceneTest'`, look at `testdata/out/scenes.png` (every place by day and by night), and approve the new fingerprint as the test says.
  */
 class SceneTags(text: String) {
     private val tags = text.split(" ")

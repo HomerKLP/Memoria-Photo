@@ -11,9 +11,8 @@
 7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 8. **Search: two people at once, and a results grid** instead of one list of hits.
 9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `ui/places/Scene.kt`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
-   Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png`.
-   1. Lock them: `scene_hashes.txt` keeps a fingerprint of each checked scene, and a test fails if one changes.
-   2. Build the Places and Place screens (measure a scene's build time on the phone; the Bali scene needs Denpasar's town id). The latest trip needs a rule for what a trip is.
+   Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png` and fails if one differs from its approved fingerprint (`scene_hashes.txt`).
+   Next: build the Places and Place screens (measure a scene's build time on the phone; the Bali scene needs Denpasar's town id). The latest trip needs a rule for what a trip is.
    Also open: an icon in Details for a known kind of place (beach, mountains, city, …), and the spot and big-city questions below.
 
 ## Later

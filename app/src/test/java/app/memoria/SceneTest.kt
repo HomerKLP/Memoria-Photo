@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.res.ResourcesCompat
@@ -17,7 +18,10 @@ import app.memoria.ui.places.SceneTags
 import app.memoria.ui.places.sceneArt
 import app.memoria.ui.places.scenePalette
 import java.io.File
+import java.security.MessageDigest
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -51,5 +55,30 @@ class SceneTest {
             }
         }
         out.resolve("scenes.png").outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * A town must keep its approved picture: one line per place, with a hash of its shapes and colors by day and by night.
+     * If you changed a scene on purpose, look at the sheet, then run the command in the message.
+     */
+    @Test fun approvedScenesStayTheSame() {
+        val approved = File("src/test/resources/scene_hashes.txt")
+        val now = places.map { (id, name, tags) -> "$id\t$name\t" + listOf(false, true).joinToString(" ") { fingerprint(id.toInt(), tags, it) } }
+        val changed = now - approved.readLines().toSet()
+        val gone = approved.readLines().map { it.substringBeforeLast("\t") } - now.map { it.substringBeforeLast("\t") }.toSet()
+        if (changed.isEmpty() && gone.isEmpty()) return
+        val new = File("build/scene_hashes.txt").apply { parentFile!!.mkdirs(); writeText(now.joinToString("\n", postfix = "\n")) }
+        fail(
+            "Scenes changed or new: ${changed.map { it.split("\t")[1] }}, gone: ${gone.map { it.split("\t")[1] }}. " +
+                "If testdata/out/scenes.png looks right: cp app/${new.path} app/${approved.path}",
+        )
+    }
+
+    private fun fingerprint(id: Int, tags: String, night: Boolean): String {
+        val colors = scenePalette(SceneTags(tags).color, night).mapValues { "#%08X".format(it.value.toArgb()) }
+        val text = colors.toSortedMap().toString() + sceneArt(id, tags, night).joinToString("\n") { it.toString() }
+        // 3 decimals: sin and exp may differ in the last digit on another computer
+        val rounded = Regex("-?\\d+\\.\\d+(E-?\\d+)?").replace(text) { m -> "%.3f".format(Locale.ROOT, m.value.toDouble()).let { if (it == "-0.000") "0.000" else it } }
+        return MessageDigest.getInstance("SHA-256").digest(rounded.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
     }
 }
