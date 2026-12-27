@@ -356,22 +356,21 @@ fun sceneArt(id: Int, tags: String, night: Boolean): Art {
         else -> nothing
     }
 
-    // The moon is high on the right: the name takes the top left, also on a small card. The sun is there too, small, or it is lower and bigger, and a setting one is the biggest.
+    // A small sun is high on the right: the name takes the top left, also on a small card. Or it is lower and bigger, and a setting one is the biggest.
     val setting = t.color in setOf("sunset", "coral", "dusk")
-    val moonX = 262.0 + id % 23
-    val moonY = 34.0 + id % 17
+    val sunHighX = 262.0 + id % 23
+    val sunHighY = 34.0 + id % 17
     val (sunX, sunY, sunR) = if (high) {
-        if (setting && (t.back == "volcano" || t.back == "crater")) nums(286, 138, 28) else nums(moonX, moonY, 14) // a volcano leaves room for a low sun on its right
+        if (setting && (t.back == "volcano" || t.back == "crater")) nums(286, 138, 28) else nums(sunHighX, sunHighY, 14) // a volcano leaves room for a low sun on its right
     } else {
         val dx = if (left) 0.0 else r(-14, 14)
         val b = if (setting) 0.0 else r()
         val c = r()
         if (setting) nums((if (left) 198 else 172) + dx / 2, 112 + 14 * c, 30 + 8 * c)
-        else if (b < .55) nums(moonX, moonY, 14 + 3 * c)
+        else if (b < .55) nums(sunHighX, sunHighY, 14 + 3 * c)
         else nums(if (left) 200 else 150 + dx, 90 + 14 * c, 18 + 5 * c)
     }
-    val light = if (night) stars(moonX, moonY) + circle(moonX, moonY, 28, MOON, alpha = .08) +
-        at(moonX, moonY, .9, shape("M5.4 -15A16 16 0 1 0 15 5.4A12.8 12.8 0 0 1 5.4 -15Z", MOON))
+    val light = if (night) moon(id, low = !high && id % 5 < 3, left)
     else circle(sunX, sunY, sunR * 1.7, "sun", alpha = .25) + circle(sunX, sunY, sunR, "sun")
     val birds = r() < .5
     val sky = if (birds) line(if (left) "M286 84q4 -4 8 0M298 78q4 -4 8 0M306 90q3 -3 6 0" else "M44 108q4 -4 8 0M56 102q4 -4 8 0M66 114q3 -3 6 0", "l4")
@@ -438,9 +437,27 @@ fun sceneArt(id: Int, tags: String, night: Boolean): Art {
 
 private const val MOON = "#F6EACB"
 
-private fun stars(moonX: Double, moonY: Double) =
+/**
+ * Never the same spot and shape on every card, and no ring around it, or it looks like a button. [low]: big and round, partly behind the houses.
+ * Else a crescent high on the right, clear of a tower's top. Both stay clear of the name and the line under it.
+ */
+private fun moon(id: Int, low: Boolean, left: Boolean): Art {
+    if (low) {
+        val x = (if (left) 208 else 168) + id / 5 % 25 - 12
+        val y = 104 + id / 7 % 17
+        val r = 20 + id / 11 % 9
+        val spots = circle(-.35, -.2, .2, "#D9C9A0", alpha = .5) + circle(.25, .3, .26, "#D9C9A0", alpha = .5) + circle(.35, -.4, .12, "#D9C9A0", alpha = .5)
+        return stars(x, y, r + 12) + at(x, y, r, circle(0, 0, 1, MOON) + spots)
+    }
+    val x = 264 + id / 5 % 21
+    val y = 44 + id / 7 % 17
+    val shape = if (id / 3 % 2 == 0) "M5.4 -15A16 16 0 1 0 15 5.4A12.8 12.8 0 0 1 5.4 -15Z" else "M0 -16A16 16 0 1 0 0 16A22 22 0 0 1 0 -16Z" // thick, thin
+    return stars(x, y, 26) + at(x, y, .75 + id / 11 % 4 * .1, turned(0, 0, id / 13 % 70 - 20, shape(shape, MOON)))
+}
+
+private fun stars(moonX: Int, moonY: Int, clear: Int) =
     pts(216, 34, 248, 52, 300, 20, 338, 60, 322, 34, 18, 92, 182, 84, 66, 78, 262, 12, 102, 96, 206, 66, 280, 98, 350, 14, 134, 72, 40, 118, 232, 8, 312, 82, 6, 66)
-        .filter { (x, y) -> hypot(x - moonX, y - moonY) > 30 }
+        .filter { (x, y) -> hypot(x - moonX, y - moonY) > clear }
         .flatMapIndexed { i, (x, y) -> if (i % 4 != 0) circle(x, y, if (i % 3 != 0) .8 else 1.3, "#FFFFFF") else shape("M$x ${y - 4}l1 3 3 1-3 1-1 3-1-3-3-1 3-1z", "#FFFFFF") }
 
 private fun boat(tag: String?) = when (tag) {
