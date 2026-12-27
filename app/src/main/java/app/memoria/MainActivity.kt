@@ -467,6 +467,8 @@ fun App(dir: File, openSettings: Int = 0, atUpdates: Boolean = false, jump: Jump
                 // the viewer never opened an album from inside an album, so Show in album is hidden there
                 showInAlbum = stack.lastOrNull()?.screen !is Screen.Album,
                 onShowInAlbum = { t -> albumOf(context, t.id)?.let { b -> viewing = null; push(Screen.Album(b.id)) } },
+                // the same from inside a town, and Trash stays read-only
+                onOpenPlace = if (viewTrashed || stack.lastOrNull()?.screen is Screen.Place) null else ({ id -> viewing = null; push(Screen.Place(id)) }),
                 trashed = viewTrashed,
                 vault = viewVault,
                 onLock = { t -> lockOne(listOf(t)) },

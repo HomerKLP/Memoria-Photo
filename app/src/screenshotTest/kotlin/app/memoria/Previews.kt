@@ -586,13 +586,14 @@ fun DetailsView() = MemoriaTheme {
     Surface(color = viewerBg) {
         DetailsContent(
             tile = Tile(1, android.net.Uri.parse("content://media/external/images/media/1"), 1_700_000_000_000L, null),
-            info = PhotoInfo("IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Mountain View", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm"),
+            info = PhotoInfo("IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Mountain View", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm", townId = 7),
             faces = listOf(
                 fakeFace(1, 0.9f),
                 FaceVec(2, 0, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(512), 0.9f, PhotoKind.camera, null),
                 fakePet(3, "Murka").main,
             ),
             names = mapOf(1L to "Dana", 3L to "Murka"),
+            onOpenPlace = {},
             zone = java.time.ZoneOffset.UTC, // the recording machine's zone would leak into the baseline
         )
     }
@@ -608,8 +609,9 @@ fun DetailsCity() = MemoriaTheme {
             tile = Tile(1, android.net.Uri.parse("content://media/external/images/media/1"), 1_700_000_000_000L, null),
             info = PhotoInfo(
                 "IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Paris", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm",
-                city = cityIcon(LocalContext.current, 2988507),
+                city = cityIcon(LocalContext.current, 2988507), townId = 2988507,
             ),
+            onOpenPlace = {},
             faces = emptyList(), names = emptyMap(), zone = java.time.ZoneOffset.UTC,
         )
     }

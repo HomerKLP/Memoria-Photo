@@ -401,7 +401,9 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .line span { color: var(--muted); font-size: 13px; }
 .line:not(:has(span)) { align-items: center; } /* one line of text: the icon sits on its middle */
 .line:not(:has(span)) svg.i { margin-top: 0; }
-.line.city svg.i { width: 40px; height: 40px; margin: 0 -8px; color: var(--fg); } /* 40, centered in the 24 icon column */
+.line.city svg.i:first-child { width: 40px; height: 40px; margin: 0 -8px; color: var(--fg); } /* 40, centered in the 24 icon column */
+.line.go { box-sizing: border-box; min-height: 48px; cursor: pointer; }
+.line.go div { flex: 1; }
 
 /* Viewer, video: the player line is the whole control set — play / pause, one seek bar, the time.
    The photo viewer's actions row stays under it, so the two bars look like one */
@@ -733,7 +735,7 @@ figure.land { width: calc(760px * var(--z)); }
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Details: a known city shows <a href="#viewer-details-city">its own landmark</a> instead of the pin.</p>
+  <p class="latest">Details: a tap on <a href="#viewer-details">Place</a> opens the town.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -1215,7 +1217,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="row" id="viewer-people"></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -1224,7 +1226,7 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them.</figcaption>
+      <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them. A tap on Place opens the town; no arrow and no tap when the photo was opened from the town's page, in Trash, or by another app.</figcaption>
     </figure>
     <figure id="viewer-details-city">
       <div class="phone dark">
@@ -1244,7 +1246,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="row" id="viewer-people-city"></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line city"><svg class="i"><use href="#i-city-paris"/></svg><div><b>Paris</b></div></div>
+          <div class="line city go"><svg class="i"><use href="#i-city-paris"/></svg><div><b>Paris</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -1270,7 +1272,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>4K · 30 fps · HDR Dolby Vision</b><span>HEVC 10-bit · 50 Mbps · AAC stereo 48 kHz</span></div></div>
@@ -1339,7 +1341,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -1356,7 +1358,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>

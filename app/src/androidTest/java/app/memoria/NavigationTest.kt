@@ -8,6 +8,9 @@ import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -409,6 +412,32 @@ class NavigationTest {
         rule.onNodeWithText("NavTest").assertDoesNotExist()
         rule.onNodeWithContentDescription("More").assertDoesNotExist()
         assertOnPhotos()
+    }
+
+    // Details > Place opens the town; the same photo opened from the town's page has no link, so no loop
+    @Test fun detailsPlace_opensTheTown_backReturns_noLinkInsideIt() {
+        runBlocking { dao.insert(PhotoRow(photo, "Pictures/NavTest/navtest.jpg", PhotoKind.camera, townId = 1, town = "Navtown"), emptyList()) }
+        fun openDetails() {
+            rule.waitUntil(5_000) { rule.onAllNodesWithTag("tile-$photo").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("tile-$photo").performClick()
+            rule.onNodeWithContentDescription("Details").performClick()
+            waitFor("Place")
+        }
+        try {
+            start()
+            openDetails()
+            rule.onNodeWithText("Navtown").performClick()
+            waitFor("1 photo")
+            openDetails()
+            rule.onNode(hasText("Navtown") and hasAnyAncestor(hasTestTag("detailsSheet"))).assertHasNoClickAction()
+            back() // Details
+            back() // the viewer
+            back() // the town
+            rule.onNodeWithText("Navtown").assertDoesNotExist()
+            assertOnPhotos()
+        } finally {
+            runBlocking { dao.deletePhotos(listOf(photo)) }
+        }
     }
 
     @Test fun restore_keepsTheOpenScreensAndTheirOrder() {

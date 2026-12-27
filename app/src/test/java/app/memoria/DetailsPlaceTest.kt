@@ -7,11 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.memoria.data.Tile
 import app.memoria.ui.common.MemoriaTheme
@@ -50,6 +52,18 @@ class DetailsPlaceTest {
         city = cityIcon(context, 2988507)
         rule.onNodeWithTag("cityIcon", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(left, rule.onNodeWithText("Paris").getUnclippedBoundsInRoot().left)
+    }
+
+    @Test fun placeTap_opensTheTown_butIsPlainTextWithoutAScreenToOpen() {
+        var opened: Int? = null
+        var open by mutableStateOf<((Int) -> Unit)?>({ opened = it })
+        rule.setContent { MemoriaTheme { Surface {
+            DetailsContent(tile, PhotoInfo("a.jpg", "DCIM/Camera", 0, 0, 0, "Riverton", null, null, townId = 7), emptyList(), emptyMap(), onOpenPlace = open)
+        } } }
+        rule.onNodeWithText("Riverton").performClick()
+        assertEquals(7, opened)
+        open = null
+        rule.onNodeWithText("Riverton").assertHasNoClickAction()
     }
 
     @Test fun cityIcons_allLoad_andBelongToATownOfTheList() {

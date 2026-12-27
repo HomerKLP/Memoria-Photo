@@ -135,6 +135,7 @@ internal fun viewerUp(width: Int, height: Int, overlap: Float): Float =
 fun Viewer(
     start: Long, tiles: List<Tile>, onBack: () -> Unit, showInAlbum: Boolean = true,
     onShowInAlbum: ((Tile) -> Unit)? = null, // null: no album screen to open (another app opened the viewer)
+    onOpenPlace: ((Int) -> Unit)? = null, // null: Place in Details is plain text
     trashed: Boolean = false, // a trashed item: read-only, with Restore
     vault: Boolean = false, // a locked item: read from the vault, read-only, with Move out
     onLock: (Tile) -> Unit = {}, // More > Lock
@@ -655,6 +656,7 @@ fun Viewer(
                     Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
                         .onSizeChanged { listH = it.height.toFloat() }
                         .graphicsLayer { translationY = -listY.value },
+                    onOpenPlace = onOpenPlace,
                 )
             }
         }
