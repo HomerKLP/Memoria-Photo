@@ -128,10 +128,10 @@ fun placeCounts(p: Place): String {
     return photosAndVideos(p.tiles.size - videos, videos)
 }
 
-/** Named people in at least 3 photos of [p], most photos first. No pets, nobody hidden, and not "Me": the row reads "With …". */
+/** Named people in at least 3 photos of [p], most photos first. No pets, nobody hidden. */
 fun peopleIn(p: Place, people: List<Person>): List<Person> {
     val ids = p.tiles.mapTo(HashSet()) { it.id }
-    return people.filter { !it.name.isNullOrBlank() && !it.name.equals("me", ignoreCase = true) && !it.hidden && !it.pet }
+    return people.filter { !it.name.isNullOrBlank() && !it.hidden && !it.pet }
         .map { who -> who to who.faces.filter { it.sure && it.photoId in ids }.distinctBy { it.photoId }.size }
         .filter { it.second >= 3 }.sortedByDescending { it.second }.map { it.first }
 }

@@ -99,7 +99,6 @@ class PlacesTest {
         val people = listOf(
             person(1, "Dana", 1000L..1002L), person(2, "Arman", 1000L..1005L), person(3, null, 1000L..1009L), person(4, "Bota", 1000L..1001L),
             person(5, "Ivan", 1000L..1009L, hidden = true), person(6, "Rex", 1000L..1009L, pet = true), person(7, "Mia", 1L..9L),
-            person(8, "Me", 1000L..1009L),
         )
         assertEquals(listOf("Arman", "Dana"), peopleIn(place, people).map { it.name })
     }
