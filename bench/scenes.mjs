@@ -372,7 +372,7 @@ const tagArt = (id, text) => {
 };
 
 // The places are in scenes.tsv: GeoNames id, place, tags.
-const tagged = readFileSync(new URL("scenes.tsv", import.meta.url), "utf8").split("\n").filter(l => l && l[0] !== "#").map(l => l.split("\t"))
+const tagged = readFileSync(new URL("../app/src/main/assets/scenes.tsv", import.meta.url), "utf8").split("\n").filter(l => l && l[0] !== "#").map(l => l.split("\t"))
   .map(([id, name, tags]) => [Number(id), name, tags]);
 const samples = [[101, "Beach resort", "warm beach skyline sailboat palms"], [202, "Ski resort", "alpine snow_peaks village spruces"]]; // no real place
 

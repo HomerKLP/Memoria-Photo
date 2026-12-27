@@ -10,11 +10,10 @@
 6. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
 7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 8. **Search: two people at once, and a results grid** instead of one list of hits.
-9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `bench/scenes.mjs`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
-   Done: 95 places (75 cities, 20 resorts) with their tags in `bench/scenes.tsv`, and every part drawn in `bench/scenes.mjs`.
-   1. Write the drawing in Kotlin (`Scene.kt`), straight to the screen: no SVG or PNG in the app.
-   2. Lock them: `scene_hashes.txt` keeps a fingerprint of each checked scene, and a test fails if one changes.
-   3. Build the Places and Place screens. The latest trip needs a rule for what a trip is.
+9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `ui/places/Scene.kt`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
+   Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png`.
+   1. Lock them: `scene_hashes.txt` keeps a fingerprint of each checked scene, and a test fails if one changes.
+   2. Build the Places and Place screens (measure a scene's build time on the phone; the Bali scene needs Denpasar's town id). The latest trip needs a rule for what a trip is.
    Also open: an icon in Details for a known kind of place (beach, mountains, city, …), and the spot and big-city questions below.
 
 ## Later
