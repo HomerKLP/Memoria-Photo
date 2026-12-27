@@ -28,6 +28,16 @@ About 150 ms is the lowest time the screen capture method can read.
 Once per release, before `make apk`: run `make emulator`, then `make profile`. It runs on the emulator only, because it
 uninstalls the app, and updates `app/src/main/baseline-prof.txt`.
 
+## 2026-12-27: Photos start, the month cover and the list (0.24.0 + `b2cda5b`)
+
+Release build, 8 cold starts in one Perfetto trace. Times are medians; "ready" counts from the process start.
+
+- First frame 131 ms (`am start`). The grid is drawn at ~170 ms.
+- Month cover: the scores are ready before the grid in 6 of 8 starts, 3 and 6 ms after it in the other two: grey for a frame at most.
+- `groupClusters` on the main thread: 2.9 ms (max 3.3). Not a problem.
+- The list, in the background: `motionQuery` 22 ms, then `mediaQuery` 28 ms, then `dayGroups` 6 ms. Both queries at once would save 22 ms at most; not done.
+- The whole list is read a second time ~50 ms after the grid shows, in the background, on every start. The caller is not traced.
+
 ## 2026-12-27: Places and a town's page (0.24.0)
 
 Smooth: one late frame per open, none that show in a scroll. Release build, dark theme, `make perf S=places` (new screen in

@@ -56,14 +56,16 @@ fun timeline(context: Context, favoritesOnly: Boolean = false): List<TimelineIte
         putString(ContentResolver.QUERY_ARG_SQL_SELECTION, where)
         if (favoritesOnly) putInt(MediaStore.QUERY_ARG_MATCH_FAVORITE, MediaStore.MATCH_ONLY)
     }
-    val motion = motion(context)
-    context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), cols, args, null)?.use { c ->
-        while (c.moveToNext()) {
-            if (c.getLong(0) in motion.clips) continue
-            val video = c.getInt(1) == FileColumns.MEDIA_TYPE_VIDEO
-            val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            val date = if (c.isNull(2)) fallbackDate(c.getString(6), c.getLong(3), c.getLong(5), zone) else c.getLong(2)
-            tiles += Tile(c.getLong(0), ContentUris.withAppendedId(base, c.getLong(0)), date, if (video) c.getLong(4) else null, c.getInt(7) != 0, motion = c.getLong(0) in motion.photos, modified = c.getLong(5), real = !c.isNull(2) && !isScreenshotPath(c.getString(8)))
+    val motion = traced("motionQuery") { motion(context) }
+    traced("mediaQuery") {
+        context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), cols, args, null)?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getLong(0) in motion.clips) continue
+                val video = c.getInt(1) == FileColumns.MEDIA_TYPE_VIDEO
+                val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                val date = if (c.isNull(2)) fallbackDate(c.getString(6), c.getLong(3), c.getLong(5), zone) else c.getLong(2)
+                tiles += Tile(c.getLong(0), ContentUris.withAppendedId(base, c.getLong(0)), date, if (video) c.getLong(4) else null, c.getInt(7) != 0, motion = c.getLong(0) in motion.photos, modified = c.getLong(5), real = !c.isNull(2) && !isScreenshotPath(c.getString(8)))
+            }
         }
     }
     val today = LocalDate.now()
@@ -72,17 +74,19 @@ fun timeline(context: Context, favoritesOnly: Boolean = false): List<TimelineIte
     val out = mutableListOf<TimelineItem>()
     var month: YearMonth? = null
     var day: LocalDate? = null
-    for (t in tiles.sortedByDescending { it.date }) {
-        val d = Instant.ofEpochMilli(t.date).atZone(zone).toLocalDate()
-        if (YearMonth.from(d) != month) {
-            month = YearMonth.from(d)
-            out += Header("m$month", monthName.format(d), true)
+    traced("dayGroups") {
+        for (t in tiles.sortedByDescending { it.date }) {
+            val d = Instant.ofEpochMilli(t.date).atZone(zone).toLocalDate()
+            if (YearMonth.from(d) != month) {
+                month = YearMonth.from(d)
+                out += Header("m$month", monthName.format(d), true)
+            }
+            if (d != day) {
+                day = d
+                out += Header("d$d", if (d == today) "Today" else if (d == today.minusDays(1)) "Yesterday" else dayName.format(d), false)
+            }
+            out += t
         }
-        if (d != day) {
-            day = d
-            out += Header("d$d", if (d == today) "Today" else if (d == today.minusDays(1)) "Yesterday" else dayName.format(d), false)
-        }
-        out += t
     }
     return out
 }
