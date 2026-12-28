@@ -44,10 +44,10 @@ class SceneTags(text: String) {
     val unknown = tags.filter { it !in landmarks && it !in palettes && it !in backs && it !in towns && it !in grounds && it !in boats && it !in plants }
 }
 
-private val backs = setOf("snow_peaks", "volcano", "crater", "hills", "karst", "matterhorn", "sugarloaf")
+private val backs = setOf("snow_peaks", "volcano", "crater", "hills", "karst", "matterhorn", "sugarloaf", "dolomites")
 private val towns = setOf("skyline", "old_town", "roofs", "blocks", "village", "gables", "adobe", "whitewash")
 private val grounds = mapOf("street" to 208.0, "river" to 198.0, "sea" to 198.0, "beach" to 190.0) // where the town stands
-private val boats = setOf("ferry", "longtail", "sailboat", "gondola", "junk")
+private val boats = setOf("ferry", "longtail", "sailboat", "gondola", "junk", "dhow")
 private val plants = setOf("palms", "spruces", "cherry", "poplars", "trees")
 
 /** By day and by night: s1 s2 sky (top, bottom), sun, l1 to l5 layers (far to near), hi hs light spots, tw landmark, water, ink the text. */
@@ -213,7 +213,7 @@ fun sceneArt(id: Int, tags: String, night: Boolean): Art {
     val secondK = if (second == null) 1.0 else min(1.0, 104.0 / second.h)
     val taken = listOfNotNull(main?.takeIf { !wide && !far }?.let { mainX to it.w * mainK + 5 }, second?.takeIf { !it.wide }?.let { secondX to it.w * secondK + 4 })
     fun isFree(from: Double, to: Double) = taken.none { (c, half) -> to > c - half && from < c + half }
-    val high = t.back in setOf("volcano", "crater", "snow_peaks", "matterhorn", "sugarloaf")
+    val high = t.back in setOf("volcano", "crater", "snow_peaks", "matterhorn", "sugarloaf", "dolomites")
     val tall = if (high) .55 else 1.0 // peaks stay above the houses
 
     // Windows in a clean grid, most of them lit
@@ -272,7 +272,7 @@ fun sceneArt(id: Int, tags: String, night: Boolean): Art {
             "roofs" -> walls(x, y, e, y) + shape(pts(x - 3, y + 1, x + 7, y - 11, e - 7, y - 11, e + 3, y + 1), "l5", alpha = .75) +
                 rect(x + w * .65, y - 17, 5, 8, "l5", alpha = .75) + windows(x, y, w, h, 12, 12)
             "village" -> {
-                val roof = if (t.back == "snow_peaks" || t.back == "matterhorn") "#F4F8FB" else "l5"
+                val roof = if (t.back == "snow_peaks" || t.back == "matterhorn" || t.back == "dolomites") "#F4F8FB" else "l5"
                 walls(x, y, m, y - w * .42, e, y) + rect(x + w * .7, y - w * .34, 5, 12, v) +
                     line("M${x - 4} ${y + 3}L$m ${y - w * .44}L${e + 4} ${y + 3}", roof, 4, roundJoin = true) + windows(x, y, w, h, 11, 11)
             }
@@ -350,6 +350,12 @@ fun sceneArt(id: Int, tags: String, night: Boolean): Art {
             shape(pts(148, 54, 140, 58, 130, 84, 112, 122, 100, 136, 118, 128, 124, 142, 134, 118, 142, 134, 146, 104, 152, 104), "hi") +
             shape(pts(148, 54, 156, 62, 164, 90, 178, 112, 168, 110, 164, 124, 152, 104), "hs")
             ).recolored("hi" to "snow", "hs" to "snowShade")
+        // bare rock towers with broken tops, snow only up there
+        "dolomites" -> shape("M-10 204V142L14 128L24 104L34 98L44 112L56 134L70 128L76 92L84 70L96 62L104 74L108 98L116 92L120 64L130 46L146 42L154 58L158 90L168 98L174 78L184 68L194 76L200 104L214 130L240 138L262 122L270 100L282 92L294 104L304 96L316 108L326 130L370 146V204Z", "l1") +
+            shape("M34 98L44 112L56 134L52 166H36ZM96 62L104 74L108 98L112 150H94L100 104ZM146 42L154 58L158 90L166 150H142L150 98ZM184 68L194 76L200 104L210 150H188ZM282 92L294 104L290 150H278ZM304 96L316 108L326 130L334 160H308Z", "l2", alpha = .75) +
+            line("M84 82L82 122M128 58L124 112M138 54L136 118M178 88L176 124M272 108L270 134M28 112L24 138", "l2", 1.4, alpha = .8) +
+            shape("M84 70L96 62L104 74L106 86L99 80L93 88L87 80L82 84ZM130 46L146 42L154 58L156 74L149 64L143 76L136 62L127 72ZM184 68L194 76L197 90L190 84L184 92L176 82ZM282 92L290 99L288 110L282 104L274 108ZM304 96L313 105L311 114L304 108L299 112ZM24 104L34 98L42 108L38 116L32 109L24 114Z", "snow") +
+            shape("M-10 176C30 158 76 172 128 162S226 172 278 160S346 168 370 164V204H-10Z", "l2", alpha = .45)
         "sugarloaf" -> shape("M-10 204C0 176 12 160 26 156C44 152 56 168 66 178C74 118 84 82 108 80C136 82 142 124 150 160C160 184 182 196 216 204Z", "l1") +
             shape("M108 80C136 82 142 124 150 160C160 184 182 196 216 204H128C140 160 116 124 108 80Z", "l2", alpha = .6) +
             line("M30 156Q70 128 104 82", "l4", 1) + rect(62, 121, 9, 6, "l4", rx = 1.5)
@@ -469,6 +475,8 @@ private fun boat(tag: String?) = when (tag) {
     "junk" -> shape("M-32 -7L-26 6H22L32 -11L22 -4H-22Z", "l5") +
         listOf(nums(-10, 1), nums(13, .78)).flatMap { (x, k) -> at(x, -4, k, line("M0 0V-52", "l5", 1.8) +
             shape("M-13 -4C-16 -22 -10 -40 2 -52C14 -42 17 -20 13 -4Z", "#C9564E") + line("M-14 -14H14M-14 -24H15M-11 -34H12M-6 -43H8", "l5", 1, alpha = .5)) }
+    "dhow" -> shape("M-34 -12C-24 -2 -12 1 6 1C20 1 30 -3 40 -15L43 -14C38 0 28 10 12 10H-14C-24 10 -30 0 -36 -11Z", "l5") + shape(pts(-34, -11, -33, -17, -20, -13, -18, -2), "l5") + line("M2 2L6 -46M-22 -14L30 -62", "l5", 1.8) +
+        shape("M-21 -13L30 -61C38 -42 38 -22 30 -7Q2 -4 -21 -13Z", "hi") + shape("M-21 -13L4 -36C2 -22 6 -12 12 -5.4Q-6 -7 -21 -13Z", "hs", alpha = .6)
     "sailboat" -> at(0, 0, .8, shape("M-22 0H22L15 9H-14Z", "l5") + shape("M-1 -3V-46C12 -34 18 -18 19 -3Z", "hi") +
         shape("M-4 -3V-38C-12 -26 -16 -14 -17 -3Z", "hs"))
     else -> nothing

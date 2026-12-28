@@ -10,8 +10,8 @@
 6. **Strings in `res/values/strings.xml`,** with `pluralStringResource` for counts. All UI text is in Kotlin now and plurals are English only, so the app can't be translated. Cheaper before more screens are built.
 7. **Place name in the day header** (mockup "Photos": `Sun, 28 Sep` + the town, muted). Offline geocoding is done (`photo.town`), so this only reads it into the header. Photos only; videos have a town since 2026-11-07, so they could come later.
 8. **Search: two people at once, and a results grid** instead of one list of hits.
-9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `ui/places/Scene.kt`). About 100 cities and resorts get a scene first; every other town gets none and keeps its photos. One scene per town, the same for everybody.
-   Done: 95 places (75 cities, 20 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png` and fails if one differs from its approved fingerprint (`scene_hashes.txt`).
+9. **Places redesign: a drawn scene for famous places** (mockup `#places-all`, `#place-paris`, `#place-bangkok`; drawing code `ui/places/Scene.kt`). About 200 cities and resorts have a scene; every other town gets none and keeps its photos. One scene per town, the same for everybody.
+   Done: 195 places (150 cities, 45 resorts) with their tags in `app/src/main/assets/scenes.tsv`, drawn in Kotlin (`Scene.kt`, `SceneParts.kt`, `Landmarks.kt`), straight to the screen. `make test T='*SceneTest'` writes them all to `testdata/out/scenes.png` and fails if one differs from its approved fingerprint (`scene_hashes.txt`).
    The Places list is built: the latest place, then the towns in 2 columns (`PlaceCard.kt`, its rule is `latestVisit` in `data/Places.kt`).
    The Place page is built: the scene, years and people on top (`PlaceHero.kt`), and a bar that turns solid.
    Also open: the spot question below.
