@@ -1,0 +1,7 @@
+- Places: new look, with the latest place on top and towns in 2 columns.
+- 195 cities and resorts have their own drawn scene, by day and by night.
+- A town's page shows its scene, years and people.
+- A big city now takes the small towns around it.
+- Details: a known city shows its landmark, and a tap on Place opens the town.
+- A fast scroll no longer closes a bottom sheet.
+- Immersive: a month cover no longer changes after start.

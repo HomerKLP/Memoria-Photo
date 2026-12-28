@@ -7,6 +7,7 @@ What Memoria uses that others made. Memoria itself is GPL-3.0 (`LICENSE`).
 | What | Used for | License |
 |---|---|---|
 | [GeoNames](https://www.geonames.org) | Offline town names (`assets/towns.tsv`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [City Icons](https://svgcities.com) by Studio Partdirector | Landmarks of known cities in Details (`assets/cities/`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Onest](https://github.com/googlefonts/onest) | All text | [SIL OFL 1.1](https://openfontlicense.org) |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (subset: Latin and Cyrillic) | Logs in Dev tools | [SIL OFL 1.1](https://openfontlicense.org) |
 | [LiteRT](https://github.com/google-ai-edge/LiteRT) (`litert`, `litert-gpu`) | Runs the models | Apache 2.0 |
@@ -18,6 +19,11 @@ What Memoria uses that others made. Memoria itself is GPL-3.0 (`LICENSE`).
 
 Town names and coordinates come from GeoNames, licensed under CC BY 4.0.
 We changed them: only towns of 1000+ people are kept, and districts are left out.
+
+### City Icons
+
+City Icons by Studio Partdirector (https://svgcities.com), licensed under CC BY 4.0.
+We changed them: only the paths are kept, one file per town, and they take the app's color.
 
 ## Models
 

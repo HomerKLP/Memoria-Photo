@@ -55,7 +55,7 @@ jobs:
           retention-days: 14
 
   # R8 on the minified release: build signed with the debug key and run ReleaseSmokeTest on an emulator.
-  # Also keeps the R8 mapping file to read crash traces later.
+  # No release lint here: the check job lints the debug build, and make apk lints the release.
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -93,7 +93,7 @@ jobs:
           make layout AVD=ci
           ADB=$ANDROID_HOME/platform-tools/adb
           EMULATOR=$ANDROID_HOME/emulator/emulator
-          TASK=':app:connectedStandardReleaseAndroidTest -PreleaseSmoke'
+          TASK=':app:connectedStandardReleaseAndroidTest -PreleaseSmoke -x :app:lintVitalStandardRelease'
           UI_FILTER='-Pandroid.testInstrumentationRunnerArguments.class=app.memoria.ReleaseSmokeTest'
 
       - uses: actions/upload-artifact@v4
@@ -105,13 +105,6 @@ jobs:
             app/build/outputs/androidTest-results/
             emulator.log
           retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: r8-mapping
-          path: app/build/outputs/mapping/standardRelease/mapping.txt
-          retention-days: 90
 
   device:
     if: github.event_name != 'push'

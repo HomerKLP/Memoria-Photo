@@ -18,6 +18,7 @@ import app.memoria.data.PhotosRepository
 import app.memoria.data.TimelineItem
 import app.memoria.data.clustersSaved
 import app.memoria.data.groupClusters
+import app.memoria.data.traced
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
@@ -40,7 +41,7 @@ data class PhotosUiState(val items: List<TimelineItem>?, val grouped: List<Timel
 }
 
 private fun uiState(items: List<TimelineItem>?, clusters: List<PhotoClusterRow>?, groupSimilar: Boolean) =
-    PhotosUiState(items, if (groupSimilar && items != null && clusters != null) groupClusters(items, clusters) else null, groupSimilar)
+    PhotosUiState(items, if (groupSimilar && items != null && clusters != null) traced("groupClusters") { groupClusters(items, clusters) } else null, groupSimilar)
 
 /** Goes up when photos or videos changed on the phone. 300 ms: enough to swallow a burst, short enough that a single new photo shows at once. */
 @OptIn(FlowPreview::class)
@@ -77,8 +78,11 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
     /** Reads the clusters now and after each index run that saved new ones. */
     suspend fun watchClusters() = clustersSaved.collectLatest { PhotosRepository.loadClusters(getApplication()) }
 
-    /** Loaded at any zoom, so the first zoom to months already has the vectors and its covers do not swap. */
-    suspend fun watchCovers() = PhotosRepository.timeline.filterNotNull().collectLatest { PhotosRepository.loadCovers(getApplication(), it) }
+    /** The scores load alongside the photo list, for the month covers. The vectors load at any zoom, so the first zoom to months has them and its covers do not swap. */
+    suspend fun watchCovers() {
+        PhotosRepository.loadScores(getApplication())
+        PhotosRepository.timeline.filterNotNull().collectLatest { PhotosRepository.loadCovers(getApplication(), it) }
+    }
 
     fun changeGroupSimilar(on: Boolean) {
         groupSimilar.value = on

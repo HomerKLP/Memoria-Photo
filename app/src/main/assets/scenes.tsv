@@ -1,0 +1,204 @@
+# GeoNames id, place, tags
+# Europe
+2643743	London	slate old_town big_ben ferris_wheel river ferry
+2988507	Paris	rose old_town eiffel_tower sacre_coeur trees
+3169070	Rome	peach old_town colosseum grand_dome trees
+3173435	Milan	peach roofs duomo trees
+3164603	Venice	rose roofs campanile grand_dome sea gondola
+3176959	Florence	peach hills roofs brunelleschi_dome poplars
+3128760	Barcelona	coral roofs sagrada_familia palms
+3117735	Madrid	coral old_town triumphal_arch trees
+2267057	Lisbon	warm hills roofs belem_tower river sailboat
+2735943	Porto	dusk hills roofs arch_bridge river sailboat
+2950159	Berlin	slate blocks brandenburg_gate tv_tower trees
+2761369	Vienna	rose old_town gothic_cathedral ferris_wheel trees
+3067696	Prague	peach roofs hill_castle gothic_cathedral river trees
+3054643	Budapest	dusk hills old_town suspension_bridge grand_dome river
+2759794	Amsterdam	haze gables windmill river sailboat
+2800866	Brussels	slate gables atomium gothic_cathedral trees
+2618425	Copenhagen	breeze gables little_mermaid church_spire sea sailboat
+2673730	Stockholm	harbor gables city_hall_tower church_spire sea ferry
+3143244	Oslo	cold hills blocks oslo_opera sea ferry spruces
+658225	Helsinki	cold blocks grand_dome sea ferry
+3413829	Reykjavik	cold snow_peaks village hallgrimskirkja
+2964574	Dublin	slate roofs harp_bridge river
+2650225	Edinburgh	slate hills old_town hill_castle trees
+756135	Warsaw	slate skyline stalinist_tower trees
+3094802	Krakow	rose old_town twin_tower_church trees
+593116	Vilnius	mild hills roofs hill_castle tv_tower trees
+456172	Riga	rose gables church_spire river ferry
+588409	Tallinn	cold roofs round_tower church_spire spruces
+625144	Minsk	slate blocks city_gates national_library trees
+703448	Kyiv	rose hills roofs golden_domes trees
+524901	Moscow	harbor old_town st_basils stalinist_tower spruces
+498817	Saint Petersburg	haze old_town drawbridge grand_dome river
+264371	Athens	dry hills blocks parthenon trees
+2657896	Zurich	breeze snow_peaks roofs twin_tower_church sea sailboat
+3172394	Naples	coral crater roofs sea ferry trees
+3165524	Turin	peach snow_peaks old_town mole_antonelliana river trees
+3181928	Bologna	coral hills roofs two_towers trees
+3164527	Verona	rose hills roofs verona_arena poplars
+3170647	Pisa	peach roofs leaning_tower poplars
+2510911	Seville	sunset old_town giralda palms
+2517117	Granada	coral snow_peaks roofs alhambra poplars
+2509954	Valencia	breeze blocks hemisferic river palms
+2514256	Málaga	warm hills blocks city_walls beach sailboat palms
+3128026	Bilbao	slate hills blocks guggenheim river trees
+2996944	Lyon	rose hills old_town fourviere river trees
+2995469	Marseille	breeze hills roofs notre_dame_de_la_garde sea sailboat
+3031582	Bordeaux	peach old_town gothic_cathedral river ferry trees
+2973783	Strasbourg	mild gables strasbourg_cathedral river trees
+2993458	Monaco	coral hills skyline monte_carlo_casino sea sailboat palms
+2911298	Hamburg	slate gables elbphilharmonie church_spire river ferry
+2886242	Cologne	harbor gables gothic_cathedral arch_bridge river ferry
+2935022	Dresden	peach old_town frauenkirche river ferry trees
+2766824	Salzburg	mild snow_peaks old_town hill_castle grand_dome river trees
+2660646	Geneva	breeze snow_peaks old_town jet_deau sea sailboat trees
+2659811	Lucerne	harbor snow_peaks gables chapel_bridge river
+2747891	Rotterdam	haze skyline erasmus_bridge river ferry
+2800931	Bruges	rose gables bruges_belfry river trees
+3161732	Bergen	cold hills gables bryggen funicular sea sailboat spruces
+2648579	Glasgow	slate hills old_town finnieston_crane church_spire river trees
+2644210	Liverpool	harbor blocks liver_building river ferry
+3099434	Gdansk	haze gables gdansk_crane church_spire river sailboat
+3081368	Wroclaw	rose gables gothic_cathedral river trees
+3060972	Bratislava	mild hills roofs bratislava_castle river ferry trees
+3196359	Ljubljana	breeze hills roofs dragon_statue hill_castle river trees
+3186886	Zagreb	peach hills roofs st_marks_church funicular trees
+792680	Belgrade	dusk blocks byzantine_cathedral river ferry trees
+683506	Bucharest	peach blocks palace_of_parliament trees
+727011	Sofia	mild hills old_town byzantine_cathedral trees
+2562305	Valletta	dry blocks grand_dome church_spire sea sailboat
+702550	Lviv	rose old_town opera_theatre church_spire trees
+698740	Odesa	breeze old_town opera_theatre sea sailboat trees
+551487	Kazan	breeze blocks kul_sharif river ferry trees
+# Turkey, Caucasus, Central Asia
+745044	Istanbul	dusk hills roofs blue_mosque galata_tower sea ferry
+611717	Tbilisi	coral hills roofs caucasus_church hill_castle poplars
+587084	Baku	dusk skyline flame_towers sea sailboat
+1526384	Almaty	alpine snow_peaks blocks kok_tobe spruces
+1526273	Astana	steppe skyline baiterek khan_shatyr trees
+1216265	Samarkand	dry adobe registan poplars
+323786	Ankara	dry hills blocks anitkabir poplars
+616052	Yerevan	coral volcano blocks caucasus_church poplars
+615532	Batumi	warm hills skyline alphabet_tower ferris_wheel beach palms
+1512569	Tashkent	steppe blocks chorsu_bazaar tv_tower poplars
+1217662	Bukhara	dry adobe kalyan_minaret poplars
+1513604	Khiva	peach adobe kalta_minor poplars
+1517945	Turkistan	steppe adobe yasawi_mausoleum poplars
+# Middle East and Africa
+292223	Dubai	sunset skyline burj_khalifa burj_al_arab sea sailboat palms
+292968	Abu Dhabi	warm skyline white_mosque palms
+281184	Jerusalem	dry hills adobe dome_of_the_rock poplars
+246008	Petra	dry hills petra_treasury
+360630	Cairo	dry adobe pyramids minaret palms
+2542997	Marrakesh	coral adobe minaret palms
+290030	Doha	harbor skyline museum_of_islamic_art sea dhow palms
+108410	Riyadh	dry skyline kingdom_centre palms
+104515	Mecca	dusk hills blocks makkah_clock_tower
+109223	Medina	warm hills blocks green_dome palms
+287286	Muscat	breeze hills whitewash muttrah_fort sea dhow palms
+250441	Amman	dry hills blocks temple_of_hercules poplars
+2553604	Casablanca	breeze blocks minaret sea sailboat palms
+360502	Luxor	sunset hills adobe luxor_temple river dhow palms
+# Asia
+1609350	Bangkok	sunset skyline wat_arun thai_hall river longtail palms
+1880252	Singapore	warm skyline marina_bay_sands merlion sea ferry palms
+1735161	Kuala Lumpur	warm skyline petronas_towers palms
+1581130	Hanoi	warm roofs turtle_tower pagoda river trees
+1566083	Ho Chi Minh City	coral skyline bitexco_tower twin_tower_church river longtail palms
+1822214	Siem Reap	sunset angkor_wat river palms
+1819729	Hong Kong	harbor hills skyline bank_of_china sea junk
+1796236	Shanghai	haze skyline oriental_pearl shanghai_tower river ferry
+1816670	Beijing	peach hills roofs temple_of_heaven palace_gate trees
+1668341	Taipei	warm hills skyline taipei_101 palms
+1835848	Seoul	mild hills blocks palace_gate tv_tower cherry
+1850147	Tokyo	haze volcano skyline tokyo_tower cherry
+1857910	Kyoto	rose hills village pagoda torii cherry
+1273294	Delhi	haze roofs triumphal_arch lotus_temple trees
+1279259	Agra	peach taj_mahal river trees
+1275339	Mumbai	dusk skyline gateway_of_india sea ferry palms
+1853909	Osaka	harbor skyline osaka_castle ferris_wheel cherry
+1862415	Hiroshima	mild hills blocks torii sea ferry cherry
+1838524	Busan	harbor hills skyline suspension_bridge sea sailboat
+1790630	Xi'an	haze old_town wild_goose_pagoda palace_gate trees
+1809858	Guangzhou	haze skyline canton_tower river ferry trees
+1795565	Shenzhen	breeze hills skyline ping_an_tower sea ferry palms
+1815286	Chengdu	mild roofs panda pagoda trees
+1821274	Macau	coral blocks st_pauls_ruins tv_tower palms
+1153671	Chiang Mai	warm hills roofs golden_chedi thai_hall trees
+1642911	Jakarta	warm skyline monas palms
+1283240	Kathmandu	alpine snow_peaks roofs buddha_stupa trees
+1269515	Jaipur	sunset hills old_town hawa_mahal palms
+# Americas
+5128581	New York	harbor skyline statue_of_liberty empire_state sea ferry
+5368361	Los Angeles	coral skyline hollywood_sign palms
+5391959	San Francisco	coral hills gables golden_gate sea sailboat
+5506956	Las Vegas	sunset skyline vegas_sign ferris_wheel palms
+4887398	Chicago	harbor skyline willis_tower ferris_wheel sea sailboat
+6167865	Toronto	breeze skyline cn_tower sea sailboat
+6173331	Vancouver	breeze snow_peaks skyline suspension_bridge sea spruces
+3530597	Mexico City	coral volcano blocks angel_column grand_dome palms
+3553478	Havana	warm old_town grand_dome sea palms
+3451190	Rio de Janeiro	warm sugarloaf skyline christ_redeemer beach palms
+3435910	Buenos Aires	mild old_town obelisk trees
+4930956	Boston	harbor skyline state_house river sailboat trees
+5809844	Seattle	breeze volcano skyline space_needle sea ferry spruces
+4335045	New Orleans	dusk old_town st_louis_cathedral river ferry trees
+6087892	Niagara Falls	breeze niagara_falls river ferry spruces
+6077243	Montreal	cold hills skyline grand_dome ferris_wheel river ferry trees
+6325494	Quebec City	cold hills gables chateau_hotel river ferry spruces
+3935636	Machu Picchu	warm hills machu_picchu
+3687238	Cartagena	coral skyline city_walls grand_dome sea sailboat palms
+# Oceania
+2147714	Sydney	breeze skyline opera_house arch_bridge sea ferry
+2179537	Wellington	breeze hills blocks beehive funicular sea sailboat
+2158177	Melbourne	coral skyline flinders_street_station river sailboat trees
+2193733	Auckland	breeze crater skyline tv_tower sea sailboat
+# Beach resorts
+1572151	Nha Trang	warm hills skyline cham_tower beach sailboat palms
+1151254	Phuket	sunset karst big_buddha beach longtail palms
+1645528	Denpasar (Bali)	sunset crater meru_temple beach sailboat palms
+1282027	Maldives	breeze overwater_villas sea sailboat palms
+323777	Antalya	warm hills roofs minaret beach sailboat palms
+252920	Santorini	breeze hills whitewash blue_dome_church sea sailboat
+2512989	Mallorca	coral hills roofs gothic_cathedral beach sailboat palms
+2990440	Nice	peach hills old_town negresco beach sailboat palms
+3201047	Dubrovnik	breeze hills roofs city_walls church_spire sea sailboat
+349340	Sharm el-Sheikh	dry hills blocks al_sahaba_mosque beach sailboat palms
+3531673	Cancun	warm skyline mayan_pyramid beach sailboat palms
+3494242	Punta Cana	warm village beach_palapa beach sailboat palms
+4164138	Miami	coral skyline lifeguard_tower beach palms
+5856195	Honolulu	warm crater skyline beach sailboat palms
+1614295	Pattaya	sunset hills skyline sanctuary_of_truth beach sailboat palms
+1154689	Ko Samui	warm hills village big_buddha beach longtail palms
+1158377	Krabi	breeze karst village beach longtail palms
+8531735	Phu Quoc	warm hills village cable_car beach sailboat palms
+1583992	Da Nang	dusk hills skyline dragon_bridge river ferry
+1580541	Hoi An	sunset roofs covered_bridge river longtail palms
+1222396	Langkawi	breeze hills village eagle_statue sea sailboat palms
+1260607	Goa	warm hills roofs goa_church beach sailboat palms
+361291	Hurghada	breeze hills blocks el_mina_mosque sea sailboat palms
+320995	Bodrum	breeze hills whitewash city_walls sea sailboat palms
+324190	Alanya	coral hills blocks city_walls beach sailboat palms
+491422	Sochi	warm snow_peaks blocks cable_car beach sailboat spruces
+257056	Mykonos	breeze hills whitewash mykonos_windmills sea sailboat
+400666	Rhodes	peach hills old_town city_walls sea sailboat palms
+2516479	Ibiza	sunset hills whitewash city_walls sea sailboat palms
+2511174	Tenerife	breeze volcano blocks auditorio_tenerife sea sailboat palms
+3170051	Positano	coral hills roofs positano_cliff beach sailboat
+148730	Zanzibar	warm roofs beach dhow palms
+3515040	Tulum	breeze village tulum_ruins beach sailboat palms
+3985710	Cabo San Lucas	sunset hills village el_arco beach sailboat palms
+# Mountain and ski resorts
+2657928	Zermatt	alpine matterhorn village spruces
+3027301	Chamonix	alpine snow_peaks village cable_car spruces
+2775220	Innsbruck	mild snow_peaks gables church_spire river spruces
+5412230	Aspen	dusk snow_peaks village poplars
+6180144	Whistler	breeze snow_peaks village cable_car spruces
+6204696	Queenstown	harbor snow_peaks village sea ferry spruces
+313947	Cappadocia	peach hills fairy_chimneys hot_air_balloons
+5892532	Banff	alpine snow_peaks village chateau_hotel river spruces
+2658813	St. Moritz	breeze snow_peaks village church_spire sea sailboat spruces
+3177952	Cortina d'Ampezzo	rose dolomites village church_spire spruces
+3023065	Courchevel	cold snow_peaks village cable_car spruces

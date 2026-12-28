@@ -29,7 +29,9 @@ import app.memoria.data.ObjectBoxRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.PhotoRow
 import app.memoria.data.PhotoVectorRow
+import app.memoria.data.TOWNS_VERSION
 import app.memoria.data.Towns
+import app.memoria.data.retown
 import app.memoria.data.etaMillis
 import app.memoria.data.formatEta
 import app.memoria.data.indexPlan
@@ -551,7 +553,14 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     /** Reads GPS and finds the nearest town for photos and videos saved without one: videos, photos not read ahead, ones indexed before DB v9. */
     private suspend fun placePhotos() {
         val start = System.nanoTime()
-        val dao = Db.get(applicationContext).index()
+        val db = Db.get(applicationContext)
+        val dao = db.index()
+        val prefs = applicationContext.getSharedPreferences("index", Context.MODE_PRIVATE)
+        if (prefs.getInt("towns", 0) != TOWNS_VERSION) {
+            val moved = if (dao.placed().isEmpty()) 0 else retown(db, towns)
+            prefs.edit().putInt("towns", TOWNS_VERSION).apply()
+            AppLog.i("new town list: $moved photos moved in ${(System.nanoTime() - start) / 1_000_000} ms")
+        }
         val ids = dao.unplaced()
         for (id in ids) {
             if (isStopped) break

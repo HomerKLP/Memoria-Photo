@@ -2,9 +2,11 @@ package app.memoria
 
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.swipe
 import app.memoria.data.Album
 import app.memoria.data.Category
 import app.memoria.data.FaceVec
@@ -18,6 +20,7 @@ import app.memoria.data.PhotoClusterRow
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -53,6 +56,7 @@ import app.memoria.ui.people.PeopleContent
 import app.memoria.ui.people.PersonDetail
 import app.memoria.ui.people.UnmergeContent
 import app.memoria.ui.people.WhoIsThisContent
+import app.memoria.ui.people.WhoIsThisSheet
 import app.memoria.ui.photos.ClusterContent
 import app.memoria.data.ClusterView
 import app.memoria.ui.photos.Favorites
@@ -125,6 +129,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
@@ -1140,6 +1145,55 @@ class BehaviorTest {
         assertEquals("Bota", created)
     }
 
+    /** With many people the row was under all of them, off the screen. */
+    @Test fun whoIsThis_manyPeople_newPersonShowsWithoutAScroll() {
+        rule.setContent {
+            MemoriaTheme { Surface { WhoIsThisContent(face(9), null, (1L..30L).map { person(it, "Name $it") }, "Bota", {}, {}, null, {}) } }
+        }
+        rule.onNodeWithText("New person").assertIsDisplayed()
+    }
+
+    /** A fast scroll into the end threw the sheet past its top, and a swipe before it was back closed it. */
+    @Test fun whoIsThis_fastScrollsAtTheEnd_keepTheSheetOpen() {
+        var closed = false
+        rule.setContent {
+            MemoriaTheme { WhoIsThisSheet(face(9), null, (1L..14L).map { person(it, "Name $it") }, { closed = true }, {}, {}) {} }
+        }
+        repeat(4) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }; rule.waitForIdle() }
+        rule.onNodeWithText("Remove tag").assertIsDisplayed()
+
+        rule.mainClock.autoAdvance = false
+        repeat(6) {
+            if (!closed) rule.onNode(hasScrollAction()).performTouchInput { swipe(center, center - Offset(0f, 300f), 32) }
+            rule.mainClock.advanceTimeBy(32) // the sheet is still past its top
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertFalse(closed)
+    }
+
+    /** The opening spring ends a little past the top too: one swipe before it was still closed the sheet. */
+    @Test fun whoIsThis_fastScrollWhileItOpens_keepsTheSheetOpen() {
+        var open by mutableStateOf(false)
+        val closed = mutableListOf<Long>()
+        rule.setContent {
+            MemoriaTheme { if (open) WhoIsThisSheet(face(9), null, (1L..14L).map { person(it, "Name $it") }, { open = false }, {}, {}) {} }
+        }
+        for (wait in 100L..900L step 50) {
+            rule.mainClock.autoAdvance = false
+            rule.runOnUiThread { open = true }
+            rule.mainClock.advanceTimeUntil { rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
+            rule.mainClock.advanceTimeBy(wait)
+            rule.onNode(hasScrollAction()).performTouchInput { swipe(center, center - Offset(0f, 300f), 60) }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            if (!open) closed += wait
+            rule.runOnIdle { open = false }
+            rule.waitForIdle()
+        }
+        assertEquals(emptyList<Long>(), closed)
+    }
+
     @Test fun whoIsThis_pet_listsPetsOnly_andMakesANewPet() {
         var text by mutableStateOf("")
         var created: String? = null
@@ -1516,6 +1570,23 @@ class BehaviorTest {
         rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Videos").performClick()
         rule.onNodeWithText("This place has only photos").assertIsDisplayed()
+    }
+
+    /** The name is on the scene first; once the scene is gone, the bar has it. */
+    @Test fun place_scene_barTakesTheNameAfterAScroll() {
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", (1L..60L).map { tile(it) })) } } }
+        rule.onNodeWithTag("placeScene").assertIsDisplayed()
+        rule.onNode(hasText("Paris") and hasAnyAncestor(hasTestTag("placeBar"))).assertDoesNotExist()
+
+        rule.onNodeWithTag("placeGrid").performScrollToIndex(40)
+        rule.onNode(hasText("Paris") and hasAnyAncestor(hasTestTag("placeBar"))).assertIsDisplayed()
+    }
+
+    /** With a scene, nothing matching the filter replaces the photos only. */
+    @Test fun place_scene_filterNoMatch_keepsTheScene() {
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", listOf(tile(1))), filter = Filter.Videos) } } }
+        rule.onNodeWithTag("placeScene").assertIsDisplayed()
+        rule.onNodeWithText("This place has only photos").assertExists()
     }
 
     /** A category page has no filter icon: Videos would always be empty, Photos is the whole list. */
@@ -1903,6 +1974,14 @@ class BehaviorTest {
             up()
         }
         rule.runOnIdle { assertEquals(listOf(2, 1, 3), order) }
+    }
+
+    @Test fun places_latestCard_opensItsTown() {
+        var opened = 0
+        val places = (1..3).map { Place(it, "P$it", listOf(tile(it.toLong())), tile(it.toLong())) }
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places, onOpenPlace = { opened = it }, latest = Visit(places[1], places[1].tiles)) } } }
+        rule.onNodeWithTag("latestCard").performClick()
+        rule.runOnIdle { assertEquals(2, opened) }
     }
 
     @Test fun categories_dragTile_savesTheNewOrder() {

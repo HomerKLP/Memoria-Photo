@@ -1,5 +1,6 @@
 package app.memoria
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -99,6 +101,7 @@ import app.memoria.ui.settings.SkipContent
 import app.memoria.ui.vault.LockedContent
 import app.memoria.ui.viewer.DetailsContent
 import app.memoria.ui.viewer.PhotoInfo
+import app.memoria.ui.viewer.cityIcon
 import app.memoria.ui.viewer.PlayerBar
 import app.memoria.ui.viewer.PlayerFailed
 import app.memoria.ui.viewer.ViewerChrome
@@ -409,7 +412,21 @@ private val fakePlaces = listOf("Riverton" to 642, "Northport" to 118, "Harborvi
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
-fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(fakePlaces) } }
+fun PlacesGrid() = MemoriaTheme { Surface { PlacesContent(scenePlaces, latest = Visit(scenePlaces[1], scenePlaces[1].tiles)) } }
+
+/** Places at night: a scene shows its night, a photo stays as it is. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PlacesNight() = PlacesGrid()
+
+// as in the mockup: Bangkok and Paris have a scene
+private val scenePlaces = fakePlaces.toMutableList().apply {
+    val day = 86_400_000L
+    val tiles = List(246) { Tile(9000L + it, android.net.Uri.parse("content://media/external/images/media/$it"), 1_700_600_000_000L - it * 8 * day / 246, null) }
+    add(1, Place(1609350, "Bangkok", tiles, tiles.first()))
+    add(2, Place(2988507, "Paris", tiles.take(212), tiles.first()))
+}
 
 @PreviewTest
 @Preview(widthDp = 360, heightDp = 760)
@@ -421,6 +438,19 @@ fun PlacesLoading() = MemoriaTheme { Surface { PlacesContent(null) } }
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
 fun PlacesEmpty() = MemoriaTheme { Surface { PlacesContent(emptyList()) } }
+
+/** Place with a scene (mockup). Pairs with placeScene_selecting_keepsSceneAndPhotos. */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760)
+@Composable
+fun PlaceWithScene() = MemoriaTheme { Surface {
+    PlaceContent(scenePlaces[1], people = listOf(fakePerson(1, "Dana"), fakePerson(2, "Arman")))
+} }
+
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 760, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PlaceWithSceneNight() = PlaceWithScene()
 
 /** Place, selecting (mockup). Pairs with place_selecting_keepsTopBarAndGridTop. */
 @PreviewTest
@@ -556,14 +586,33 @@ fun DetailsView() = MemoriaTheme {
     Surface(color = viewerBg) {
         DetailsContent(
             tile = Tile(1, android.net.Uri.parse("content://media/external/images/media/1"), 1_700_000_000_000L, null),
-            info = PhotoInfo("IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Mountain View", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm"),
+            info = PhotoInfo("IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Mountain View", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm", townId = 7),
             faces = listOf(
                 fakeFace(1, 0.9f),
                 FaceVec(2, 0, floatArrayOf(0f, 0f, 50f, 50f), FloatArray(512), 0.9f, PhotoKind.camera, null),
                 fakePet(3, "Murka").main,
             ),
             names = mapOf(1L to "Dana", 3L to "Murka"),
+            onOpenPlace = {},
             zone = java.time.ZoneOffset.UTC, // the recording machine's zone would leak into the baseline
+        )
+    }
+}
+
+/** A known city shows its landmark, mockup "viewer-details-city". */
+@PreviewTest
+@Preview(widthDp = 360, heightDp = 480)
+@Composable
+fun DetailsCity() = MemoriaTheme {
+    Surface(color = viewerBg) {
+        DetailsContent(
+            tile = Tile(1, android.net.Uri.parse("content://media/external/images/media/1"), 1_700_000_000_000L, null),
+            info = PhotoInfo(
+                "IMG_20261011_143201.jpg", "DCIM/Camera", 3_500_000, 4032, 3024, "Paris", "Pixel 9", "f/1.8 · 1/120 s · ISO 64 · 24 mm",
+                city = cityIcon(LocalContext.current, 2988507), townId = 2988507,
+            ),
+            onOpenPlace = {},
+            faces = emptyList(), names = emptyMap(), zone = java.time.ZoneOffset.UTC,
         )
     }
 }

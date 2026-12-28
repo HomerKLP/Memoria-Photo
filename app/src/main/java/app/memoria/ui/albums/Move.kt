@@ -22,12 +22,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,6 +48,7 @@ import app.memoria.R
 import app.memoria.data.Album
 import app.memoria.data.MoveTarget
 import app.memoria.data.Tile
+import app.memoria.ui.common.Sheet
 import app.memoria.ui.common.Thumb
 import app.memoria.ui.common.moveQuestion
 import app.memoria.ui.common.rememberMediaConfirm
@@ -170,12 +168,10 @@ fun PickRow(cover: Tile? = null, icon: Int? = null, label: String, note: String?
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoveToAlbumSheet(photos: List<Tile>, onDismiss: () -> Unit, onMove: (String) -> Unit) {
     val context = LocalContext.current
     val photo = photos.first() // the head shows the first; all come from its album (viewer, album select)
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val mediaConfirm = rememberMediaConfirm()
     val model = viewModel(key = "move${photo.id}") { MoveViewModel(context.applicationContext as Application, photo.id) }
     LaunchedEffect(model) { model.load() }
@@ -183,7 +179,7 @@ fun MoveToAlbumSheet(photos: List<Tile>, onDismiss: () -> Unit, onMove: (String)
     val targets by model.targets.collectAsState()
     var naming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         MoveToAlbumContent(
             photo, album, targets, naming, name, { name = it }, onDismiss,
             onNewAlbum = { naming = true },

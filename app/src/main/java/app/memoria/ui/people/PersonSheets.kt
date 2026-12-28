@@ -25,12 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +48,7 @@ import app.memoria.R
 import app.memoria.data.FaceVec
 import app.memoria.data.Person
 import app.memoria.ui.common.ActionBar
+import app.memoria.ui.common.Sheet
 import kotlin.math.max
 
 /** Current cover first, then sure faces at least 0.1 apart, clearest first. */
@@ -67,15 +65,13 @@ internal fun coverFaces(person: Person): List<FaceVec> {
  * "Change cover" sheet from the mockup: every different sure face, the current cover on top.
  * Picking a face sets the person's cover; Save is off until a face is picked.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangeCoverSheet(person: Person, loadVectors: suspend (Person) -> Person, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     // The People list carries no vectors (see PeopleRepository), so load this person's only when the sheet opens.
     var full by remember(person.id) { mutableStateOf(person) }
     LaunchedEffect(person.id) { full = loadVectors(person) }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var picked by remember { mutableStateOf<Long?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         // body split out: a ModalBottomSheet renders blank in the screenshot tests (see NamePersonContent)
         ChangeCoverContent(full, picked, { picked = it }, onDismiss, onSave)
     }
@@ -126,12 +122,10 @@ fun ChangeCoverContent(person: Person, picked: Long?, onPick: (Long) -> Unit, on
 }
 
 /** "Unmerge" sheet from the mockup: one face per part merged into [person]; the picked parts split off. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnmergeSheet(person: Person, parts: List<FaceVec>, busy: Boolean, onDismiss: () -> Unit, onUnmerge: (List<Long>) -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var picked by remember { mutableStateOf(emptySet<Long>()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         UnmergeContent(person, parts, picked, { f -> picked = if (f in picked) picked - f else picked + f }, onDismiss, onUnmerge, busy)
     }
 }
@@ -166,12 +160,10 @@ fun UnmergeContent(person: Person, parts: List<FaceVec>, picked: Set<Long>, onPi
  * "Name this person" sheet from the mockup: just a name field.
  * Saving a cleared field removes the person's name.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NamePersonSheet(person: Person, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf(person.name.orEmpty()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         // the body sits in its own composable: a ModalBottomSheet renders blank in the screenshot
         // tests, only the plain content can be previewed and jump-checked
         NamePersonContent(person, text, { text = it }, onDismiss, onSave)

@@ -292,41 +292,49 @@ figcaption { color: var(--muted); font-size: 12px; text-align: center; text-wrap
 .place.new { background: var(--accent-soft); color: var(--fg); text-shadow: none; }
 .place.new svg.i { margin: auto; color: var(--accent); }
 
-/* Places redesign proposal: kind badge, cover hero, list rows */
-.place { position: relative; }
-.kind { position: absolute; top: 8px; left: 8px; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .35); color: #fff; display: grid; place-items: center; }
-.kind svg.i { width: 14px; height: 14px; }
-.chip.on { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
-.place .swap { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 10px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; font-style: normal; }
-.hero { padding: 0 16px; }
-.hero .place { padding: 12px; }
-.plist { display: grid; gap: 8px; padding: 0 16px 24px; }
-.prow { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--surface); }
-.prow .shot { width: 56px; height: 56px; flex: none; border-radius: 12px; }
-.prow .meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.prow b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prow .meta span { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
-.prow .meta svg.i { width: 14px; height: 14px; color: var(--accent); }
-.prow > svg.i { width: 24px; height: 24px; color: var(--muted); }
+/* Places with a scene (Paris, Bangkok): a drawing in the place's own colors: --s sky (top, bottom), --l layers (far to near), --hi and --hs light spots,
+   --r houses, --h and --win the front houses, --tw the landmark, --ink the text. Dark theme is the same place at night, with a moon and stars. */
+.w { --front: var(--l5); }
+.w { --r1: var(--l1); --r2: color-mix(in srgb, var(--l1) 45%, var(--l2)); --r3: color-mix(in srgb, var(--l2) 60%, var(--l3)); --r4: color-mix(in srgb, var(--l2) 35%, var(--l3)); --h1: var(--l3); --h2: var(--l4); --win: var(--hi); --tw: var(--l4); --water: color-mix(in srgb, var(--l3) 55%, var(--l4)); }
+.w-paris { --s1: #F1BFB0; --s2: #FDEEDC; --sun: #FFF9EE; --l1: #EBC5B5; --l2: #D3A79D; --l3: #A57F85; --l4: #6C5668; --l5: #443A50; --hi: #FFE9B8; --hs: #E3C0B1; --tw: #7A5562; --ink: #43232B; }
+.w-paris { --water: #8C93AE; }
+.w-bangkok { --s1: #FFC07A; --s2: #FFE9C6; --sun: #FF8F61; --l1: #F6BE8E; --l2: #E0987A; --l3: #A8523F; --l4: #3B8C86; --l5: #17504F; --hi: #FFE2A0; --hs: #F0B467; --tw: #A8523F; --ink: #4A1F12; }
+.w-bangkok { --water: #3B8C86; }
+:is([data-theme="dark"], .force-dark) .w { --sun: #F6EACB; --hi: #FFDF9A; }
+:is([data-theme="dark"], .force-dark) .w-paris { --s1: #15132C; --s2: #59405F; --l1: #54436A; --l2: #46385B; --l3: #3A2F4C; --l4: #2B243A; --l5: #1E1A2A; --hs: #6B5674; --tw: #E3B667; --ink: #FBEDE6; }
+:is([data-theme="dark"], .force-dark) .w-paris { --water: #333A5C; }
+:is([data-theme="dark"], .force-dark) .w-bangkok { --s1: #1A1030; --s2: #7A3A58; --sun: #FFAE78; --l1: #5E3560; --l2: #492A52; --l3: #C5864A; --l4: #1F4C58; --l5: #0F2C35; --hs: #8E5A33; --tw: #C5864A; --ink: #FFF1E2; }
+:is([data-theme="dark"], .force-dark) .w-bangkok { --water: #1F4C58; }
+.w svg.art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; display: block; }
+.w :is(.moon, .stars), :is([data-theme="dark"], .force-dark) .w .sun { display: none; }
+:is([data-theme="dark"], .force-dark) .w :is(.moon, .stars) { display: block; }
 
-/* Place page proposals: cover hero with kind badge, stamp and flag, postcard */
-.phero { position: relative; height: 190px; margin: 0 16px 4px; border-radius: 16px; overflow: hidden; background-size: cover; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.phero > * { position: relative; z-index: 1; }
-.phero b { font: 700 28px/1.2 var(--display); }
-.phero > span:last-child { font-size: 13px; font-weight: 500; opacity: .9; }
-.phero .kind { position: absolute; top: 12px; left: 12px; width: 32px; height: 32px; }
-.phero .kind svg.i { width: 18px; height: 18px; }
-.flag { position: absolute; top: 12px; left: 12px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 500; text-shadow: none; }
-.flag svg.i { width: 14px; height: 14px; }
-.phero .flag { left: auto; right: 12px; }
-.stamp { position: absolute; top: 12px; left: 12px; z-index: 1; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .45); display: grid; place-items: center; }
-.stamp svg.i { width: 24px; height: 24px; }
-.postcard { position: relative; height: 168px; margin: 0 16px 4px; border-radius: 16px; background: var(--accent-soft); color: var(--fg); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
-.postcard > * { position: relative; z-index: 1; }
-.postcard .art { position: absolute; right: -14px; top: -10px; width: 190px; height: 190px; color: var(--accent); opacity: .28; stroke-width: 1.2; }
-.postcard b { font: 700 28px/1.2 var(--display); }
-.postcard > span:last-child { font-size: 13px; font-weight: 500; color: var(--muted); }
-.postcard .flag { position: absolute; top: 12px; left: 12px; background: var(--surface); color: var(--fg); }
+/* The scene on top of a place's page runs into the page: its front layer has the page's color */
+.scene { position: relative; box-sizing: border-box; overflow: hidden; background: linear-gradient(var(--s1), var(--s2) 78%); color: var(--ink); }
+.scene.full { height: 368px; --front: var(--bg); }
+.scene.full svg.art { height: 240px; }
+.scene .txt { position: relative; z-index: 1; display: grid; gap: 4px; }
+.scene b { font: 700 28px/1.2 var(--display); }
+.scene .txt span { font-size: 13px; font-weight: 500; }
+.scene .subbar { position: relative; z-index: 1; justify-content: space-between; }
+.scene .status { position: relative; z-index: 1; }
+.scene.full .txt { padding: 0 20px; }
+.scene.card { border-radius: 16px; padding: 12px; }
+.scene.card.big { height: 224px; padding: 16px; }
+.scene.card:not(.big) { height: 156px; }
+.scene.card:not(.big) b { font-size: 18px; }
+.scene.card:not(.big) .txt { gap: 0; }
+.scene.card.w:not(.big) b { max-width: 104px; } /* a long name takes two lines: the moon is on the right */
+.scene.card:not(.big) .txt span { font-size: 12px; }
+.wcards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 24px; }
+.withs { display: flex; align-items: center; gap: 12px; padding: 4px 16px 0; font-size: 13px; }
+.withs .faces { display: flex; }
+.withs .face { margin-left: -8px; border: 2px solid var(--bg); }
+.withs .face:first-child { margin-left: 0; }
+.withs span { color: var(--muted); }
+
+/* A place without a scene: its cover photo, the name in the same spot */
+.scene.photo { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 
 /* Grid with fewer, bigger tiles (album, person, videos) */
 .grid.big { grid-template-columns: repeat(3, 1fr); gap: 1px; }
@@ -391,6 +399,11 @@ nav.sliding .tab:nth-of-type(2) { color: color-mix(in srgb, var(--fg) calc(var(-
 .line div { min-width: 0; display: grid; }
 .line b { font-weight: 500; overflow-wrap: anywhere; }
 .line span { color: var(--muted); font-size: 13px; }
+.line:not(:has(span)) { align-items: center; } /* one line of text: the icon sits on its middle */
+.line:not(:has(span)) svg.i { margin-top: 0; }
+.line.city svg.i:first-child { width: 40px; height: 40px; margin: 0 -8px; color: var(--fg); } /* 40, centered in the 24 icon column */
+.line.go { box-sizing: border-box; min-height: 48px; cursor: pointer; }
+.line.go div { flex: 1; }
 
 /* Viewer, video: the player line is the whole control set — play / pause, one seek bar, the time.
    The photo viewer's actions row stays under it, so the two bars look like one */
@@ -685,6 +698,8 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></symbol>
+  <!-- City Icons by Studio Partdirector (https://svgcities.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) -->
+  <symbol id="i-city-paris" viewBox="0 0 120 120"><path fill="currentColor" d="m61.53 12.57 1.67.13-.1 1.3h1.49v1.81l-.15-.01-.11 1.24.1 2.86.04.52.44-.03 1.59-.09V22H65l.09 1.38-.44.03.09 2.54v.12l-.16 2.87.39 2.85v.07l.26 2.99.26 2.93.4 2.6h2.61V42H67v1.38h-.88l.02.4.08.6h2.28V46H67v1.38h-.38l.28 2.25.6 2.82.8 2.86.01.06.01.05.58 2.9.49 2.18.47-.05 1.64-.15V62H70l.13 1.44h-.07l.15.68.09.3 1.2-.12V66h-.75l.28.97.03.09.01.09.45 2.84.96 2.65 1.17 2.73.06.12.03.13.66 2.8.8 1.9h.34l.36-.03.33.16.4.2L76 82l-.1.21.57 1.71 1.35 2.56.08.16.05.19.66 2.78 1.3 2.51.02.04 1.28 2.67 1.34 2.65 1.43 2.63 1.42 2.65.04.07.02.07 1.07 2.57 1.8 2.18.13.15.08.19.17.36.79-.05v1.7h-.05l.3.67 1.47 2.53.02.04.02.04.64 1.27h.25l3.47-.3h.17l.17.02 3.36.48 3.38-.18h.06l3.49-.01v-.01l3.5-.05v-.01l2.2-.07 1.55-.06V116H112l.05 1.4-2.21.09h-.03l-3.5.06h-3.48l.01.02-3.5.18h-.14l-.15-.02-3.34-.48-2.34.2.13.27-2.42.02-3 .02h-.13l-.13-.02-1.25-.22-1.28.06h-.2l-1.87-.17-1.01.1h-.24l-1.63-.12-2.03.17h-.04l-3.5.15-.13.01h-.1l-3.5-.37-3.34.06h-.05l-3.52-.06v-.01h-3.5l-3.41-.05-3.5.22-.02.01h-.03l-3.5.1h-.1l-3.5-.1v-.02l-3.48-.01h-.06l-1.48-.08h-.01l-3 .23h-.22l-2.93-.2-2.93.08h-.11l-1.86-.1-1.35.01.01.01-3.5.22-.12.02-.1-.02-3.38-.28H18.6l.02.02-3.52.17h-.01l-3.52.12h-.14l-3.4-.19H8v-3h.19l3.35.2 3.4-.12v-.01l3.51-.17h.07l3.52-.02h.13l3.4.3 3.07-.22L30 112.7l1.22-2.58.05-.1.06-.08 1.6-2.43 1.3-2.6.04-.06.04-.06 1.54-2.49 1.28-2.63.05-.1.07-.1 1.66-2.33 1.02-2.63 1.03-2.8.03-.09.05-.08 1.39-2.67 1.31-2.55.26-.8V84.5h.32l.3-.93.01-.04-.62-.03H44v-3h.19l1.7.1.75-2.64.76-2.87.02-.08.03-.08 1.05-2.7.68-2.82v-.03l.01-.03.8-2.88.01-.04V64.5h.19l.59.03.38-.93.01-.04-1.16-.06H50v-3h.19l1.69.1.47-2.63.46-2.97v-.07l.02-.06.72-2.92v-.02l.75-2.8.15-1.55L53 47.5v-3h.19l1.59.1.12-1-1.89-.1H53v-3h.19l2.17.13.05-.31.09-2.9v-.13l.02-.13.58-2.87.26-2.8-.23-2.89v-.18l.12-3v-.03l.13-1.82L55 23.5v-3h.19l1.35.08.05-1.03-.34-2.87-.04-.31.09-.3.68-2.3.3-1.01 1.07-.05 3-.14.09-.01zm-4.01 86.42-2.72.52-2.43 1.14-2.15 1.63-1.7 2.12-1.45 2.44-1.31 2.46-.71 2.72v.01l-.68 2.47 2.26.01h.03l3.46.1 3.4-.08 3.52-.24h.12l3.5.05h3.52l3.48.07 3.5-.06h.18l3.43.37.56-.03v-2.44l-.65-2.52-1.47-2.35-1.62-2.46-1.55-2.21-2.2-1.53-2.35-1.42-2.6-.73-2.66-.4zm27.6 12.57-.03.01h-.01l-3.52.12h-.14l-3.18-.18.04.17.05.19v2.11l1.03.33 1.04.08 1.2-.1.11-.01h.13l1.33.13 1.77-.16.2-.02.19.03 1.44.25 1.7-.07-1.35-2.33-.04-.07-.03-.07-.23-.51zm-51.23-.06-1.25 2.64-.06.14-.1.13h-.01.1l3.46.02 3.5-.12h.13l1.19.06.6-.6.63-2.27-.97.06-.02.01h-.01l-3.52.12h-.14l-3.4-.19H34v-.17zm38.25-24.07h-.06l-3.5-.01-3.44.01.01.01-3.5.22-.12.02-.1-.02-3.38-.28H54.6l.02.01-3.52.18h-.01l-3.52.12h-.14l-.98-.06-1.35 2.62v.01l-1.35 2.58-1 2.73-.01.01v.01l-1.1 2.81-.06.18-.11.15-1.7 2.37-1.25 2.59-.03.06-.04.07-1.55 2.5-1.14 2.27 1.79.1 3.39-.1v-.02l1.95-.11.02-.09.05-.17.08-.16 1.4-2.63.02-.02.02-.03 1.51-2.57.06-.1.06-.08 1.9-2.36.11-.14.15-.12 2.42-1.82.13-.1.14-.06 2.74-1.29.17-.08.18-.03 2.96-.57.04-.01.05-.01 2.96-.39.21-.03.21.03 2.96.45.1.01.09.03 2.88.8.2.06.17.1 2.56 1.56.03.02.04.03 2.47 1.7.22.16.15.22 1.73 2.45.01.02.02.02 1.62 2.48.01.02 1.61 2.57.13.2.05.22.48 1.84v-2.09h.19l3.35.2 3.39-.12v-.01l.26-.01-1.1-1.34-.15-.18-.09-.2-1.13-2.72-1.38-2.58-1.42-2.64-.02-.03-1.37-2.67v-.02l-.01-.02-1.29-2.69-1.36-2.65-.09-.16-.04-.17-.67-2.78-.2-.38zM54.6 83.39l-3.52.18h-.01l-3.24.1-.38.87-.05.15h.13l3.4-.1v-.02l3.51-.18h3.72l3.4.29 3.4-.24h.08l3.51-.02h.01l3.46.01 1.43-.05-.33-.99-1 .04h-.05l-3.5-.01-3.44.01.01.01-3.5.22-.12.02-.1-.02-1.01-.08-1.22.01h-.02l-3-.04h-1l-.06-.17h-.53zm6-16-3.52.18h-.01l-3.52.12h-.14l-.65-.04-.68 2.48-.7 2.9-.02.1-.03.09-1.06 2.71-.75 2.83v.02h-.01l-.53 1.87 1.96-.07v-.01l3-.15.01-.28.21-3v-.08l.03-.07.5-2.96.03-.24.12-.2L56 71.37l.45-.85.94.05 2.95.13 2.42-.12 1.96-1.38.12 2.74.03.86.58 2.79v.04l.5 2.89.44 1.91 2.17-.01H72l-.4-.94-.05-.12-.03-.12-.67-2.81-1.13-2.64-.02-.04-.01-.04-1.03-2.83-.05-.14-.02-.14-.46-2.9-.02-.07-.55.05-.12-.02-3.38-.28H60.6zm-3 7.36-.46 2.75-.17 2.5.17.39h1.02l2.2.18h1.8l1.15-.12-.29-1.27-.01-.03-.01-.05-.52-2.95.01-.01-.51-2.52-1.58.07h-.14l-2.04-.08zm3-11.36-3.52.18h-.01l-2.84.1-.19.76-.03.1-.04.11-.02.04 2.99-.1v-.01l3.5-.18h3.72l3.09.26-.24-1.02-2.97-.25zm-.52-15.82-2.63.09-.18 1.88v.13l-.04.12-.77 2.9-.7 2.83-.44 2.9v.02l-.01.02-.4 2.2 2.04-.08v-.01l3.5-.18h3.72l2.16.18-.36-1.59v-.04l-.58-2.89-.79-2.83-.01-.05-.01-.04-.63-2.94-.01-.06v-.07l-.34-2.67zm0-4-2.16.07-.13 1.02 2.16-.08v-.01l3.25-.16-.04-.28v-.1l-.05-.61zm-.71-19.91-.13 1.93-.12 2.87.23 2.93v.25l-.28 3v.07l-.02.08-.57 2.84-.08 2.88v.1l-.01.02 1.55-.05v-.01l2.9-.15-.33-2.23-.01-.05v-.05l-.27-2.98-.25-2.97-.4-2.93-.02-.14v-.15l.16-2.94-.07-2.4zm.17-8-.29.97.33 2.68.01.13v.13l-.06 1.1 1.93-.07-.03-.5v-.05l-.11-3v-.19l.12-1.29h-.06z"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></symbol>
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
@@ -714,20 +729,13 @@ figure.land { width: calc(760px * var(--z)); }
   <symbol id="i-level-years" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5"/></symbol>
   <symbol id="i-stack" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
-  <symbol id="i-beach" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0M12 12v8M9 20h6"/></symbol>
-  <symbol id="i-mountain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 7l4 7 2.5-4L22 20z"/></symbol>
-  <symbol id="i-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M2 15c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></symbol>
-  <symbol id="i-city" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V8h6v12M9 20V4h6v16M15 20v-8h6v8M1 20h22"/></symbol>
-  <symbol id="i-park" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 7 11h3l-3 5h10l-3-5h3zM12 16v5"/></symbol>
-  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
-  <symbol id="i-tower" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 7 21M12 3l5 18M9 15h6M10.5 9h3M5 21h14M8 12l-2 9M16 12l2 9"/></symbol>
 </svg>
 
 <button class="theme-btn" aria-label="Dark mockup" aria-pressed="false"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-sun"/></svg></button>
 <header class="top">
   <h1>Memoria Photo</h1>
   <p class="lede">Honey palette, light and dark. Photos and faces are placeholders, names and places are made up.</p>
-  <p class="latest">Place page: three cover proposals plus more postcard examples (<a href="#place-new-postcard">Postcard</a>).</p>
+  <p class="latest"><a href="#places-all">Places</a>: about 200 cities and resorts have a scene, 100 more than before.</p>
 </header>
 
 <aside class="rail" aria-label="Contents">
@@ -907,7 +915,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="handle"></div>
         </div>
       </div>
-      <figcaption>Photos, Immersive layout (Days): no day headings and no pinned month. Each month opens with the photo its Months tile shows first (never a screenshot), two rows tall, after a 12 dp gap, top corners round, the name and count over a dark fade. A tap scrolls that photo to the middle of the screen; it opens nothing. While you scroll, the slider's bubble shows the top row's day ("14 Sep", with the year for a past year); a drag shows the month, as in Classic.</figcaption>
+      <figcaption>Photos, Immersive layout (Days): no day headings and no pinned month. Each month opens with the photo its Months tile shows first (never a screenshot), two rows tall, after a 12 dp gap, top corners round, the name and count over a dark fade. After a cold start the photo is grey until the tag scores load, so it never swaps. A tap scrolls that photo to the middle of the screen; it opens nothing. While you scroll, the slider's bubble shows the top row's day ("14 Sep", with the year for a past year); a drag shows the month, as in Classic.</figcaption>
     </figure>
      <figure id="photos-access">
       <div class="phone">
@@ -1209,7 +1217,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="row" id="viewer-people"></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -1218,7 +1226,36 @@ figure.land { width: calc(760px * var(--z)); }
         </div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them.</figcaption>
+      <figcaption>Viewer, swiped up: the photo becomes a square at the top, details below. People and Place show only when the photo has them. A tap on Place opens the town; no arrow and no tap when the photo was opened from the town's page, in Trash, or by another app.</figcaption>
+    </figure>
+    <figure id="viewer-details-city">
+      <div class="phone dark">
+        <div class="photo-top" data-shot>
+          <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
+          <div class="vbar">
+            <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+            <div class="when">Sat, 11 Oct<span>14:32</span></div>
+            <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="info">
+          <div class="grab"></div>
+          <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
+
+          <div class="head"><h3>People &amp; pets</h3><span class="hint">Tap one to fix it</span></div>
+          <div class="row" id="viewer-people-city"></div>
+
+          <div class="head"><h3>Place</h3></div>
+          <div class="line city go"><svg class="i"><use href="#i-city-paris"/></svg><div><b>Paris</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
+
+          <div class="head"><h3>Details</h3></div>
+          <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
+          <div class="line"><svg class="i"><use href="#i-photo"/></svg><div><b>IMG_20261011_143212.jpg</b><span>12.6 MP · 4096 × 3072 · 3.8 MB</span></div></div>
+          <div class="line"><svg class="i"><use href="#i-folder"/></svg><div><b>Camera</b><span>DCIM/Camera</span></div></div>
+        </div>
+        <div class="gesture"><div class="handle"></div></div>
+      </div>
+      <figcaption>Viewer, swiped up, a known city: its own landmark instead of the pin, 40 px, from <a href="https://svgcities.com">City Icons</a> (Studio Partdirector, CC BY 4.0). About 300 towns have one, the others keep the pin.</figcaption>
     </figure>
     <figure id="viewer-video-details">
       <div class="phone dark">
@@ -1235,7 +1272,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>4K · 30 fps · HDR Dolby Vision</b><span>HEVC 10-bit · 50 Mbps · AAC stereo 48 kHz</span></div></div>
@@ -1304,7 +1341,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -1321,7 +1358,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="date"><b>Saturday, 11 October 2026</b><span>14:32 · GMT+1</span></div>
 
           <div class="head"><h3>Place</h3></div>
-          <div class="line"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div></div>
+          <div class="line go"><svg class="i"><use href="#i-pin"/></svg><div><b>Riverton</b></div><svg class="i"><use href="#i-chevron"/></svg></div>
 
           <div class="head"><h3>Details</h3></div>
           <div class="line"><svg class="i"><use href="#i-camera"/></svg><div><b>Pixel 8 · Ultra HDR</b><span>f/1.6 · 1/120 s · ISO 100 · 23 mm</span></div></div>
@@ -2029,19 +2066,16 @@ figure.land { width: calc(760px * var(--z)); }
   <h3 id="page-places">Places</h3>
   <div class="phones">
     <figure id="places-all">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Places</b><span>12 places · 1,108 photos</span></div>
-        </div>
-        <div class="scroll">
-          <div class="head"><h3>Towns</h3><span class="hint">Hold and drag to reorder</span></div>
-          <div class="places all" id="place-grid"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Places: one tile per town, most photos first until you move one. Hold and drag, like Albums; the heading says so. Town names come from GPS and a town list in the app.</figcaption>
+      <div class="phone" id="places-all-phone"></div>
+      <figcaption>Places: the latest place on top (the newest visit of at least 10 photos away from home), then every town, most photos first until you move one. About 200 cities and resorts have a scene; other towns show their cover photo.</figcaption>
+    </figure>
+    <figure id="place-paris">
+      <div class="phone" id="place-paris-phone"></div>
+      <figcaption>Place with a scene: Paris. The scene scrolls away with the photos; then the bar turns solid and shows the name.</figcaption>
+    </figure>
+    <figure id="place-bangkok">
+      <div class="phone" id="place-bangkok-phone"></div>
+      <figcaption>Place with a scene: Bangkok. In dark theme it is night, with stars and a moon: big and low behind the houses, or a crescent high on the right, by town.</figcaption>
     </figure>
     <figure id="place">
       <div class="phone">
@@ -2054,7 +2088,7 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="scroll vids" id="place-photos"></div>
         <div class="gesture"><div class="handle"></div></div>
       </div>
-      <figcaption>Place: every photo taken in that town, by month. No map: map tiles need the internet.</figcaption>
+      <figcaption>Place without a scene: every photo taken in that town, by month. No map: map tiles need the internet.</figcaption>
     </figure>
     <figure id="place-select">
       <div class="phone">
@@ -2090,146 +2124,6 @@ figure.land { width: calc(760px * var(--z)); }
         <div class="gesture"><div class="handle"></div></div>
       </div>
       <figcaption>Places, empty: no photo has a location. While locations load, three grey tiles hold the row instead.</figcaption>
-    </figure>
-    <figure id="places-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Places</b><span>12 places · 1,503 photos</span></div>
-        </div>
-        <div class="scroll">
-          <div class="chips">
-            <button class="chip on">All</button>
-            <button class="chip"><svg class="i"><use href="#i-beach"/></svg>Beach</button>
-            <button class="chip"><svg class="i"><use href="#i-mountain"/></svg>Mountains</button>
-            <button class="chip"><svg class="i"><use href="#i-water"/></svg>Water</button>
-            <button class="chip"><svg class="i"><use href="#i-city"/></svg>City</button>
-          </div>
-          <div class="head"><h3>Top place</h3><span class="hint">Your pick</span></div>
-          <div class="hero" id="places-new-hero"></div>
-          <div class="head"><h3>All places</h3><span class="hint">12</span></div>
-          <div class="plist" id="places-new-list"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Proposal, your pick: a cover hero you choose for the top, not by photo count; below, places are rows with a kind icon and label. Chips keep one kind.</figcaption>
-    </figure>
-    <figure id="place-new">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="phero" id="place-new-hero"></div>
-          <div id="place-new-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Proposal, cover badge: a city's best cover photo on top, its name and a kind icon (beach for Miami) over the fade; photos by month below.</figcaption>
-    </figure>
-    <figure id="place-new-stamp">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="phero" id="place-new-stamp-hero"></div>
-          <div id="place-new-stamp-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Proposal, stamp and flag: a big kind stamp (Eiffel Tower for Paris) on the cover and the country's flag; name and count over the fade.</figcaption>
-    </figure>
-    <figure id="place-new-postcard">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="postcard">
-            <svg class="i art" aria-hidden="true"><use href="#i-mountain"/></svg>
-            <span class="flag"><svg class="i"><use href="#i-flag"/></svg>Kazakhstan</span>
-            <b>Almaty</b><span>Mountains · 318 photos</span>
-          </div>
-          <div id="place-new-postcard-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Proposal, postcard: no photo on top; a tinted card with a large line drawing of the place's kind (mountains for Almaty), flag and name, photos below.</figcaption>
-    </figure>
-    <figure id="place-new-postcard-paris">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="postcard" id="postcard-paris"></div>
-          <div id="postcard-paris-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Postcard, Paris: Eiffel Tower drawing and the France flag on the tinted card; photos by month below.</figcaption>
-    </figure>
-    <figure id="place-new-postcard-miami">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="postcard" id="postcard-miami"></div>
-          <div id="postcard-miami-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Postcard, Miami: beach umbrella drawing and the United States flag; the same card with another kind.</figcaption>
-    </figure>
-    <figure id="place-new-postcard-nhatrang">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="postcard" id="postcard-nhatrang"></div>
-          <div id="postcard-nhatrang-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Postcard, Nha Trang: water waves drawing and the Vietnam flag; names and counts stay over the tinted card.</figcaption>
-    </figure>
-    <figure id="place-new-postcard-bangkok">
-      <div class="phone">
-        <div class="status"><span>9:41</span><span><svg class="i"><use href="#i-wifi"/></svg><svg class="i"><use href="#i-battery"/></svg></span></div>
-        <div class="subbar">
-          <button class="icon-btn" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-          <div class="title"><b>Place</b></div>
-          <button class="icon-btn dotted" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
-        </div>
-        <div class="scroll">
-          <div class="postcard" id="postcard-bangkok"></div>
-          <div id="postcard-bangkok-photos"></div>
-        </div>
-        <div class="gesture"><div class="handle"></div></div>
-      </div>
-      <figcaption>Postcard, Bangkok: city buildings drawing and the Thailand flag; photos by month below.</figcaption>
     </figure>
   </div>
   <h3 id="page-categories">Categories</h3>
@@ -2569,13 +2463,13 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="pick-face"></span><div><b>Who is this?</b><span>Now tagged as Dana</span></div></div>
           <div class="field"><svg class="i"><use href="#i-search"/></svg>Search or type a new name</div>
-          <div id="pick-list"></div>
           <div class="pick"><span class="round"><svg class="i"><use href="#i-person-add"/></svg></span><b>New person</b></div>
+          <div id="pick-list"></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this?: from a face in the viewer, or Someone else in Help recognize. Hidden rows keep their space while typing.</figcaption>
+      <figcaption>Who is this?: from a face in the viewer, or Someone else in Help recognize. New person sits right under the field, so a long list never hides it. Hidden rows keep their space while typing.</figcaption>
     </figure>
     <figure id="who-pet">
       <div class="phone dark">
@@ -2585,8 +2479,8 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="pet-pick-face"></span><div><b>Who is this?</b><span>Now tagged as Murka</span></div></div>
           <div class="field"><svg class="i"><use href="#i-search"/></svg>Search or type a new name</div>
-          <div id="pet-pick-list"></div>
           <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b></div>
+          <div id="pet-pick-list"></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
@@ -2601,14 +2495,14 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="grab"></div>
           <div class="sheet-head"><span id="none-pick-face"></span><div><b>Who is this?</b><span>Now tagged as Murka</span></div></div>
           <div class="field filled"><svg class="i" style="margin-right:12px"><use href="#i-search"/></svg>Tom<span class="caret"></span></div>
+          <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b><span>Tom</span></div>
           <div class="pick none">Nothing for "Tom"</div>
           <div class="pick"></div>
-          <div class="pick"><span class="round"><svg class="i"><use href="#i-paw"/></svg></span><b>New pet</b><span>Tom</span></div>
           <div class="pick danger"><span class="round"><svg class="i"><use href="#i-close"/></svg></span><b>Remove tag</b></div>
           <div class="gesture light"><div class="handle"></div></div>
         </div>
       </div>
-      <figcaption>Who is this?, nothing matches: one muted row, like Search. The buttons below never move while typing.</figcaption>
+      <figcaption>Who is this?, nothing matches: one muted row, like Search. New pet and Remove tag never move while typing.</figcaption>
     </figure>
     <figure id="name-person">
       <div class="phone dark">
@@ -2842,6 +2736,7 @@ figure.land { width: calc(760px * var(--z)); }
           <div class="set"><div><b>Memoria Photo</b><span>GPL-3.0</span></div></div>
           <div class="head"><h3>Data</h3></div>
           <div class="set"><div><b>GeoNames</b><span>Town names, towns of 1,000+ only · CC BY 4.0</span></div></div>
+          <div class="set"><div><b>City Icons by Studio Partdirector</b><span>City landmarks · CC BY 4.0</span></div></div>
           <div class="head"><h3>Fonts</h3></div>
           <div class="set"><div><b>Onest</b><span>All text · SIL OFL 1.1</span></div></div>
           <div class="set"><div><b>JetBrains Mono</b><span>Logs in Dev tools · SIL OFL 1.1</span></div></div>
@@ -3492,7 +3387,7 @@ keepSeed(() => {
     .map(([y, c]) => tile(y, c, y, true)).join("")}</div>`);
 });
 
-fill("viewer-people", [[0, "Me"], [4, null]]
+for (const id of ["viewer-people", "viewer-people-city"]) fill(id, [[0, "Me"], [4, null]]
   .map(([i, n]) => `<div class="person">${face(i, 72)}${n ?? '<span class="unnamed">Add name</span>'}</div>`).join("")
   + `<div class="person">${pet(0, 72)}Murka</div><div class="person">${pet(3, 72)}<span class="unnamed">Add name</span></div>`);
 
@@ -3674,36 +3569,32 @@ const selectHidden = document.getElementById("timeline-select-hidden");
 selectHidden.innerHTML = document.getElementById("timeline-select").innerHTML;
 selectHidden.scrollTop = 120;
 // Places and Place: filled last so the photos above keep their colors.
-fill("place-grid", [["Riverton", "642"], ["Northport", "118"], ["Harborview", "87"], ["Eastfield", "64"], ["Lakemoor", "52"], ["Westbrook", "41"],
-  ["Pinecrest", "33"], ["Stonebridge", "27"], ["Ashford", "19"], ["Oakvale", "12"], ["Millbrook", "8"], ["Fairhaven", "5"]]
-  .map(([n, c]) => cover(n, c)).join(""));
 fill("place-photos", [["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]
   .map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [2], [0])}</div></section>`).join(""));
-// Places redesign proposals: filled last so the photos above keep their colors.
-const kind = id => `<i class="kind"><svg class="i"><use href="#i-${id}"/></svg></i>`;
-fill("places-new-hero", `<div class="place collage lg"><div class="shots l0" aria-hidden="true">${[0, 1, 2].map(() => `<i style="background:${photo()}"></i>`).join("")}</div>${kind("beach")}<i class="swap">Change</i><b>Nha Trang Beach</b><span>64</span></div>`);
-fill("places-new-list", [["Paris", "City", "city", "842"], ["Nha Trang", "City", "city", "318"], ["Bangkok", "City", "city", "246"], ["St Kilda Beach", "Beach", "beach", "27"]]
-  .map(([n, k, id, c]) => `<div class="prow"><span class="shot" style="background:${photo()}"></span><div class="meta"><b>${n}</b><span><svg class="i"><use href="#i-${id}"/></svg>${k} · ${c} photos</span></div><svg class="i"><use href="#i-chevron"/></svg></div>`).join(""));
-// Place page proposals: cover hero, stamp and flag, postcard.
-const months = ms => ms.map(([m, n]) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3><div class="grid big">${tiles(n, [2], [0])}</div></section>`).join("");
-const setHero = (id, inner, bg = photo()) => {
-  const el = document.getElementById(id);
-  el.innerHTML = inner;
-  el.style.background = `linear-gradient(transparent 35%, rgba(0, 0, 0, .72)), ${bg}`;
+// Places with a scene. A copy of two of the app's drawings: Scene.kt makes them all.
+const placeScenes = {
+  paris: `<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="stars" fill="#fff"><path d="M216 30l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="248" cy="52" r="0.8"/><circle cx="300" cy="20" r="0.8"/><circle cx="338" cy="60" r="1.3"/><path d="M322 30l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="18" cy="92" r="0.8"/><circle cx="66" cy="78" r="1.3"/><circle cx="262" cy="12" r="0.8"/><path d="M102 92l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="206" cy="66" r="1.3"/><circle cx="280" cy="98" r="0.8"/><circle cx="350" cy="14" r="0.8"/><path d="M134 68l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="40" cy="118" r="0.8"/><circle cx="232" cy="8" r="0.8"/><circle cx="312" cy="82" r="1.3"/><path d="M6 62l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g><g class="sun"><circle cx="264" cy="43" r="23.870527263374484" fill="var(--sun)" opacity=".25"/><circle cx="264" cy="43" r="14.041486625514404" fill="var(--sun)"/></g><g class="moon"><circle cx="157" cy="112" r="28" fill="#F6EACB"/><circle cx="147.2" cy="106.4" r="5.6" fill="#D9C9A0" opacity=".5"/><circle cx="164.0" cy="120.4" r="7.3" fill="#D9C9A0" opacity=".5"/><circle cx="166.8" cy="100.8" r="3.4" fill="#D9C9A0" opacity=".5"/></g><g transform="translate(286 88) scale(1)"><path d="M-22 6a6 6 0 0 1 4 -11a10 10 0 0 1 18 -3a8 8 0 0 1 14 5a5 5 0 0 1 4 9z" fill="var(--s2)" opacity=".55"/></g><g transform="translate(30 112) scale(0.7)"><path d="M-22 6a6 6 0 0 1 4 -11a10 10 0 0 1 18 -3a8 8 0 0 1 14 5a5 5 0 0 1 4 9z" fill="var(--s2)" opacity=".55"/></g><path d="M-3.3 240L-3.3 162.7L8.5 155.2L20.2 162.7L20.2 240Z" fill="var(--l1)" /><path d="M22.1 240L22.1 179.8L36.4 170.6L50.7 179.8L50.7 240Z" fill="var(--l1)" /><path d="M52 240L52 177.3L64.1 169.5L76.3 177.3L76.3 240Z" fill="var(--l1)" /><path d="M77 240L77 168.2L85.7 162.6L94.4 168.2L94.4 240Z" fill="var(--l1)" /><path d="M96.4 240L96.4 165.2L111.5 155.5L126.7 165.2L126.7 240Z" fill="var(--l1)" /><path d="M129.4 240L129.4 181.3L140.4 174.2L151.3 181.3L151.3 240Z" fill="var(--l1)" /><path d="M151.8 240L151.8 163.1L167.2 153.2L182.6 163.1L182.6 240Z" fill="var(--l1)" /><path d="M183.7 240L183.7 167.6L199.5 157.5L215.4 167.6L215.4 240Z" fill="var(--l1)" /><path d="M217.4 240L217.4 163.7L233 153.7L248.6 163.7L248.6 240Z" fill="var(--l1)" /><path d="M249.7 240L249.7 164L259.7 157.6L269.7 164L269.7 240Z" fill="var(--l1)" /><path d="M273.7 240L273.7 181.5L284.1 174.9L294.5 181.5L294.5 240Z" fill="var(--l1)" /><path d="M294.7 240L294.7 163L306.8 155.3L318.9 163L318.9 240Z" fill="var(--l1)" /><path d="M322.5 240L322.5 165.3L333 158.7L343.4 165.3L343.4 240Z" fill="var(--l1)" /><path d="M347.2 240L347.2 179.3L356 173.7L364.7 179.3L364.7 240Z" fill="var(--l1)" /><path d="M0 194H360V240H0Z" fill="var(--l1)" /><g style="--tw:var(--r4);--l4:var(--r4);--hs:var(--l1)"><g ><g transform="translate(104.55838477366255 221) scale(1)"><g transform="translate(0 -12) scale(1.2)"><path d="M-20 10V-12H20V10ZM-7 -12C-9 -26 -4 -33 0 -40C4 -33 9 -26 7 -12ZM-17 -12C-18 -20 -15 -23 -13 -27C-11 -23 -8 -20 -9 -12ZM9 -12C8 -20 11 -23 13 -27C15 -23 18 -20 17 -12Z" fill="var(--tw)" /></g></g></g></g><g ><path d="M-10 240L-10 173L-6 159L26 159L30 173L30 240Z" fill="var(--h2)" /><path d="M-3 160v-9h6v9zM16 160v-11h5v11z" fill="var(--h2)"/><rect x="0" y="164" width="4" height="6" fill="var(--win)" opacity=".8"/><rect x="16" y="164" width="4" height="6" fill="var(--win)" opacity=".4"/><rect x="-2.8" y="180.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="8.3" y="180.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="19.3" y="180.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="-2.8" y="192.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="8.3" y="192.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="19.3" y="192.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><path d="M33 240L33 168L37 154L74 154L78 168L78 240Z" fill="var(--h1)" /><path d="M40 155v-9h6v9zM64 155v-11h5v11z" fill="var(--h1)"/><rect x="44.5" y="159" width="4" height="6" fill="var(--win)" opacity=".8"/><rect x="62.5" y="159" width="4" height="6" fill="var(--win)" opacity=".4"/><rect x="42.8" y="175.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="53.8" y="175.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="64.8" y="175.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="42.8" y="187.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="53.8" y="187.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="64.8" y="187.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><path d="M301 240L301 166L305 152L341 152L345 166L345 240Z" fill="var(--h1)" /><path d="M308 153v-9h6v9zM331 153v-11h5v11z" fill="var(--h1)"/><rect x="312.2" y="157" width="4" height="6" fill="var(--win)" opacity=".8"/><rect x="329.8" y="157" width="4" height="6" fill="var(--win)" opacity=".4"/><rect x="310.3" y="173.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="321.3" y="173.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="332.3" y="173.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="310.3" y="185.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="321.3" y="185.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="332.3" y="185.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="310.3" y="197.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="321.3" y="197.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="332.3" y="197.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><path d="M349 240L349 163L353 149L392 149L396 163L396 240Z" fill="var(--h2)" /><path d="M356 150v-9h6v9zM382 150v-11h5v11z" fill="var(--h2)"/><rect x="361.1" y="154" width="4" height="6" fill="var(--win)" opacity=".8"/><rect x="379.9" y="154" width="4" height="6" fill="var(--win)" opacity=".4"/><rect x="359.8" y="170.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="370.8" y="170.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="381.8" y="170.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="359.8" y="182.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="370.8" y="182.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="381.8" y="182.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="359.8" y="194.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="370.8" y="194.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="381.8" y="194.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/></g><g ><g transform="translate(233.5966049382716 228) scale(0.9080459770114943)"><path fill-rule="evenodd" d="M-33.8 0L-26.3 -13.2L-20.5 -26.3L-16 -39.5L-12.5 -52.7L-9.9 -65.8L-7.8 -79L-6.2 -92.2L-5 -105.3L-4 -118.5L-3.3 -131.7L-2.7 -144.8L-2.3 -158L-0.7 -160L-0.6 -174L0.6 -174L0.7 -160L2.3 -158L2.7 -144.8L3.3 -131.7L4 -118.5L5 -105.3L6.2 -92.2L7.8 -79L9.9 -65.8L12.5 -52.7L16 -39.5L20.5 -26.3L26.3 -13.2L33.8 0ZM-19 0L-18.4 -6L-16.5 -11.5L-13.4 -16.3L-9.5 -19.9L-4.9 -22.2L0 -23L4.9 -22.2L9.5 -19.9L13.4 -16.3L16.5 -11.5L18.4 -6L19 0ZM-11.1 -36L-9.6 -41L-8.2 -46L-6.9 -51L-5.8 -56L5.8 -56L6.9 -51L8.2 -46L9.6 -41L11.1 -36ZM-5.8 -66L-4.8 -72.5L-3.8 -79L-3 -85.5L-2.2 -92L2.2 -92L3 -85.5L3.8 -79L4.8 -72.5L5.8 -66Z" fill="var(--tw)"/><path d="M-17.0912020168413 -36L11.592597717846829 -57M17.0912020168413 -36L-11.592597717846829 -57M-9.846608303814204 -66L7.674920710624716 -80M9.846608303814204 -66L-7.674920710624716 -80M-7.674920710624716 -80L6.024558551678325 -94M7.674920710624716 -80L-6.024558551678325 -94M-6.024558551678325 -94L4.7703748172296745 -108M6.024558551678325 -94L-4.7703748172296745 -108M-4.7703748172296745 -108L3.817264718801482 -122M4.7703748172296745 -108L-3.817264718801482 -122" stroke="var(--tw)" stroke-width="1"/><rect x="-21.5" y="-34" width="43" height="5" fill="var(--tw)"/><rect x="-12.5" y="-63" width="25" height="4" fill="var(--tw)"/><rect x="-4" y="-149" width="8" height="3" fill="var(--tw)"/><path d="M-21 -31.5H21M-12 -61H12" stroke="var(--hs)" stroke-width="1"/></g></g><g transform="translate(172 222) scale(1)"><path d="M0 0V-34M0 -32q-6 0 -6 5M0 -32q6 0 6 5" fill="none" stroke="var(--l5)" stroke-width="2" stroke-linecap="round" /><g fill="var(--hi)"><circle cx="-6" cy="-25" r="3"/><circle cx="6" cy="-25" r="3"/><circle cy="-37" r="3"/></g></g><g fill="var(--l5)"><circle cx="13.386042524005486" cy="201" r="14.112000000000002"/><circle cx="2.096442524005484" cy="208.056" r="10.584000000000001"/><circle cx="24.67564252400549" cy="208.056" r="11.289600000000002"/><rect x="11.886042524005486" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="35.27208504801097" cy="201" r="9.6768"/><circle cx="27.53064504801097" cy="205.8384" r="7.2576"/><circle cx="43.013525048010976" cy="205.8384" r="7.741440000000001"/><rect x="33.77208504801097" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="61.35360082304527" cy="201" r="6.720000000000001"/><circle cx="55.977600823045265" cy="204.36" r="5.040000000000001"/><circle cx="66.72960082304527" cy="204.36" r="5.376000000000001"/><rect x="59.85360082304527" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="347.5318244170096" cy="201" r="10.709999999999999"/><circle cx="338.9638244170096" cy="206.355" r="8.032499999999999"/><circle cx="356.0998244170096" cy="206.355" r="8.568"/><rect x="346.0318244170096" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="321.1894718792867" cy="201" r="7.548"/><circle cx="315.1510718792867" cy="204.774" r="5.661"/><circle cx="327.22787187928674" cy="204.774" r="6.0384"/><rect x="319.6894718792867" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="296.9685185185185" cy="201" r="5.1"/><circle cx="292.88851851851854" cy="203.55" r="3.8249999999999997"/><circle cx="301.0485185185185" cy="203.55" r="4.08"/><rect x="295.4685185185185" y="201" width="3" height="33"/></g><g fill="var(--l5)"><circle cx="274.2862601106854" cy="201" r="8.399999999999999"/><circle cx="267.56626011068545" cy="205.2" r="6.299999999999999"/><circle cx="281.0062601106854" cy="205.2" r="6.719999999999999"/><rect x="272.7862601106854" y="201" width="3" height="33"/></g><path d="M0 222C60 206 120 212 180 220S300 232 360 214V241H0Z" fill="var(--front)"/></svg>`,
+  bangkok: `<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="stars" fill="#fff"><path d="M216 30l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="248" cy="52" r="0.8"/><circle cx="300" cy="20" r="0.8"/><circle cx="338" cy="60" r="1.3"/><path d="M322 30l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="18" cy="92" r="0.8"/><circle cx="182" cy="84" r="1.3"/><circle cx="66" cy="78" r="0.8"/><path d="M262 8l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="102" cy="96" r="1.3"/><circle cx="206" cy="66" r="0.8"/><circle cx="280" cy="98" r="0.8"/><path d="M350 10l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="134" cy="72" r="0.8"/><circle cx="40" cy="118" r="0.8"/><circle cx="232" cy="8" r="1.3"/><path d="M312 78l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="6" cy="66" r="0.8"/></g><g class="sun"><circle cx="177.28090706447188" cy="113.67510288065844" r="52.62724279835391" fill="var(--sun)" opacity=".25"/><circle cx="177.28090706447188" cy="113.67510288065844" r="30.957201646090535" fill="var(--sun)"/></g><g class="moon"><circle cx="176" cy="120" r="20" fill="#F6EACB"/><circle cx="169.0" cy="116.0" r="4.0" fill="#D9C9A0" opacity=".5"/><circle cx="181.0" cy="126.0" r="5.2" fill="#D9C9A0" opacity=".5"/><circle cx="183.0" cy="112.0" r="2.4" fill="#D9C9A0" opacity=".5"/></g><path d="M44 108q4 -4 8 0M56 102q4 -4 8 0M66 114q3 -3 6 0" fill="none" stroke="var(--l4)" stroke-width="1.4" stroke-linecap="round" /><path d="M-1.9 240L-1.9 142L20.4 142L20.4 240Z" fill="var(--l1)" /><path d="M21.1 240L21.1 155.4L39.2 155.4L39.2 240Z" fill="var(--l1)" /><path d="M41.8 240L41.8 145.8L59.5 145.8L59.5 240Z" fill="var(--l1)" /><path d="M63.4 240L63.4 163.8L91.4 163.8L91.4 240Z" fill="var(--l1)" /><path d="M93.8 240L93.8 164L117.4 164L117.4 240Z" fill="var(--l1)" /><path d="M121 240L121 165.3L148.1 165.3L148.1 240Z" fill="var(--l1)" /><path d="M149.4 240L149.4 154.2L178.6 154.2L178.6 240Z" fill="var(--l1)" /><path d="M179.7 240L179.7 149.3L200.4 149.3L200.4 240Z" fill="var(--l1)" /><path d="M201 240L201 137.5L225.1 137.5L225.1 240Z" fill="var(--l1)" /><path d="M226.7 240L226.7 137.2L256.9 137.2L256.9 240Z" fill="var(--l1)" /><path d="M258.5 240L258.5 167.3L288 167.3L288 240Z" fill="var(--l1)" /><path d="M290.5 240L290.5 150.3L319.3 150.3L319.3 240Z" fill="var(--l1)" /><path d="M321 240L321 136.9L339.9 136.9L339.9 240Z" fill="var(--l1)" /><path d="M340.9 240L340.9 145.9L363 145.9L363 240Z" fill="var(--l1)" /><path d="M0 184H360V240H0Z" fill="var(--l1)" /><path d="M18.3 240L18.3 158.1L30 145.1L41.8 158.1L41.8 240Z" fill="var(--l2)" /><rect x="24.3" y="167.1" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="32.3" y="167.1" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="24.3" y="178.1" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="32.3" y="178.1" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M329.3 240L329.3 140.9L339 140.9L340 118.9L341 140.9L350.7 140.9L350.7 240Z" fill="var(--l3)" /><rect x="334.3" y="149.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="342.3" y="149.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="334.3" y="160.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="342.3" y="160.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="334.3" y="171.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="342.3" y="171.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="334.3" y="182.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="342.3" y="182.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M321.5 240L321.5 145.4L330 132.4L338.5 145.4L338.5 240Z" fill="var(--l2)" /><rect x="328.3" y="154.4" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="328.3" y="165.4" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="328.3" y="176.4" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M307.6 240L307.6 158.8L332.4 144.8L332.4 240Z" fill="var(--l3)" /><rect x="314.3" y="157.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="322.3" y="157.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="314.3" y="168.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="322.3" y="168.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="314.3" y="179.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><rect x="322.3" y="179.8" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M300 240L300 153L305 153L305 145L315 145L315 153L320 153L320 240Z" fill="var(--l2)" /><rect x="308.3" y="162.0" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="308.3" y="173.0" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="308.3" y="184.0" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M341.8 240L341.8 155.7L349 155.7L350 133.7L351 155.7L358.2 155.7L358.2 240Z" fill="var(--l2)" /><rect x="348.3" y="164.7" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><rect x="348.3" y="175.7" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><path d="M291.4 240L291.4 176.5L308.6 162.5L308.6 240Z" fill="var(--l3)" /><rect x="298.3" y="175.5" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><path d="M351.2 240L351.2 167.9L360 154.9L368.8 167.9L368.8 240Z" fill="var(--l3)" /><rect x="358.3" y="176.9" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.25"/><path d="M359.9 240L359.9 174.3L380.1 174.3L380.1 240Z" fill="var(--l2)" /><rect x="368.3" y="183.3" width="3.5" height="5.5" fill="var(--hi)" rx=".6" opacity="0.85"/><g style="--tw:var(--r4);--l4:var(--r4);--hs:var(--l1)"><g ><g transform="translate(104.02150205761316 200) scale(1)"><path d="M-44 -24q24 -2 44 -24q20 22 44 24l3 -5l-1 9H-46l-1 -9z" fill="var(--tw)" /><path d="M-36 -25q20 -2 36 -18q16 16 36 18" fill="none" stroke="var(--hs)" stroke-width="1.6"/><path d="M-32.56 -39q17.759999999999998 -2 32.56 -24q14.8 22 32.56 24l3 -5l-1 9H-34.56l-1 -9z" fill="var(--tw)" /><path d="M-26.64 -40q14.8 -2 26.64 -18q11.84 16 26.64 18" fill="none" stroke="var(--hs)" stroke-width="1.6"/><path d="M-21.119999999999997 -52q11.52 -2 21.119999999999997 -24q9.6 22 21.119999999999997 24l3 -5l-1 9H-23.119999999999997l-1 -9z" fill="var(--tw)" /><path d="M-17.28 -53q9.6 -2 17.28 -18q7.68 16 17.28 18" fill="none" stroke="var(--hs)" stroke-width="1.6"/><path d="M0 -74q-3 -8 1 -14q0 8 2 14z" fill="var(--tw)" /><path d="M-34 0L-34 -22L34 -22L34 0Z" fill="var(--tw)" /><rect x="-28.5" y="-17" width="5" height="17" fill="var(--hi)" opacity=".8"/><rect x="-15.5" y="-17" width="5" height="17" fill="var(--hi)" opacity=".8"/><rect x="-2.5" y="-17" width="5" height="17" fill="var(--hi)" opacity=".8"/><rect x="10.5" y="-17" width="5" height="17" fill="var(--hi)" opacity=".8"/><rect x="23.5" y="-17" width="5" height="17" fill="var(--hi)" opacity=".8"/></g></g></g><g ><path d="M-4 240L-4 181L26 181L26 240Z" fill="var(--h1)" /><rect x="5" y="176" width="9" height="6" fill="var(--h1)" /><path d="M18.5 181v-14" fill="none" stroke="var(--h1)" stroke-width="1.4" stroke-linecap="round" /><rect x="1.3" y="188.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="9.3" y="188.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="17.3" y="188.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><path d="M316 240L316 175L341 175L341 240Z" fill="var(--h1)" /><rect x="323.5" y="170" width="7.5" height="6" fill="var(--h1)" /><rect x="322.8" y="182.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="330.8" y="182.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><path d="M343 240L343 174L375 174L375 240Z" fill="var(--h2)" /><rect x="352.6" y="169" width="9.6" height="6" fill="var(--h2)" /><path d="M367 174v-14" fill="none" stroke="var(--h2)" stroke-width="1.4" stroke-linecap="round" /><rect x="349.3" y="181.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="357.3" y="181.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="365.3" y="181.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.25"/><rect x="349.3" y="190.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="357.3" y="190.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/><rect x="365.3" y="190.0" width="3.5" height="5.5" fill="var(--win)" rx=".6" opacity="0.85"/></g><g ><g transform="translate(229.2912037037037 200) scale(1)"><g transform="translate(-42 0) scale(0.42)"><path d="M-34 0L-34 -8L-29 -8L-27 -20L-23 -20L-21 -33L-17 -33L-15 -46L-11.5 -46L-11 -70L-9.4 -92L-6.6 -108L-3.4 -117L-1.3 -121L-1.1 -130L0 -142L0 -142L1.1 -130L1.3 -121L3.4 -117L6.6 -108L9.4 -92L11 -70L11.5 -46L15 -46L17 -33L21 -33L23 -20L27 -20L29 -8L34 -8L34 0Z" fill="var(--tw)" /><path d="M-29 -8H29" stroke="var(--hs)" stroke-width="1.6"/><path d="M-23 -20H23" stroke="var(--hs)" stroke-width="1.6"/><path d="M-17 -33H17" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11.5 -46H11.5" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -56H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -66H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-10.4 -76H10.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-9.6 -86H9.6" stroke="var(--hs)" stroke-width="1.6"/><path d="M-8.4 -96H8.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-6.8 -105H6.8" stroke="var(--hs)" stroke-width="1.6"/><path d="M-3.5 -46v-9a3.5 4.5 0 0 1 7 0v9zM-4 -20v-7a4 5 0 0 1 8 0v7z" fill="var(--hi)"/></g><g transform="translate(42 0) scale(0.42)"><path d="M-34 0L-34 -8L-29 -8L-27 -20L-23 -20L-21 -33L-17 -33L-15 -46L-11.5 -46L-11 -70L-9.4 -92L-6.6 -108L-3.4 -117L-1.3 -121L-1.1 -130L0 -142L0 -142L1.1 -130L1.3 -121L3.4 -117L6.6 -108L9.4 -92L11 -70L11.5 -46L15 -46L17 -33L21 -33L23 -20L27 -20L29 -8L34 -8L34 0Z" fill="var(--tw)" /><path d="M-29 -8H29" stroke="var(--hs)" stroke-width="1.6"/><path d="M-23 -20H23" stroke="var(--hs)" stroke-width="1.6"/><path d="M-17 -33H17" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11.5 -46H11.5" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -56H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -66H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-10.4 -76H10.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-9.6 -86H9.6" stroke="var(--hs)" stroke-width="1.6"/><path d="M-8.4 -96H8.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-6.8 -105H6.8" stroke="var(--hs)" stroke-width="1.6"/><path d="M-3.5 -46v-9a3.5 4.5 0 0 1 7 0v9zM-4 -20v-7a4 5 0 0 1 8 0v7z" fill="var(--hi)"/></g><path d="M-34 0L-34 -8L-29 -8L-27 -20L-23 -20L-21 -33L-17 -33L-15 -46L-11.5 -46L-11 -70L-9.4 -92L-6.6 -108L-3.4 -117L-1.3 -121L-1.1 -130L0 -142L0 -142L1.1 -130L1.3 -121L3.4 -117L6.6 -108L9.4 -92L11 -70L11.5 -46L15 -46L17 -33L21 -33L23 -20L27 -20L29 -8L34 -8L34 0Z" fill="var(--tw)" /><path d="M-29 -8H29" stroke="var(--hs)" stroke-width="1.6"/><path d="M-23 -20H23" stroke="var(--hs)" stroke-width="1.6"/><path d="M-17 -33H17" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11.5 -46H11.5" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -56H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-11 -66H11" stroke="var(--hs)" stroke-width="1.6"/><path d="M-10.4 -76H10.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-9.6 -86H9.6" stroke="var(--hs)" stroke-width="1.6"/><path d="M-8.4 -96H8.4" stroke="var(--hs)" stroke-width="1.6"/><path d="M-6.8 -105H6.8" stroke="var(--hs)" stroke-width="1.6"/><path d="M-3.5 -46v-9a3.5 4.5 0 0 1 7 0v9zM-4 -20v-7a4 5 0 0 1 8 0v7z" fill="var(--hi)"/></g></g><rect x="0" y="198" width="360" height="60" fill="var(--water)" /><path d="M24 204h40M96 209h28M176 204h34M226 211h40M292 205h38" fill="none" stroke="var(--hi)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><g transform="translate(150 204) scale(1)"><path d="M-40 -5C-14 4 16 3 42 0L58 -11L52 5C32 12 -20 11 -34 4Z" fill="var(--l5)" /><path d="M-14 0v-10q18 -6 36 0v10z" fill="var(--hs)" /></g><path d="M8.812860082304526 234q-1.0838220164609054 -48.38400000000001 5.419110082304527 -80.64000000000001" fill="none" stroke="var(--l5)" stroke-width="3.4" stroke-linecap="round"/><g transform="translate(14.231970164609052 153.35999999999999) scale(1.1520000000000001)"><path d="M0 0Q-17 -10 -34 8Q-17 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-15 -20 -30 -12Q-15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q-7 -26 -14 -24Q-7 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q6 -26 12 -24Q6 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q15 -20 30 -12Q15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q17.5 -10 35 8Q17.5 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-9 -3 -18 22Q-9 7 0 0Z" fill="var(--l5)" /><path d="M0 0Q9.5 -3 19 22Q9.5 7 0 0Z" fill="var(--l5)" /></g><path d="M36.10219478737997 234q-1.0512174211248286 -33.17759999999999 5.256087105624143 -55.29599999999999" fill="none" stroke="var(--l5)" stroke-width="3.4" stroke-linecap="round"/><g transform="translate(41.35828189300412 178.704) scale(0.7899428571428571)"><path d="M0 0Q-17 -10 -34 8Q-17 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-15 -20 -30 -12Q-15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q-7 -26 -14 -24Q-7 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q6 -26 12 -24Q6 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q15 -20 30 -12Q15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q17.5 -10 35 8Q17.5 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-9 -3 -18 22Q-9 7 0 0Z" fill="var(--l5)" /><path d="M0 0Q9.5 -3 19 22Q9.5 7 0 0Z" fill="var(--l5)" /></g><path d="M347.7611111111111 234q1.7958762002743485 -69.55199999999999 -8.979381001371742 -115.92" fill="none" stroke="var(--l5)" stroke-width="3.4" stroke-linecap="round"/><g transform="translate(338.7817301097394 118.08) scale(1.656)"><path d="M0 0Q-17 -10 -34 8Q-17 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-15 -20 -30 -12Q-15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q-7 -26 -14 -24Q-7 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q6 -26 12 -24Q6 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q15 -20 30 -12Q15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q17.5 -10 35 8Q17.5 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-9 -3 -18 22Q-9 7 0 0Z" fill="var(--l5)" /><path d="M0 0Q9.5 -3 19 22Q9.5 7 0 0Z" fill="var(--l5)" /></g><path d="M325.7850137174211 234q1.8671810699588478 -49.017599999999995 -9.335905349794238 -81.696" fill="none" stroke="var(--l5)" stroke-width="3.4" stroke-linecap="round"/><g transform="translate(316.4491083676269 152.304) scale(1.1670857142857143)"><path d="M0 0Q-17 -10 -34 8Q-17 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-15 -20 -30 -12Q-15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q-7 -26 -14 -24Q-7 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q6 -26 12 -24Q6 -16 0 0Z" fill="var(--l5)" /><path d="M0 0Q15 -20 30 -12Q15 -10 0 0Z" fill="var(--l5)" /><path d="M0 0Q17.5 -10 35 8Q17.5 0 0 0Z" fill="var(--l5)" /><path d="M0 0Q-9 -3 -18 22Q-9 7 0 0Z" fill="var(--l5)" /><path d="M0 0Q9.5 -3 19 22Q9.5 7 0 0Z" fill="var(--l5)" /></g><path d="M0 222C60 206 120 212 180 220S300 232 360 214V241H0Z" fill="var(--front)"/></svg>`,
 };
-setHero("place-new-hero", `<span class="kind"><svg class="i"><use href="#i-beach"/></svg></span><b>Miami</b><span>Beach · 842 photos</span>`);
-fill("place-new-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
-setHero("place-new-stamp-hero", `<span class="stamp"><svg class="i"><use href="#i-tower"/></svg></span><span class="flag"><svg class="i"><use href="#i-flag"/></svg>France</span><b>Paris</b><span>City · 412 photos</span>`);
-fill("place-new-stamp-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
-fill("place-new-postcard-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
-const fillPostcard = (key, name, meta, icon, country) => {
-  document.getElementById("postcard-" + key).innerHTML = `<svg class="i art" aria-hidden="true"><use href="#i-${icon}"/></svg><span class="flag"><svg class="i"><use href="#i-flag"/></svg>${country}</span><b>${name}</b><span>${meta}</span>`;
-  fill("postcard-" + key + "-photos", months([["October 2026", 5], ["September 2026", 8], ["July 2026", 6]]));
-};
-fillPostcard("paris", "Paris", "City · 412 photos", "tower", "France");
-fillPostcard("miami", "Miami", "Beach · 842 photos", "beach", "United States");
-fillPostcard("nhatrang", "Nha Trang", "Beach · 318 photos", "water", "Vietnam");
-fillPostcard("bangkok", "Bangkok", "City · 246 photos", "city", "Thailand");
+// Made-up photos in the place's own colors
+const tints = { paris: ["#E7B7A6", "#8A6F86", "#F1DFC6", "#A9838A", "#6E7F92"], bangkok: ["#F2A65A", "#2F7C78", "#F4D58A", "#B4553D", "#6B8F4E"] };
+const local = (p, i) => `radial-gradient(circle at ${25 + i * 37 % 55}% ${20 + i * 23 % 35}%, rgba(255,255,255,.4), transparent 45%), linear-gradient(${130 + i * 47 % 80}deg, ${tints[p][i % 5]}, ${tints[p][(i * 2 + 1) % 5]})`;
+const localGrid = (p, n, from) => `<div class="grid big">${Array.from({ length: n }, (_, i) => `<div class="tile" style="background:${local(p, i + from)}"></div>`).join("")}</div>`;
+const localMonths = (p, ms) => ms.map(([m, n], i) => `<section class="month-sec"><h3 class="month"><span>${m}</span></h3>${localGrid(p, n, i * 4)}</section>`).join("");
+const bar9 = document.querySelector("#place .status").outerHTML;
+const backBtn = document.querySelector("#place .icon-btn").outerHTML;
+const filterBtn = document.querySelector("#place .icon-btn.dotted").outerHTML;
+const subbar = (name, meta) => `<div class="subbar">${backBtn}<div class="title"><b>${name}</b><span>${meta}</span></div></div>`;
+const faces3 = (who, s) => `<span class="faces">${who.map(i => face(i, s)).join("")}</span>`;
+const headRow = (t, hint) => `<div class="head"><h3>${t}</h3><span class="hint">${hint}</span></div>`;
+const placeCard = (p, name, meta, big) => placeScenes[p] ? `<div class="scene card w w-${p}${big ? " big" : ""}">${placeScenes[p]}<div class="txt"><b>${name}</b><span>${meta}</span></div></div>`
+  : `<div class="scene card photo" style="background:linear-gradient(rgba(0,0,0,.55), transparent 60%), ${photo()}"><div class="txt"><b>${name}</b><span>${meta}</span></div></div>`;
+const bottomBar = `<div class="gesture"><div class="handle"></div></div>`;
+fill("places-all-phone", `${bar9}${subbar("Places", "12 places · 1,376 photos")}<div class="scroll">${headRow("Latest place", "14 to 22 November")}<div style="padding:0 16px">${placeCard("bangkok", "Bangkok", "246 photos", 1)}</div>${headRow("All places", "Hold and drag to reorder")}
+  <div class="wcards">${[["", "Riverton", "642"], ["bangkok", "Bangkok", "246"], ["paris", "Paris", "212"], ["", "Northport", "118"], ["", "Harborview", "87"], ["", "Eastfield", "31"], ["", "Pinecrest", "12"]].map(a => placeCard(...a)).join("")}</div></div>${bottomBar}`);
+for (const [p, name, meta, who, names, ms] of [["paris", "Paris", "212 photos · 2022 to 2026", [2], "Dana", [["April 2026", 6], ["April 2022", 9]]], ["bangkok", "Bangkok", "246 photos · 2023 to 2026", [2, 3], "Dana and Arman", [["November 2026", 6], ["November 2023", 9]]]])
+  fill(`place-${p}-phone`, `<div class="scroll vids"><div class="scene full w w-${p}">${placeScenes[p]}${bar9}<div class="subbar">${backBtn}${filterBtn}</div><div class="txt"><b>${name}</b><span>${meta}</span></div></div>
+    <div class="withs">${faces3(who, 36)}<span>With ${names}</span></div>${localMonths(p, ms)}</div>${bottomBar}`);
 
 // Move to album: filled last so the photos above keep their colors.
 fill("move-list", [["Screenshots", "214"], ["Telegram", "96"], ["Holidays 2024", "47"], ["Instagram", "21"], ["Edits", "9"]]

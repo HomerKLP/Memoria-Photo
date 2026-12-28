@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +65,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-/** What the details panel shows. [place] is the nearest town; coordinates are never shown. */
+/** What the details panel shows. [place] is the nearest town, [city] its landmark if it has one; coordinates are never shown. */
 class PhotoInfo(
     val name: String,
     val folder: String,
@@ -73,10 +77,12 @@ class PhotoInfo(
     val settings: String?,
     val mime: String = "",
     val orientation: Int = 0, // EXIF, 0 = none
+    val city: ImageVector? = null,
+    val townId: Int? = null,
 )
 
-/** Reads MediaStore columns and the camera EXIF. [place] is the town the index saved. Blocking: call from IO. */
-fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
+/** Reads MediaStore columns and the camera EXIF. [place] and [townId] are the town the index saved. Blocking: call from IO. */
+fun loadInfo(context: Context, tile: Tile, place: String? = null, townId: Int? = null): PhotoInfo {
     // A locked photo is not in MediaStore: the vault's own record has everything the panel shows but EXIF
     if (tile.vault) {
         val item = VaultStore.item(context, tile.id) ?: error("no locked item for ${tile.id}")
@@ -172,6 +178,7 @@ fun loadInfo(context: Context, tile: Tile, place: String? = null): PhotoInfo {
         ).joinToString(" · ").ifEmpty { null },
         if (tile.duration != null) video?.second else settings,
         mime, exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) ?: 0,
+        townId?.let { cityIcon(context, it) }, townId,
     )
 }
 
@@ -322,7 +329,7 @@ internal fun zoneLabel(offset: ZoneOffset): String {
  * A face of a named person or of no one opens Who is this?; a face of an unnamed person ("Add name") names that person. Pets the same way.
  */
 @Composable
-fun DetailsPanel(tile: Tile, model: DetailsViewModel, modifier: Modifier = Modifier) {
+fun DetailsPanel(tile: Tile, model: DetailsViewModel, modifier: Modifier = Modifier, onOpenPlace: ((Int) -> Unit)? = null) {
     LaunchedEffect(model) { model.load() }
     val all = model.people
     if (all != null) model.fixing?.let { f ->
@@ -336,7 +343,7 @@ fun DetailsPanel(tile: Tile, model: DetailsViewModel, modifier: Modifier = Modif
         ) { model.startPerson(f, p, it) }
     }
     // "…" rows hold the space while the debug rows load, so nothing moves when they fill in
-    DetailsContent(tile, model.info, model.faces, model.names, modifier = modifier, onFixFace = model::fix, debug = if (model.debuggable) model.debug ?: List(5) { "…" to "…" } else null)
+    DetailsContent(tile, model.info, model.faces, model.names, modifier = modifier, onFixFace = model::fix, onOpenPlace = onOpenPlace, debug = if (model.debuggable) model.debug ?: List(5) { "…" to "…" } else null)
 }
 
 /** The panel's body, split from the load so previews and layout tests can render it. Light text for the viewer's black. */
@@ -348,6 +355,7 @@ fun DetailsContent(
     names: Map<Long, String?>,
     modifier: Modifier = Modifier,
     onFixFace: (FaceVec) -> Unit = {},
+    onOpenPlace: ((Int) -> Unit)? = null, // null: the Place row is plain text
     debug: List<Pair<String, String>>? = null, // debug builds only, five rows from [debugRows]; null = no section
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
@@ -386,7 +394,7 @@ fun DetailsContent(
         info?.let { i ->
             i.place?.let {
                 Section("Place")
-                Line(R.drawable.ic_pin, it)
+                Line(R.drawable.ic_pin, it, city = i.city, onClick = if (onOpenPlace != null && i.townId != null) ({ onOpenPlace(i.townId) }) else null)
             }
             Section("Details")
             i.camera?.let { Line(R.drawable.ic_camera, it, i.settings) }
@@ -423,16 +431,20 @@ private fun Section(title: String, hint: String? = null) {
 }
 
 @Composable
-private fun Line(icon: Int, title: String, subtitle: String? = null) {
+private fun Line(icon: Int, title: String, subtitle: String? = null, city: ImageVector? = null, onClick: (() -> Unit)? = null) {
+    val two = !subtitle.isNullOrEmpty()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick).heightIn(min = 48.dp) else Modifier).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = if (two) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, Modifier.padding(top = 2.dp), tint = detailsMuted)
-        Column {
+        // 40 dp in the 24 dp icon column, centered, so the text stays in line with the other rows
+        if (city != null) Icon(city, null, Modifier.testTag("cityIcon").width(24.dp).requiredSize(40.dp))
+        else Icon(painterResource(icon), null, Modifier.padding(top = if (two) 2.dp else 0.dp), tint = detailsMuted)
+        Column(Modifier.weight(1f)) {
             Text(title)
-            subtitle?.takeIf { it.isNotEmpty() }?.let { Text(it, color = detailsMuted, style = MaterialTheme.typography.labelMedium) }
+            if (two) Text(subtitle!!, color = detailsMuted, style = MaterialTheme.typography.labelMedium)
         }
+        if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), null, tint = detailsMuted)
     }
 }

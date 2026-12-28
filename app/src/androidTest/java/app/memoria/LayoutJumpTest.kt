@@ -28,6 +28,7 @@ import app.memoria.data.Person
 import app.memoria.data.PhotoKind
 import app.memoria.data.Place
 import app.memoria.data.Tile
+import app.memoria.data.Visit
 import app.memoria.data.TimelineItem
 import app.memoria.data.Trashed
 import app.memoria.data.VaultItem
@@ -1082,6 +1083,24 @@ class LayoutJumpTest {
         assertSame("tile height", heightBefore, rule.onNodeWithTag("period-m1").height())
     }
 
+    /** A month cover is grey until the tag scores load: the cover, its text and the tiles under it stay where they are. */
+    @Test fun photosImmersive_scoresArriving_keepsTilesPut() {
+        val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
+        var scores by mutableStateOf<Map<Long, Map<String, Float>>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PhotosContent(items, immersive = true, scores = scores) } } }
+
+        val cover = rule.onNodeWithTag("monthOpener").top()
+        val height = rule.onNodeWithTag("monthOpener").height()
+        val name = rule.onNodeWithText("October").top()
+        val tile = rule.onNodeWithTag("tile-1").top()
+        rule.runOnIdle { scores = mapOf(9L to mapOf("nice" to 0.9f)) }
+        rule.waitForIdle()
+        assertSame("cover", cover, rule.onNodeWithTag("monthOpener").top())
+        assertSame("cover height", height, rule.onNodeWithTag("monthOpener").height())
+        assertSame("month name", name, rule.onNodeWithText("October").top())
+        assertSame("first tile", tile, rule.onNodeWithTag("tile-1").top())
+    }
+
     /** The wordmark, the month heading and the day heading start on one left edge. */
     @Test fun photos_wordmarkMonthAndDay_shareTheLeftEdge() {
         val items: List<TimelineItem> = listOf(Header("m1", "October 2026", true), Header("d1", "Sat, 11 Oct", false)) + (1L..9L).map { tile(it) }
@@ -1309,14 +1328,27 @@ class LayoutJumpTest {
         assertSame("On this device", headerBefore, rule.onNodeWithText("On this device").top())
     }
 
-    /** Places: the cover grid loads after the bar; the "Towns" heading must not move. */
-    @Test fun places_loadingToLoaded_headerStaysPut() {
-        var places by mutableStateOf<List<Place>?>(null)
-        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+    /** Places: the latest place and the towns load after the bar and come in together; the bar must not move. */
+    @Test fun places_loadingToLoaded_barStaysPut() {
+        val places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 10)))
+        var loaded by mutableStateOf(false)
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places.takeIf { loaded }, latest = Visit(places[1], places[1].tiles).takeIf { loaded }) } } }
 
-        val headerBefore = rule.onNodeWithText("Towns").top()
-        rule.runOnIdle { places = listOf(Place(1, "Riverton", albumTiles(1, 5)), Place(2, "Northport", albumTiles(2, 3))) }
-        assertSame("Towns", headerBefore, rule.onNodeWithText("Towns").top())
+        val barBefore = rule.onNodeWithTag("topBar").height()
+        val titleBefore = rule.onNodeWithText("Places").top()
+        rule.onNodeWithText("All places").assertDoesNotExist() // shown now, the latest place would push it down
+        rule.runOnIdle { loaded = true }
+        rule.onNodeWithText("Latest place").assertExists()
+        assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
+        assertSame("title", titleBefore, rule.onNodeWithText("Places").top())
+    }
+
+    /** Places: a scene and a photo card have one size, and so do a short and a long name. */
+    @Test fun placeCards_sameHeight() {
+        val places = listOf(Place(1609350, "Bangkok", albumTiles(1, 5)), Place(2, "A town with a very long name indeed", albumTiles(2, 3)))
+        rule.setContent { MemoriaTheme { Surface { PlacesContent(places) } } }
+        val cards = rule.onAllNodesWithTag("placeTile")
+        assertSame("card height", cards[0].height(), cards[1].height())
     }
 
     /** Places: loaded and empty, the empty state takes the grid's place; the bar and its subtitle must not move. */
@@ -1475,6 +1507,20 @@ class LayoutJumpTest {
         rule.runOnIdle { ids = setOf(1001L) }
         assertSame("top bar height", barBefore, rule.onNodeWithTag("topBar").height())
         assertSame("grid top", gridBefore, rule.onNodeWithTag("placeGrid").top())
+    }
+
+    /** Place with a scene: selecting makes the bar solid, the scene and the photos stay; the bar is as high as the grid thinks. */
+    @Test fun placeScene_selecting_keepsSceneAndPhotos() {
+        var ids by mutableStateOf<Set<Long>?>(null)
+        rule.setContent { MemoriaTheme { Surface { PlaceContent(Place(2988507, "Paris", albumTiles(1, 9)), pick = Pick(ids), people = listOf(person(1, "Dana"))) } } }
+
+        val barBefore = rule.onNodeWithTag("placeBar").height()
+        val rowBefore = rule.onNodeWithTag("withRow").top()
+        val tileBefore = rule.onNodeWithTag("tile-1001").top()
+        rule.runOnIdle { ids = setOf(1001L) }
+        assertSame("bar height", barBefore, rule.onNodeWithTag("placeBar").height())
+        assertSame("With row", rowBefore, rule.onNodeWithTag("withRow").top())
+        assertSame("first photo", tileBefore, rule.onNodeWithTag("tile-1001").top())
     }
 
     /** Selecting: the top bar fades between the two modes, so for a moment both are there. Same for the five tests below. */

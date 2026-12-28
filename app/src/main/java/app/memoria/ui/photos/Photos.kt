@@ -259,8 +259,8 @@ fun PhotosScreen(
         onPinchStart = onPinchStart,
         canPinch = canPinch,
         away = away,
-        scores = covers.scores,
-        vectors = covers.vectors,
+        scores = covers?.scores,
+        vectors = covers?.vectors.orEmpty(),
     )
 }
 
@@ -295,7 +295,7 @@ fun PhotosContent(
     onPinchStart: () -> Unit = {}, // the tab pager goes back to its page: the first finger may have slid it
     canPinch: () -> Boolean = { true }, // asked at every touch event: false while the tab pager leaves Photos
     away: Boolean = false, // the tab pager is moving or on Library: the view menu closes, and stays closed on the way back
-    scores: Map<Long, Map<String, Float>> = emptyMap(),
+    scores: Map<Long, Map<String, Float>>? = emptyMap(), // null: not read yet, the month covers stay grey
     vectors: Map<Long, FloatArray> = emptyMap(), // the twin check of the covers
 ) {
     val full = items.orEmpty() // months and years count every photo
@@ -380,7 +380,7 @@ fun PhotosContent(
     }
     // A pinch lands on the month (or year) at the top of the level it leaves, so the same photos stay in view
     val zoomTo = { target: ZoomLevel -> traced("zoomTo") {
-        val months = periods(full, scores, years = false)
+        val months = periods(full, scores.orEmpty(), years = false)
         val top = if (level == ZoomLevel.Days) monthKeyAt(list, grid.firstVisibleItemIndex - 1)
         else active.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active.firstVisibleItemIndex }?.key as? String
         // at the very top (the wordmark in view) the new level starts at its top too, so the bar and the view button stay
@@ -468,7 +468,7 @@ fun PhotosContent(
             ) {
                 Crossfade(level, Modifier.fillMaxSize(), animationSpec = MotionSpec.swap(), label = "zoom") { lvl ->
                     if (lvl != ZoomLevel.Days) {
-                        val shown = remember(full, scores, vectors, lvl) { periods(full, scores, years = lvl == ZoomLevel.Years, vectors = vectors) }
+                        val shown = remember(full, scores, vectors, lvl) { periods(full, scores.orEmpty(), years = lvl == ZoomLevel.Years, vectors = vectors) }
                         // the months level has the slider of the days grid, one stop per month; the years level is too short for one
                         MonthSliderBox(
                             grid = if (lvl == ZoomLevel.Years) yearsGrid else monthsGrid,
@@ -489,7 +489,7 @@ fun PhotosContent(
                                 onOpen = { p, photo ->
                                     tapZoom(TAP_ZOOM, false) {
                                         if (lvl == ZoomLevel.Years) {
-                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(full, scores, years = false), p.year))
+                                            monthsGrid.requestScrollToItem(yearHeadingIndex(periods(full, scores.orEmpty(), years = false), p.year))
                                             onZoom(ZoomLevel.Months)
                                         } else {
                                             val row = if (photo == null) -1 else list.indexOfFirst { it is Tile && it.group.any { g -> g.id == photo.id } }
@@ -526,17 +526,17 @@ fun PhotosContent(
                             for (x in list) when (x) {
                                 is Header -> if (x.month && wall) item(key = x.key, span = { GridItemSpan(maxLineSpan) }, contentType = "opener") {
                                     val tiles = monthTiles[x.key].orEmpty()
-                                    // the Months collage's first cover, so a change to the pick moves both
-                                    val best = remember(tiles, scores, vectors) { pickCovers(tiles, scores, vectors).firstOrNull() }
-                                    if (best != null) MonthOpener(
+                                    // the Months collage's first cover, so a change to the pick moves both; the first one needs no vectors
+                                    val best = remember(tiles, scores) { scores?.let { pickCovers(tiles, it).firstOrNull() } }
+                                    if (tiles.isNotEmpty()) MonthOpener(
                                         x.text, best, tiles.sumOf { it.group.size },
                                         // 12 dp of air before every month but the first, so a month reads as a new start
                                         Modifier.animateItem().padding(top = if (x.key == monthTiles.keys.first()) 0.dp else 12.dp)
                                             // a tap only brings its photo to the top of the grid; the photo's own tile opens it
-                                            .clickable {
+                                            .clickable(enabled = best != null) {
                                                 // the photo's row lands mid-screen (a negative offset puts it below the grid's top)
                                                 val mid = (grid.layoutInfo.viewportSize.height - gridTopPx) / 2 - tileHalfPx
-                                                scope.launch { grid.animateScrollToItem(list.indexOfFirst { it is Tile && it.id == best.id } + 1, -mid.roundToInt()) }
+                                                scope.launch { grid.animateScrollToItem(list.indexOfFirst { it is Tile && it.id == best?.id } + 1, -mid.roundToInt()) }
                                             },
                                     )
                                 } else if (x.month) {

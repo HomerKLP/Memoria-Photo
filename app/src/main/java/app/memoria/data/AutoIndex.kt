@@ -95,7 +95,7 @@ private fun canReadPhotos(context: Context): Boolean {
 fun modelsReady(context: Context) =
     listOf("detector_raw", "recognizer", "quality").all { Models.present(File(File(context.getExternalFilesDir(null), "models"), "$it.tflite")) }
 
-/** The work a run would do ([indexPlan], like the worker), plus photos and videos with no GPS read yet, plus 1 when the clusters are out of date. Videos count too, so a new video starts its own run. */
+/** The work a run would do ([indexPlan], like the worker), plus photos and videos with no GPS read yet, plus 1 when the clusters are out of date and 1 when the town list is new. Videos count too, so a new video starts its own run. */
 private suspend fun changedPhotos(context: Context): Int {
     val dao = Db.get(context).index()
     // a model that won't load (IndexWorker marks it) would start an empty run on every open
@@ -106,5 +106,6 @@ private suspend fun changedPhotos(context: Context): Int {
         tagging = tagging, boxing = modelsUsable(objectsFiles(context), broken),
     )
     val clusters = if (tagging && clustersStale(context)) 1 else 0 // no vectors, nothing to cluster
-    return plan.gone.size + plan.todo.size + plan.catchUp.size + dao.unplaced().size + dao.unplacedVideos().size + clusters
+    val towns = if (context.getSharedPreferences("index", Context.MODE_PRIVATE).getInt("towns", 0) != TOWNS_VERSION) 1 else 0
+    return plan.gone.size + plan.todo.size + plan.catchUp.size + dao.unplaced().size + dao.unplacedVideos().size + clusters + towns
 }

@@ -49,7 +49,7 @@ class DetailsViewModel(app: Application, private val tile: Tile) : AndroidViewMo
             val row = withContext(Dispatchers.IO) { dao.photoRow(tile.id) }
             withContext(Dispatchers.IO) {
                 // the town the index saved; parsing the 139k-town list here stalled the first open. Not indexed: no Place.
-                val info = runCatching { loadInfo(context, tile, row?.town) }.onFailure { AppLog.w("details: info of ${tile.id} failed", it) }.getOrNull()
+                val info = runCatching { loadInfo(context, tile, row?.town, row?.townId) }.onFailure { AppLog.w("details: info of ${tile.id} failed", it) }.getOrNull()
                 // only this photo's faces and the people's names: no whole-library read
                 // people left to right, like the photo, then pets
                 val photoFaces = if (tile.duration != null) emptyList() else dao.viewerFaces(tile.id).sortedWith(compareBy({ it.pet }, { it.box[0] }))

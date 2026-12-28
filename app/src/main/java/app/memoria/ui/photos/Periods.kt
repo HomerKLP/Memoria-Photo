@@ -257,11 +257,12 @@ fun PeriodTile(p: Period, layout: Int, year: Boolean, onClick: (() -> Unit)?, mo
     }
 }
 
-/** A month's opener in the days grid (mockup "Photos with month openers"): its best photo, 3:2 (two tile rows), top corners round, the name and the count over a dark fade. */
+/** A month's opener in the days grid (mockup "Photos with month openers"): its best photo (grey while [best] is null), 3:2 (two tile rows), top corners round, the name and the count over a dark fade. */
 @Composable
-fun MonthOpener(text: String, best: Tile, count: Int, modifier: Modifier = Modifier) {
+fun MonthOpener(text: String, best: Tile?, count: Int, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().aspectRatio(3f / 2f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).testTag("monthOpener").semantics { contentDescription = "$text, $count photos" }) {
-        Thumb(best.copy(duration = null, motion = false, stack = emptyList()), Modifier.fillMaxSize(), big = true) // no badge on an opener
+        if (best == null) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+        else Thumb(best.copy(duration = null, motion = false, stack = emptyList()), Modifier.fillMaxSize(), big = true) // no badge on an opener
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.33f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text.substringBeforeLast(' '), color = Color.White, maxLines = 1, style = MaterialTheme.typography.headlineMedium)

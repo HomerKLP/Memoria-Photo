@@ -21,12 +21,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,20 +42,19 @@ import app.memoria.R
 import app.memoria.data.Person
 import app.memoria.ml.dot
 import app.memoria.ml.mean
+import app.memoria.ui.common.Sheet
 import kotlin.math.sqrt
 
 /** "Merge with" sheet from the mockup: [people] most alike [person] first, pick one, Merge joins it into [person]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MergeSheet(person: Person, people: List<Person>, loadMeans: suspend () -> Map<Long, FloatArray>, onDismiss: () -> Unit, onMerge: (Person) -> Unit) {
     // The list's people carry no vectors (see PeopleRepository); "most alike first" needs them, so load them
     // once here when the sheet opens, not on every People open.
     var means by remember { mutableStateOf<Map<Long, FloatArray>?>(null) }
     LaunchedEffect(person.id, people) { means = loadMeans() }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var text by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Person?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
+    Sheet(onDismiss) {
         // body split out: a ModalBottomSheet renders blank in the screenshot tests (see NamePersonContent)
         // no people until the vectors are here: sorted without them first, the grid re-sorted under the finger (fixed height, nothing moves)
         MergeContent(person, if (means == null) emptyList() else people, text, { text = it }, picked, { picked = it }, onDismiss, onMerge, means.orEmpty())
